@@ -19,9 +19,9 @@ const recentPosts = sortedPosts.filter(({ data }) => !data.featured);
 
 <Layout>
   <Header />
-  <main id="main-content" data-layout="index">
+  <main id="main-content" data-layout="index" class="mx-auto w-full min-w-0 max-w-[960px]">
     <section id="hero" class="py-8 border-b">
-      <div class="flex flex-col sm:flex-row sm:items-center max-w-5xl mx-auto px-4 gap-8">
+      <div class="flex flex-col gap-8 sm:flex-row sm:items-center">
         <!-- 左侧 20%：头像 + 社交 -->
         <div class="w-full sm:w-[25%] flex flex-col items-center sm:items-start text-center sm:text-left shrink-0">
           <div id="avatar-wrapper" class="relative mb-4" style="width:96px;height:96px;">
@@ -56,7 +56,7 @@ const recentPosts = sortedPosts.filter(({ data }) => !data.featured);
         </div>
     
         <!-- 右侧 80%：简介信息 -->
-        <div class="w-full sm:w-[75%]">
+        <div class="w-full min-w-0 sm:w-auto sm:flex-1">
           <h1 class="text-3xl sm:text-4xl font-bold mb-2">Boyu(Yarrow) Ren</h1>
           <p class="text-muted text-sm mb-1">机器学习苦手 ｜ 大模型门外汉 ｜ 人工智能一生之敌 ｜ API调用专家</p>
           <p class="text-sm italic mt-2">

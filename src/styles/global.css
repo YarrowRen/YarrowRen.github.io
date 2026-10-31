@@ -488,7 +488,7 @@ article details > ul li ul li a {
 
 /* Mobile screens */
 @media (max-width: 767px) {
-  #main-content {
+  #main-content:not([data-layout="index"]) {
     max-width: 100% !important;
     padding-left: 1rem !important;
     padding-right: 1rem !important;
