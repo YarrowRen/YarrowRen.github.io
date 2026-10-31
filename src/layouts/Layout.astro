@@ -254,6 +254,8 @@ const structuredData = pubDatetime ? {
   </head>
   <body>
     <slot />
+    <div id="blog-avatar" transition:persist="blog-avatar" data-pagefind-ignore></div>
+    <script is:inline type="module" src="/avatar-widget/blog-loader.js"></script>
   </body>
 </html>
 

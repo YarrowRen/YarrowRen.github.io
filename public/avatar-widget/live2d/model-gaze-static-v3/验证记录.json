@@ -1,0 +1,17 @@
+{
+  "cubism_core": "6.0.513",
+  "random_parameter_samples": 600,
+  "folded_triangles": 0,
+  "file_references_checked": 12,
+  "expression_count": 8,
+  "physics_groups": 4,
+  "vtube_studio_validated": false,
+  "pose_alpha_repaired": true,
+  "non_pose_comparison": {
+    "静止": 0,
+    "转头": 0,
+    "闭眼张嘴": 0
+  },
+  "video_duration_seconds": 21.041667,
+  "sha256_moc3": "01247c13e223ce44ce1e2627d0eb8fbb3ab4eda8c9f714ce2a121b0fce6f09db"
+}

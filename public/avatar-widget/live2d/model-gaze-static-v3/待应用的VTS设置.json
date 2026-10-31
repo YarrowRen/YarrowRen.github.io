@@ -1,0 +1,244 @@
+{
+  "status": "pending VTube Studio import and webcam validation",
+  "parameter_mappings": [
+    {
+      "input": "FaceAngleX",
+      "input_range": [
+        -30,
+        30
+      ],
+      "output": "ParamAngleX",
+      "output_range": [
+        -30,
+        30
+      ],
+      "smoothing": 15,
+      "breathing": false
+    },
+    {
+      "input": "FaceAngleY",
+      "input_range": [
+        -20,
+        20
+      ],
+      "output": "ParamAngleY",
+      "output_range": [
+        -30,
+        30
+      ],
+      "smoothing": 15,
+      "breathing": false
+    },
+    {
+      "input": "FaceAngleZ",
+      "input_range": [
+        -30,
+        30
+      ],
+      "output": "ParamAngleZ",
+      "output_range": [
+        -30,
+        30
+      ],
+      "smoothing": 30,
+      "breathing": false
+    },
+    {
+      "input": "FaceAngleZ",
+      "input_range": [
+        -30,
+        30
+      ],
+      "output": "ParamBodyAngleZ",
+      "output_range": [
+        -10,
+        10
+      ],
+      "smoothing": 20,
+      "breathing": false
+    },
+    {
+      "input": "EyeOpenLeft",
+      "input_range": [
+        0,
+        1
+      ],
+      "output": "ParamEyeROpen",
+      "output_range": [
+        0,
+        1.4
+      ],
+      "smoothing": 10,
+      "breathing": false
+    },
+    {
+      "input": "EyeOpenRight",
+      "input_range": [
+        0,
+        1
+      ],
+      "output": "ParamEyeLOpen",
+      "output_range": [
+        0,
+        1.4
+      ],
+      "smoothing": 10,
+      "breathing": false
+    },
+    {
+      "input": "EyeRightX",
+      "input_range": [
+        -1,
+        1
+      ],
+      "output": "ParamEyeBallX",
+      "output_range": [
+        1,
+        -1
+      ],
+      "smoothing": 15,
+      "breathing": false
+    },
+    {
+      "input": "EyeRightY",
+      "input_range": [
+        -1,
+        1
+      ],
+      "output": "ParamEyeBallY",
+      "output_range": [
+        -1,
+        1
+      ],
+      "smoothing": 15,
+      "breathing": false
+    },
+    {
+      "input": "MouthOpen",
+      "input_range": [
+        0,
+        1
+      ],
+      "output": "ParamMouthOpenY",
+      "output_range": [
+        0,
+        1
+      ],
+      "smoothing": 0,
+      "breathing": false
+    },
+    {
+      "input": "Brows",
+      "input_range": [
+        0,
+        1
+      ],
+      "output": "ParamBrowForm",
+      "output_range": [
+        -0.5,
+        0.5
+      ],
+      "smoothing": 15,
+      "breathing": false
+    },
+    {
+      "input": "FaceAngleX",
+      "input_range": [
+        -30,
+        30
+      ],
+      "output": "ParamBodyAngleX",
+      "output_range": [
+        -10,
+        10
+      ],
+      "smoothing": 25,
+      "breathing": false
+    },
+    {
+      "input": "FaceAngleY",
+      "input_range": [
+        -20,
+        20
+      ],
+      "output": "ParamBodyAngleY",
+      "output_range": [
+        -10,
+        10
+      ],
+      "smoothing": 25,
+      "breathing": false
+    },
+    {
+      "input": "",
+      "input_range": [
+        0,
+        1
+      ],
+      "output": "ParamBreath",
+      "output_range": [
+        0,
+        1
+      ],
+      "smoothing": 0,
+      "breathing": true
+    },
+    {
+      "input": "MouthSmile",
+      "input_range": [
+        0,
+        1
+      ],
+      "output": "ParamMouthForm",
+      "output_range": [
+        -1,
+        1
+      ],
+      "smoothing": 10,
+      "breathing": false
+    }
+  ],
+  "hotkeys": [
+    {
+      "expression": "smile",
+      "name": "笑眼",
+      "key": "N1"
+    },
+    {
+      "expression": "surprise",
+      "name": "O 型嘴",
+      "key": "N2"
+    },
+    {
+      "expression": "angry",
+      "name": "急眼",
+      "key": "N3"
+    },
+    {
+      "expression": "troubled",
+      "name": "困扰",
+      "key": "N4"
+    },
+    {
+      "expression": "wave",
+      "name": "招手",
+      "key": "N5"
+    },
+    {
+      "expression": "explain",
+      "name": "摊手",
+      "key": "N6"
+    },
+    {
+      "expression": "point",
+      "name": "指向",
+      "key": "N7"
+    },
+    {
+      "expression": "blush",
+      "name": "脸红",
+      "key": "N8"
+    }
+  ],
+  "clear_expressions_key": "N0"
+}

@@ -1,0 +1,1 @@
+将整个 avatar-widget 目录上传到网站，使用 type="module" 脚本 import {init} from "/avatar-widget/widget.js"; const avatar = await init(); 支持 gesture(wave/explain/point)、expression(neutral/smile/surprise/blush)、say、reset、hide、show、destroy。保留 Live2D Core 及依赖许可要求。
