@@ -1,4 +1,4 @@
-import { D as y, C as I, g as C } from "./widget-BbLQYH9_.js";
+import { D as y, C as I, g as C } from "./widget-DMT5CwCS.js";
 let m;
 function x(i) {
   const e = y.get().createCanvas(6, 1), a = e.getContext("2d");

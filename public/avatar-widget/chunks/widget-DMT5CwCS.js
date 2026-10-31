@@ -268,7 +268,7 @@ const ut = (s) => {
   },
   test: () => !0,
   load: async () => {
-    await import("./browserAll-COzHyxL2.js");
+    await import("./browserAll-_rqYrUMj.js");
   }
 }, ci = {
   extension: {
@@ -278,7 +278,7 @@ const ut = (s) => {
   },
   test: () => typeof self < "u" && self.WorkerGlobalScope !== void 0,
   load: async () => {
-    await import("./webworkerAll-dZxSe_Js.js");
+    await import("./webworkerAll-Cmhe_zTp.js");
   }
 };
 class k {
@@ -3313,7 +3313,7 @@ var ki = { grad: 0.9, turn: 360, rad: 360 / (2 * Math.PI) }, q = function(s) {
   return { h: ms(s.h), s: O(s.s, 0, 100), l: O(s.l, 0, 100), a: O(s.a) };
 }, Wt = function(s) {
   return { h: P(s.h), s: P(s.s), l: P(s.l), a: P(s.a, 3) };
-}, $t = function(s) {
+}, Vt = function(s) {
   return _s((t = (e = s).s, { h: e.h, s: (t *= ((i = e.l) < 50 ? i : 100 - i) / 100) > 0 ? 2 * t / (i + t) * 100 : 0, v: i + t, a: e.a }));
   var e, t, i;
 }, Se = function(s) {
@@ -3329,7 +3329,7 @@ var ki = { grad: 0.9, turn: 360, rad: 360 / (2 * Math.PI) }, q = function(s) {
   var e = Ri.exec(s) || Ii.exec(s);
   if (!e) return null;
   var t, i, r = zt({ h: (t = e[1], i = e[2], i === void 0 && (i = "deg"), Number(t) * (ki[i] || 1)), s: Number(e[3]), l: Number(e[4]), a: e[5] === void 0 ? 1 : Number(e[5]) / (e[6] ? 100 : 1) });
-  return $t(r);
+  return Vt(r);
 }, "hsl"]], object: [[function(s) {
   var e = s.r, t = s.g, i = s.b, r = s.a, n = r === void 0 ? 1 : r;
   return q(e) && q(t) && q(i) ? Nt({ r: Number(e), g: Number(t), b: Number(i), a: Number(n) }) : null;
@@ -3337,7 +3337,7 @@ var ki = { grad: 0.9, turn: 360, rad: 360 / (2 * Math.PI) }, q = function(s) {
   var e = s.h, t = s.s, i = s.l, r = s.a, n = r === void 0 ? 1 : r;
   if (!q(e) || !q(t) || !q(i)) return null;
   var o = zt({ h: Number(e), s: Number(t), l: Number(i), a: Number(n) });
-  return $t(o);
+  return Vt(o);
 }, "hsl"], [function(s) {
   var e = s.h, t = s.s, i = s.v, r = s.a, n = r === void 0 ? 1 : r;
   if (!q(e) || !q(t) || !q(i)) return null;
@@ -3345,14 +3345,14 @@ var ki = { grad: 0.9, turn: 360, rad: 360 / (2 * Math.PI) }, q = function(s) {
     return { h: ms(a.h), s: O(a.s, 0, 100), v: O(a.v, 0, 100), a: O(a.a) };
   })({ h: Number(e), s: Number(t), v: Number(i), a: Number(n) });
   return _s(o);
-}, "hsv"]] }, Vt = function(s, e) {
+}, "hsv"]] }, $t = function(s, e) {
   for (var t = 0; t < e.length; t++) {
     var i = e[t][0](s);
     if (i) return [i, e[t][1]];
   }
   return [null, void 0];
 }, Oi = function(s) {
-  return typeof s == "string" ? Vt(s.trim(), pt.string) : typeof s == "object" && s !== null ? Vt(s, pt.object) : [null, void 0];
+  return typeof s == "string" ? $t(s.trim(), pt.string) : typeof s == "object" && s !== null ? $t(s, pt.object) : [null, void 0];
 }, st = function(s, e) {
   var t = Se(s);
   return { h: t.h, s: O(t.s + 100 * e, 0, 100), l: t.l, a: t.a };
@@ -4472,7 +4472,7 @@ class Wi {
 }
 const gt = new Wi();
 B.handleByList(M.MaskEffect, gt._effectClasses);
-const $i = {
+const Vi = {
   _maskEffect: null,
   _maskOptions: {
     inverse: !1,
@@ -4520,7 +4520,7 @@ const $i = {
   get filterArea() {
     return this._filterEffect?.filterArea;
   }
-}, Vi = {
+}, $i = {
   label: null,
   get name() {
     return T(Q, "Container.name property has been removed, use Container.label instead"), this.label;
@@ -5944,8 +5944,8 @@ B.mixin(
   ir,
   er,
   Ji,
-  $i,
   Vi,
+  $i,
   tr,
   Ui,
   Di,
@@ -6965,7 +6965,7 @@ async function xr() {
     return e.readPixels(0, 0, 1, 1, e.RGBA, e.UNSIGNED_BYTE, n), e.deleteFramebuffer(r), e.deleteTexture(i), e.getExtension("WEBGL_lose_context")?.loseContext(), n[0] <= n[3] ? "premultiplied-alpha" : "premultiply-alpha-on-upload";
   })()), dt;
 }
-const $e = class Fs extends F {
+const Ve = class Fs extends F {
   constructor(e) {
     super(e), this.isReady = !1, this.uploadMethodId = "video", e = {
       ...Fs.defaultOptions,
@@ -7103,8 +7103,8 @@ const $e = class Fs extends F {
     return globalThis.HTMLVideoElement && e instanceof HTMLVideoElement;
   }
 };
-$e.extension = M.TextureSource;
-$e.defaultOptions = {
+Ve.extension = M.TextureSource;
+Ve.defaultOptions = {
   ...F.defaultOptions,
   /** If true, the video will start loading immediately. */
   autoLoad: !0,
@@ -7123,12 +7123,12 @@ $e.defaultOptions = {
   /** If true, the video will be preloaded. */
   preload: !1
 };
-$e.MIME_TYPES = {
+Ve.MIME_TYPES = {
   ogv: "video/ogg",
   mov: "video/quicktime",
   m4v: "video/mp4"
 };
-let br = $e;
+let br = Ve;
 const ue = (s, e, t = !1) => (Array.isArray(s) || (s = [s]), e ? s.map((i) => typeof i == "string" || t ? e(i) : i) : s);
 class wr {
   constructor() {
@@ -8749,17 +8749,17 @@ async function Lr(s) {
   for (let n = 0; n < e.length; n++) {
     const o = e[n];
     if (o === "webgpu" && await Gr()) {
-      const { WebGPURenderer: a } = await import("./WebGPURenderer-4_jqNCKR.js");
+      const { WebGPURenderer: a } = await import("./WebGPURenderer-CrPtjh_i.js");
       t = a, i = { ...s, ...s.webgpu };
       break;
     } else if (o === "webgl" && Or(
       s.failIfMajorPerformanceCaveat ?? Ns.defaultOptions.failIfMajorPerformanceCaveat
     )) {
-      const { WebGLRenderer: a } = await import("./WebGLRenderer-DDDHbKWt.js");
+      const { WebGLRenderer: a } = await import("./WebGLRenderer-Bp_GRQ8z.js");
       t = a, i = { ...s, ...s.webgl };
       break;
     } else if (o === "canvas") {
-      const { CanvasRenderer: a } = await import("./CanvasRenderer-DzuHqKDQ.js");
+      const { CanvasRenderer: a } = await import("./CanvasRenderer-Z-C0sEic.js");
       t = a, i = { ...s, ...s.canvasOptions };
       break;
     }
@@ -8797,7 +8797,7 @@ Ur.extension = {
   name: "initHook",
   priority: -10
 };
-class $s {
+class Vs {
   /**
    * Initialize the plugin with scope of application instance
    * @private
@@ -8842,8 +8842,8 @@ class $s {
     globalThis.removeEventListener("resize", this.queueResize), this._cancelResize(), this._cancelResize = null, this.queueResize = null, this.resizeTo = null, this.resize = null;
   }
 }
-$s.extension = M.Application;
-class Vs {
+Vs.extension = M.Application;
+class $s {
   /**
    * Initialize the plugin with scope of application instance
    * @private
@@ -8882,9 +8882,9 @@ class Vs {
     }
   }
 }
-Vs.extension = M.Application;
-B.add($s);
+$s.extension = M.Application;
 B.add(Vs);
+B.add($s);
 const js = class xt {
   constructor(...e) {
     this.stage = new ie(), e[0] !== void 0 && T(Q, "Application constructor options are deprecated, please use Application.init() instead.");
@@ -9073,7 +9073,7 @@ async function Dr(s = {}) {
   document.body.append(e);
   const t = e.attachShadow({ mode: "open" });
   t.innerHTML = `<style>
-:host{position:fixed;bottom:12px;right:12px;z-index:9999;width:min(${Number(s.width) || 360}px,94vw);font:13px system-ui;color:#364b43;pointer-events:none}*{box-sizing:border-box}.panel{display:flow-root;position:relative;pointer-events:auto;padding:0 42px 0 0}.canvas{height:${Number(s.height) || 400}px;max-height:65vh;position:relative;overflow:hidden}.canvas canvas{width:100%;height:100%;touch-action:manipulation}.desk{position:relative;display:block;width:110%;margin-left:-5%;margin-top:-59.4%;margin-bottom:-11.458333%;clip-path:inset(0 0 15.625% 0);z-index:2;pointer-events:none}.bubble{transition:opacity .35s;opacity:0;position:absolute;left:14px;right:54px;top:22%;transform:translateY(-100%);z-index:4;pointer-events:none;background:#fffefa;border:1px solid #bfd1c5;border-radius:16px;padding:9px 12px;box-shadow:0 5px 25px #26382c15;margin:0 0 -12px;font-size:12px}.bubble.visible{opacity:1}.tools{position:absolute;z-index:10;right:0;bottom:0;display:flex;flex-direction:column;gap:7px;opacity:0;transform:translateX(-5px);pointer-events:none;transition:opacity .25s,transform .25s}.panel:hover .tools,.panel:has(button:focus-visible) .tools{opacity:1;transform:none;pointer-events:auto}button{border:1px solid #bfd1c5;border-radius:12px;background:#fffefaed;color:inherit;padding:8px 6px;cursor:pointer;box-shadow:0 3px 12px #26382c10;font:inherit;min-width:36px}.tools button{width:36px;height:36px;display:grid;place-items:center;padding:7px;background:#fffefa}.tools svg,.reopen svg{width:20px;height:20px;display:block}button:hover,button[aria-pressed=true]{background:#dcece2}.hidden{display:none!important}.reopen{pointer-events:auto;float:right}.dragging .canvas{cursor:grab;touch-action:none}.dragging .canvas:active{cursor:grabbing}.dragging{user-select:none}.panel.left-tools{padding:0 0 0 42px}.left-tools .tools{right:auto;left:0}@media(hover:none){.tools{opacity:1;transform:none;pointer-events:auto}}@media(prefers-reduced-motion:reduce){.tools{transition:none}}
+:host{position:fixed;bottom:12px;right:12px;z-index:9999;width:min(${Number(s.width) || 360}px,94vw);font:13px system-ui;color:#364b43;pointer-events:none}*{box-sizing:border-box}.panel{display:flow-root;position:relative;pointer-events:auto;padding:0 42px 0 0}.canvas{height:${Number(s.height) || 400}px;max-height:65vh;position:relative;overflow:hidden}.canvas canvas{width:100%;height:100%;touch-action:manipulation}.desk{position:relative;display:block;width:110%;margin-left:-5%;margin-top:-59.4%;margin-bottom:-11.458333%;clip-path:inset(0 0 15.625% 0);z-index:2;pointer-events:none}.bubble{transition:opacity .35s;opacity:0;position:absolute;left:14px;right:54px;top:22%;transform:translateY(-100%);z-index:4;pointer-events:none;background:#fffefa;border:1px solid #bfd1c5;border-radius:16px;padding:9px 12px;box-shadow:0 5px 25px #26382c15;margin:0 0 -12px;font-size:12px}.bubble.visible{opacity:1}.tools{position:absolute;z-index:10;right:0;bottom:0;display:flex;flex-direction:column;gap:7px;opacity:0;transform:translateX(-5px);pointer-events:none;transition:opacity .25s,transform .25s}.panel:hover .tools,.panel:has(button:focus-visible) .tools{opacity:1;transform:none;pointer-events:auto}button{border:1px solid #bfd1c5;border-radius:12px;background:#fffefaed;color:inherit;padding:8px 6px;cursor:pointer;box-shadow:0 3px 12px #26382c10;font:inherit;min-width:36px}.tools button{width:36px;height:36px;display:grid;place-items:center;padding:7px;background:#fffefa}.tools svg,.reopen svg{width:20px;height:20px;display:block}button:hover,button[aria-pressed=true]{background:#dcece2}.hidden{display:none!important}.reopen{pointer-events:auto;position:fixed;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:20;width:40px;height:40px;display:grid;place-items:center}.dragging .canvas{cursor:grab;touch-action:none}.dragging .canvas:active{cursor:grabbing}.dragging{user-select:none}.panel.left-tools{padding:0 0 0 42px}.left-tools .tools{right:auto;left:0}@media(max-width:600px){:host{width:min(248px,70vw);right:8px;bottom:max(8px,env(safe-area-inset-bottom))}.canvas{height:min(280px,42dvh)}.panel{padding-right:38px}.panel.left-tools{padding-left:38px;padding-right:0}.tools{gap:3px}.tools button{width:34px;height:34px;min-width:34px;padding:7px}.bubble{left:0;right:42px;font-size:11px;padding:7px 10px;top:18%}}@media(hover:none){.tools{opacity:1;transform:none;pointer-events:auto}}@media(prefers-reduced-motion:reduce){.tools{transition:none}}
 </style><div class="panel ${s.toolbarSide === "left" ? "left-tools" : ""}"><div class="bubble" role="status">正在加载…</div><div class="canvas"></div><img class="desk" alt="摆放着游戏DVD、耳机、电脑和漫画的桌面" draggable="false"><div class="tools" aria-label="看板娘工具"><button data-cycle-expression title="切换表情" aria-label="切换表情">表情</button><button data-cycle-gesture title="切换动作" aria-label="切换动作">动作</button><button data-outfit title="服装（即将开放）" aria-label="切换服装（即将开放）">服装</button><button data-drag aria-pressed="false" title="点击开启拖动，再拖动角色" aria-label="开启拖动">拖动</button><button data-reset title="重置状态" aria-label="重置状态"></button><button data-close aria-label="收起看板娘">收起</button></div></div><button class="reopen hidden">唤起看板娘</button>`;
   for (const [x, b] of [["[data-cycle-expression]", ni], ["[data-cycle-gesture]", ai], ["[data-outfit]", li], ["[data-drag]", oi], ["[data-reset]", hi], ["[data-close]", ii], [".reopen", ri]]) {
     const j = t.querySelector(x);
@@ -9081,30 +9081,30 @@ async function Dr(s = {}) {
   }
   t.querySelector(".reopen").setAttribute("aria-label", "唤起看板娘"), t.querySelector(".reopen").title = "唤起看板娘", t.querySelector(".desk").src = s.deskURL || new URL("desk.png", ct).href, s.position === "bottom-left" && (e.style.left = "12px", e.style.right = "auto");
   const i = t.querySelector(".panel"), r = t.querySelector(".canvas"), n = t.querySelector(".bubble"), o = t.querySelector(".reopen"), a = new AbortController(), h = (x, b, j) => x.addEventListener(b, j, { signal: a.signal });
-  let l, d, c, u, p = !1, m = {}, g = "neutral", f = { x: 0, y: 0 }, _ = { x: 0, y: 0 }, v = 0, y = 0, L = !1, E = 0, W = null, le = 0, de = performance.now() + 9e3, U = 0, ye = 0, Ve = 0, vt = 0, Ct = 0, Re = !1, J = !1, Ks = 0, Y = 0, $ = performance.now() + 2500;
-  const V = (x, b = 3500) => {
+  let l, d, c, u, p = !1, m = {}, g = "neutral", f = { x: 0, y: 0 }, _ = { x: 0, y: 0 }, v = 0, y = 0, L = !1, E = 0, W = null, le = 0, de = performance.now() + 9e3, U = 0, ye = 0, $e = 0, vt = 0, Ct = 0, Re = !1, J = !1, Ks = 0, Y = 0, V = performance.now() + 2500;
+  const $ = (x, b = 3500) => {
     n.textContent = x, v = performance.now() + b, n.classList.add("visible");
   }, Zs = (x, b) => d.internalModel.coreModel.setParameterValueById(d.internalModel.getIdSafe(x), b);
   function je() {
     m = {}, g = "neutral", L = !1, y = 0, Ie = be = 0, X = !1, ee = null, i.classList.remove("dragging");
     const x = t.querySelector("[data-drag]");
-    x.setAttribute("aria-pressed", "false"), x.setAttribute("aria-label", "开启拖动"), _ = { x: 0, y: 0 }, xe(), E = 0, W = null, U = 0, de = performance.now() + 9e3, J = !1, Y = 0, $ = performance.now() + 2600, V("好啦，回到日常状态。");
+    x.setAttribute("aria-pressed", "false"), x.setAttribute("aria-label", "开启拖动"), _ = { x: 0, y: 0 }, xe(), E = 0, W = null, U = 0, de = performance.now() + 9e3, J = !1, Y = 0, V = performance.now() + 2600, $("好啦，回到日常状态。");
   }
   function qe(x, b = !1) {
-    x in os && (g = x, L = b, y = b ? 1 / 0 : performance.now() + 4200, le = performance.now(), U = 0, V({ smile: "嘿嘿，今天也很开心！", angry: "认真一点嘛。", troubled: "让我想想…", surprise: "诶？真的吗？", neutral: "欢迎回来！" }[x]));
+    x in os && (g = x, L = b, y = b ? 1 / 0 : performance.now() + 4200, le = performance.now(), U = 0, $({ smile: "嘿嘿，今天也很开心！", angry: "认真一点嘛。", troubled: "让我想想…", surprise: "诶？真的吗？", neutral: "欢迎回来！" }[x]));
   }
   function Mt(x) {
     const b = { wave: "ParamPoseWave", explain: "ParamPoseExplain", point: "ParamPosePoint" }[x];
-    b && (m = {}, m[b] = 1, g = "neutral", L = !1, y = 0, le = performance.now(), U = 0, V({ wave: "呀，你来啦！", explain: "听我慢慢讲。", point: "你看这里！" }[x]));
+    b && (m = {}, m[b] = 1, g = "neutral", L = !1, y = 0, le = performance.now(), U = 0, $({ wave: "呀，你来啦！", explain: "听我慢慢讲。", point: "你看这里！" }[x]));
   }
   function xe() {
     f = { x: 0, y: 0 }, d?.internalModel.focusController.focus(0, 0, !0);
   }
   function Tt() {
-    i.classList.add("hidden"), o.classList.remove("hidden"), l?.stop(), xe();
+    i.classList.add("hidden"), o.classList.remove("hidden"), l?.stop(), xe(), s.onVisibilityChange?.(!1);
   }
   function St() {
-    i.classList.remove("hidden"), o.classList.add("hidden"), xe(), $ = performance.now() + 1200, l?.start();
+    i.classList.remove("hidden"), o.classList.add("hidden"), xe(), V = performance.now() + 1200, l?.start(), s.onVisibilityChange?.(!0);
   }
   function Pt() {
     p = !0, a.abort(), c?.disconnect(), clearTimeout(u), l?.destroy(!0, { children: !0 }), e.remove();
@@ -9113,7 +9113,7 @@ async function Dr(s = {}) {
   const kt = ["neutral", "smile", "surprise", "angry", "troubled"], Et = ["neutral", "wave", "explain", "point"];
   h(t, "click", (x) => {
     const b = x.target.closest("button");
-    b && (b.hasAttribute("data-cycle-expression") && (Ie = (Ie + 1) % kt.length, qe(kt[Ie], !0)), b.hasAttribute("data-cycle-gesture") && (be = (be + 1) % Et.length, be === 0 ? je() : Mt(Et[be])), b.hasAttribute("data-outfit") && V("目前是默认服装，更多服饰准备中。"), b.hasAttribute("data-drag") && (X = !X, i.classList.toggle("dragging", X), b.setAttribute("aria-pressed", String(X)), b.setAttribute("aria-label", X ? "关闭拖动" : "开启拖动"), V(X ? "现在可以拖动角色啦，再点一次拖动即可锁定。" : "位置已锁定。")), b.hasAttribute("data-reset") && je(), b.hasAttribute("data-close") && Tt(), b === o && St());
+    b && (b.hasAttribute("data-cycle-expression") && (Ie = (Ie + 1) % kt.length, qe(kt[Ie], !0)), b.hasAttribute("data-cycle-gesture") && (be = (be + 1) % Et.length, be === 0 ? je() : Mt(Et[be])), b.hasAttribute("data-outfit") && $("目前是默认服装，更多服饰准备中。"), b.hasAttribute("data-drag") && (X = !X, i.classList.toggle("dragging", X), b.setAttribute("aria-pressed", String(X)), b.setAttribute("aria-label", X ? "关闭拖动" : "开启拖动"), $(X ? "现在可以拖动角色啦，再点一次拖动即可锁定。" : "位置已锁定。")), b.hasAttribute("data-reset") && je(), b.hasAttribute("data-close") && Tt(), b === o && St());
   });
   const we = r;
   let ee;
@@ -9130,10 +9130,10 @@ async function Dr(s = {}) {
     }, Bt = function() {
       if (document.hidden || !Re) return;
       const w = performance.now(), te = w - Ct;
-      Re = !1, W = null, E = 0, U = 0, de = w + 8e3, $ = w + 1e3, i.classList.contains("hidden") || (l.start(), te > 3e4 && V("欢迎回来，继续陪你。"));
+      Re = !1, W = null, E = 0, U = 0, de = w + 8e3, V = w + 1e3, i.classList.contains("hidden") || (l.start(), te > 3e4 && $("欢迎回来，继续陪你。"));
     };
     if (await Xr(s.coreURL || new URL("live2d/live2dcubismcore.min.js", ct).href), p) return;
-    const { Live2DModel: x, Live2DPlugin: b } = await import("./cubism.es-B2cccbot.js");
+    const { Live2DModel: x, Live2DPlugin: b } = await import("./cubism.es-DPIKPVxR.js");
     B.add(b), l = new qs(), await l.init({ resizeTo: r, preference: "webgl", backgroundAlpha: 0, antialias: !0, resolution: Math.min(devicePixelRatio || 1, 2), autoDensity: !0 }), r.append(l.canvas), d = await x.from(s.modelURL || new URL("live2d/model-gaze-static-v3/Model.model3.json", ct).href, { autoUpdate: !0, autoFocus: !1, autoHitTest: !1, eyeBlink: !1, breathDepth: 0, useHighPrecisionMask: !0 });
     const j = d.internalModel.coreModel._model;
     !j.drawables.renderOrders && j.renderOrders && (j.drawables.renderOrders = j.renderOrders);
@@ -9142,7 +9142,9 @@ async function Dr(s = {}) {
     const It = () => {
       l.renderer.resize(r.clientWidth, r.clientHeight), d.scale.set(Math.min(l.screen.width * 0.98 / Rt.w, l.screen.height * 0.98 / Rt.h) * 0.84), d.position.set(l.screen.width / 2, l.screen.height - 14);
     };
-    c = new ResizeObserver(It), c.observe(r), It(), h(window, "pointermove", (w) => {
+    h(window, "resize", () => {
+      e.style.top && (e.style.left = Math.max(0, Math.min(innerWidth - e.offsetWidth, parseFloat(e.style.left) || 0)) + "px", e.style.top = Math.max(0, Math.min(innerHeight - e.offsetHeight, parseFloat(e.style.top) || 0)) + "px");
+    }), c = new ResizeObserver(It), c.observe(r), It(), h(window, "pointermove", (w) => {
       if (W && Math.hypot(w.clientX - W.x, w.clientY - W.y) < 3) return;
       W = { x: w.clientX, y: w.clientY }, E = performance.now(), U = 0;
       const te = r.getBoundingClientRect();
@@ -9153,16 +9155,16 @@ async function Dr(s = {}) {
       const w = performance.now();
       w > v && n.classList.remove("visible"), !L && y && w > y && (g = "neutral", y = 0);
       const te = w - E, Ke = E ? Math.max(0, Math.min(1, 1 - (te - 2400) / 1600)) : 0, Ze = Ke === 0 && !X && !ee && !Object.keys(m).length && w - le > 6500;
-      Ze && w > de && (Ve = (Math.random() - 0.5) * 0.45, vt = (Math.random() - 0.5) * 0.22, ye = w, U = w + 2500 + Math.random() * 2e3, de = U + 7e3 + Math.random() * 9e3);
-      const Ae = Ze && w < U ? Math.sin(Math.PI * (w - ye) / (U - ye)) * 0.8 : 0, Ot = f.x * Ke + Ve * Ae, Gt = f.y * Ke + vt * Ae;
-      _.x += (Ot - _.x) * 0.12, _.y += (Gt - _.y) * 0.12, d.internalModel.focusController.focus(Ot, Gt), w >= $ && (Y === 0 ? (J = !0, Y = 1, Ks = w, $ = w + 110) : Y === 1 ? (J = !1, Math.random() < 0.16 ? (Y = 2, $ = w + 100) : (Y = 0, $ = w + 2300 + Math.random() * 3700)) : Y === 2 ? (J = !0, Y = 3, $ = w + 100) : (J = !1, Y = 0, $ = w + 2300 + Math.random() * 3700));
+      Ze && w > de && ($e = (Math.random() - 0.5) * 0.45, vt = (Math.random() - 0.5) * 0.22, ye = w, U = w + 2500 + Math.random() * 2e3, de = U + 7e3 + Math.random() * 9e3);
+      const Ae = Ze && w < U ? Math.sin(Math.PI * (w - ye) / (U - ye)) * 0.8 : 0, Ot = f.x * Ke + $e * Ae, Gt = f.y * Ke + vt * Ae;
+      _.x += (Ot - _.x) * 0.12, _.y += (Gt - _.y) * 0.12, d.internalModel.focusController.focus(Ot, Gt), w >= V && (Y === 0 ? (J = !0, Y = 1, Ks = w, V = w + 110) : Y === 1 ? (J = !1, Math.random() < 0.16 ? (Y = 2, V = w + 100) : (Y = 0, V = w + 2300 + Math.random() * 3700)) : Y === 2 ? (J = !0, Y = 3, V = w + 100) : (J = !1, Y = 0, V = w + 2300 + Math.random() * 3700));
       const Qs = { ParamEyeBallX: _.x, ParamEyeBallY: -_.y, ParamEyeLOpen: J ? 0 : 1, ParamEyeROpen: J ? 0 : 1, ParamEyeSmile: 0, ParamMouthVariant: 0, ParamMouthOpenY: 0, ParamCheek: 0, ParamBrowForm: 0, ParamPoseWave: 0, ParamPoseExplain: 0, ParamPosePoint: 0, ParamBreath: (1 - Math.cos(w / 1e3 * 2.5)) / 2, ParamAngleZ: Ae * 2.5, ...m, ...Ze && !L && g === "neutral" && Ae > 0.3 ? { ParamEyeSmile: Ae * 0.18 } : {}, ...os[g] };
       for (const [Js, ei] of Object.entries(Qs)) Zs(Js, ei);
-    }), d.eventMode = "static", d.cursor = "pointer", d.on("pointertap", () => !X && qe(["smile", "surprise", "troubled"][Math.floor(Math.random() * 3)])), V("呀，我搬到你的网站啦！"), e.dataset.ready = "true";
+    }), d.eventMode = "static", d.cursor = "pointer", d.on("pointertap", () => !X && qe(["smile", "surprise", "troubled"][Math.floor(Math.random() * 3)])), $("呀，我搬到你的网站啦！"), e.dataset.ready = "true";
   } catch (x) {
-    throw V("加载失败，请检查模型资源地址"), Pt(), x;
+    throw $("加载失败，请检查模型资源地址"), Pt(), x;
   }
-  return { expression: qe, gesture: Mt, say: V, reset: je, hide: Tt, show: St, destroy: Pt, element: e };
+  return { expression: qe, gesture: Mt, say: $, reset: je, hide: Tt, show: St, destroy: Pt, element: e };
 }
 window.AvatarWidget = { init: Dr };
 export {

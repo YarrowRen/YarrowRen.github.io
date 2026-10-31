@@ -1,5 +1,5 @@
-import { B as p } from "./CanvasPool-Cchv8oVd.js";
-import { T as a } from "./widget-BbLQYH9_.js";
+import { B as p } from "./CanvasPool-CiYm_QE1.js";
+import { T as a } from "./widget-DMT5CwCS.js";
 const d = {};
 function G(t, o, u) {
   let e = 2166136261;
