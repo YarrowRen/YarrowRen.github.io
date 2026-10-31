@@ -51,7 +51,7 @@ if (mount && !mount.dataset.loading) {
       if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 2500 });
       else setTimeout(start, 1000);
     };
-    if (document.readyState === 'complete') schedule();
-    else window.addEventListener('load', schedule, { once: true });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', schedule, { once: true });
+    else schedule();
   }
 }
