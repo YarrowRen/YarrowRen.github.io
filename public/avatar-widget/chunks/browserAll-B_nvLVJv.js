@@ -1,5 +1,5 @@
-import { k as O, U as Z, P as _, r as te, f as y, E as ie, w as v, h as P, l as V } from "./widget-DMT5CwCS.js";
-import "./webworkerAll-Cmhe_zTp.js";
+import { k as O, U as Z, P as _, r as te, f as y, E as ie, w as v, h as P, l as V } from "./widget-Be8mMeV5.js";
+import "./webworkerAll-DZLmnGpy.js";
 class q {
   constructor(e) {
     this._lastTransform = "", this._observer = null, this._tickerAttached = !1, this.updateTranslation = () => {

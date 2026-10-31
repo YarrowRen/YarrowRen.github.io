@@ -24,7 +24,7 @@ if (mount && !mount.dataset.loading) {
     launcher.setAttribute('aria-label', '看板娘加载中');
     mount.dataset.state = 'loading';
     try {
-      const { init } = await import('./widget.js?v=20261101-mobile');
+      const { init } = await import('./widget.js?v=20261101-greetings');
       const avatar = await init({ position: 'bottom-right', onVisibilityChange: remember });
       const currentMount = document.getElementById('blog-avatar');
       if (currentMount) {

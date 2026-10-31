@@ -1,4 +1,4 @@
-import { E as _, k as l, D as I, p as f, L as k, f as A, h as B } from "./widget-DMT5CwCS.js";
+import { E as _, k as l, D as I, p as f, L as k, f as A, h as B } from "./widget-Be8mMeV5.js";
 let w;
 function M(s) {
   return w = s, s;
