@@ -24,7 +24,7 @@ interface Pagefind {
     }>;
   }>;
 }
-type Action = "theme" | "companion" | "copy";
+type Action = "theme" | "companion" | "copy" | "zen";
 type Item =
   | { title: string; href: string; group: string; parts?: ExcerptPart[] }
   | {
@@ -49,6 +49,13 @@ const actions: Item[] = [
     group: "Actions",
     keywords: "avatar live2d desk pet 看板娘",
     icon: "companion-yarrow",
+  },
+  {
+    title: "Zen focus mode",
+    action: "zen",
+    group: "Actions",
+    keywords: "reading distraction reader 专注",
+    icon: "zen-expand",
   },
   {
     title: "Copy current page link",
@@ -110,6 +117,7 @@ export default function CommandPalette({
   const page = useRef<AbortSignal | null>(null);
   const backdropPointer = useRef(false);
   const [open, setOpen] = useState(false);
+  const [isReading, setIsReading] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const [found, setFound] = useState<{
@@ -150,6 +158,7 @@ export default function CommandPalette({
     ...actions.filter(
       item =>
         "keywords" in item &&
+        (item.action !== "zen" || isReading) &&
         `${item.title} ${item.keywords}`
           .toLocaleLowerCase()
           .includes(normalized)
@@ -167,6 +176,7 @@ export default function CommandPalette({
       if (!element || element.open || typeof element.showModal !== "function")
         return false;
       document.querySelector<HTMLDialogElement>(".nav-drawer[open]")?.close();
+      setIsReading(!!document.querySelector("main[data-reading]"));
       setQuery("");
       setFound(undefined);
       setFailedQuery("");
@@ -310,6 +320,8 @@ export default function CommandPalette({
               : undefined,
         })
       );
+    } else if (item.action === "zen") {
+      document.dispatchEvent(new Event("yarrow:toggle-zen"));
     } else {
       document.dispatchEvent(new Event("yarrow:toggle-companion"));
     }

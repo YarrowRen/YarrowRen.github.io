@@ -5,10 +5,11 @@ import { request as httpRequest } from "node:http";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
+import { captureReader, checkReader } from "./check-reader.mjs";
 
 const base = process.env.UX_BASE_URL || "http://127.0.0.1:4323";
 const artifactDir =
-  process.env.UX_ARTIFACT_DIR || "artifacts/redesign-v2/phase-1";
+  process.env.UX_ARTIFACT_DIR || "artifacts/redesign-v2/phase-2";
 const viewports = [320, 390, 640, 768, 1024, 1280, 1440, 1920];
 const themes = ["light", "dark"];
 const routes = {
@@ -29,6 +30,8 @@ const routes = {
   autodream: "/posts/claude-code-autodream/",
   jlpt: "/posts/jlpt-n5/",
   slides: "/posts/claude-code-memory-slides/",
+  "wide-math-table":
+    "/posts/master-posts/media-access-control-multiplexing-protocols/",
   "master-post": "/posts/master-posts/java-method-reference-guide-examples/",
 };
 const screenshotRoutes = new Set([
@@ -387,7 +390,12 @@ async function inspectRoutes() {
                 .waitFor({ state: "attached" });
             Object.assign(
               result,
-              await pageGeometry(page, width === 390 || width === 1440)
+              await pageGeometry(
+                page,
+                width === 390 ||
+                  width === 1440 ||
+                  (name === "memory" && width === 1024)
+              )
             );
             assert.equal(
               result.overflow,
@@ -405,6 +413,8 @@ async function inspectRoutes() {
               await capture(page, `${name}-${theme}-${width}.png`);
               if (name === "home") await captureShell(page, theme, width);
             }
+            if (name === "memory" && !process.env.UX_NO_SCREENSHOTS)
+              await captureReader(page, theme, width, capture);
           } catch (error) {
             result.error = error.message;
             process.stderr.write(`${label}: ${error.message}\n`);
@@ -417,24 +427,27 @@ async function inspectRoutes() {
   }
 }
 
+async function runCheck(width, name, work) {
+  label = `${width} ${name}`;
+  const result = { width, name };
+  report.interactions.push(result);
+  try {
+    const details = await work();
+    if (details) result.details = details;
+    result.passed = true;
+  } catch (error) {
+    result.error = error.message;
+    process.stderr.write(`${label}: ${error.message}\n`);
+  }
+}
+
 async function checkInteractions() {
   for (const width of [390, 1440]) {
     const context = await setupContext("light", width, 900);
     try {
       const page = await context.newPage();
       track(page);
-      async function check(name, work) {
-        label = `${width} ${name}`;
-        const result = { width, name };
-        report.interactions.push(result);
-        try {
-          await work();
-          result.passed = true;
-        } catch (error) {
-          result.error = error.message;
-          process.stderr.write(`${label}: ${error.message}\n`);
-        }
-      }
+      const check = (name, work) => runCheck(width, name, work);
 
       await check("navigation, scroll and theme persistence", async () => {
         await visit(page, routes.home);
@@ -663,33 +676,6 @@ async function checkInteractions() {
         );
       });
 
-      await check("reader TOC, anchor, copy, and hideToc", async () => {
-        await visit(page, routes.memory);
-        const tab = page.locator(".toc-toggle-tab");
-        const toc = page.locator("#toc-sidebar");
-        await tab.click();
-        assert.doesNotMatch(await toc.getAttribute("class"), /toc-user-hidden/);
-        assert.equal(await tab.getAttribute("aria-expanded"), "true");
-        const heading = toc.locator("a").first();
-        const hash = await heading.getAttribute("href");
-        await heading.click();
-        await page.waitForFunction(
-          value =>
-            decodeURIComponent(location.hash) === decodeURIComponent(value),
-          hash
-        );
-        await tab.click();
-        assert.match(await toc.getAttribute("class"), /toc-user-hidden/);
-        assert.equal(await tab.getAttribute("aria-expanded"), "false");
-        const copy = page.locator(".copy-code").first();
-        await copy.evaluate(button => button.click());
-        await copy.filter({ hasText: "Copied" }).waitFor();
-        assert(await page.evaluate(() => navigator.clipboard.readText()));
-        await visit(page, routes.jlpt);
-        assert.equal(await page.locator(".toc-toggle-tab").count(), 0);
-        assert((await page.locator('#article a[href^="#"]').count()) > 0);
-      });
-
       await check("character lightbox and carousel", async () => {
         await visit(page, routes.character);
         const modal = page.locator("#image-modal");
@@ -790,7 +776,10 @@ try {
   browser = await chromium.launch();
   report.chromium = browser.version();
   if (!process.env.UX_INTERACTIONS_ONLY) await inspectRoutes();
-  if (!process.env.UX_ROUTES_ONLY) await checkInteractions();
+  if (!process.env.UX_ROUTES_ONLY) {
+    if (!process.env.UX_READER_ONLY) await checkInteractions();
+    await checkReader({ routes, setupContext, visit, track, check: runCheck });
+  }
 
   const failures = [...report.routeChecks, ...report.interactions].filter(
     check => check.error

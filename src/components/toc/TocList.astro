@@ -1,0 +1,27 @@
+---
+import type { TocHeading } from "./tree";
+
+interface Props {
+  headings: TocHeading[];
+}
+
+const { headings } = Astro.props;
+---
+
+<ol class="reading-toc-list">
+  {
+    headings.map(heading => (
+      <li>
+        <a
+          href={`#${encodeURIComponent(heading.slug)}`}
+          data-toc-target={heading.slug}
+        >
+          {heading.text}
+        </a>
+        {heading.children.length > 0 && (
+          <Astro.self headings={heading.children} />
+        )}
+      </li>
+    ))
+  }
+</ol>

@@ -20,6 +20,7 @@ const blog = defineCollection({
       canonicalURL: z.string().optional(),
       hideEditPost: z.boolean().optional(),
       hideToc: z.boolean().optional(),
+      reading: z.enum(["standard", "wide"]).optional(),
       timezone: z.string().optional(),
     }),
 });

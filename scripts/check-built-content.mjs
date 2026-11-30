@@ -49,7 +49,31 @@ function hasRenderedSvg(body) {
   return false;
 }
 
+let noindexPages = 0;
+for (const path of filesIn(dist).filter(file => file.endsWith(".html"))) {
+  const html = readFileSync(path, "utf8");
+  const metaTags = html.match(/<meta\b[^>]*>/gi) ?? [];
+  const noindex = metaTags.some(
+    tag =>
+      /\bname=["']robots["']/i.test(tag) &&
+      /\bcontent=["'][^"']*\bnoindex\b/i.test(tag)
+  );
+  if (!noindex) continue;
+  noindexPages++;
+  for (const tag of metaTags.filter(tag =>
+    /\bname=["'](?:googlebot|bingbot)["']/i.test(tag)
+  )) {
+    assert.doesNotMatch(
+      tag,
+      /\bcontent=["'][^"']*\bindex\b/i,
+      `Conflicting crawler meta: ${path}`
+    );
+  }
+}
+assert(noindexPages > 0);
+
 const articles = [];
+let tocPages = 0;
 for (const path of filesIn(join(dist, "posts")).filter(file =>
   file.endsWith("/index.html")
 )) {
@@ -73,6 +97,30 @@ for (const path of filesIn(join(dist, "posts")).filter(file =>
     text.length >= 20 || /<(?:img|svg|iframe|video)\b/.test(body),
     `Empty article: ${route}`
   );
+
+  assert.match(
+    html,
+    /data-reading-words="\d+"/,
+    `Missing reading stats: ${route}`
+  );
+  const links = [...html.matchAll(/<a href="#([^"]+)" data-toc-target=/g)];
+  if (links.length) {
+    tocPages++;
+    assert.equal(links.length % 3, 0, `Incomplete responsive TOC: ${route}`);
+    const headingIds = [...body.matchAll(/<h[2-4]\b[^>]* id="([^"]+)"/g)].map(
+      ([, id]) => id
+    );
+    for (const [, link] of links) {
+      const escapedId = decodeURIComponent(link)
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;");
+      assert.equal(
+        headingIds.filter(id => id === escapedId).length,
+        1,
+        `Invalid TOC target ${link}: ${route}`
+      );
+    }
+  }
 
   const encodedRoute = route.split("/").map(encodeURIComponent).join("/");
   assert(
@@ -142,7 +190,12 @@ assert(
     .length > 0
 );
 const jlpt = readFileSync(join(dist, "posts/jlpt-n5/index.html"), "utf8");
-assert.doesNotMatch(jlpt, /\bid="toc-sidebar"/);
+assert.match(slides, /\bdata-reading="wide"/);
+assert.doesNotMatch(slides, /\bdata-reading-has-toc/);
+assert.match(jlpt, /\bid="toc-manual"/);
+assert.doesNotMatch(jlpt, /\bdata-reading-has-toc/);
+assert.match(jlpt, /data-reading-words="[1-9]\d{2,}"/);
+assert(tocPages > 0);
 
 const home = readFileSync(join(dist, "index.html"), "utf8");
 assert.match(
@@ -175,4 +228,7 @@ process.stdout.write(
 );
 process.stdout.write(
   `Checked sitemap/noindex, RSS, OG PNGs, slides, JLPT TOC, GA4 and Busuanzi. Article URL SHA-256: ${hash}\n`
+);
+process.stdout.write(
+  `Verified crawler directives on ${noindexPages} noindex pages and server-rendered TOC targets on ${tocPages} articles.\n`
 );

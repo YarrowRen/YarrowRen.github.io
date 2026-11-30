@@ -6,6 +6,7 @@ import remarkCollapse from "remark-collapse";
 import { SITE } from "./src/config";
 
 import remarkMath from "remark-math";
+import { remarkReadingTime } from "./src/utils/readingTime";
 import rehypeKatex from "rehype-katex";
 import rehypeMermaid from "rehype-mermaid";
 import { rm } from "node:fs/promises";
@@ -62,7 +63,7 @@ export default defineConfig({
     },
   }],
   markdown: {
-    remarkPlugins: [remarkMath, remarkToc, [remarkCollapse, { test: "Table of contents" }]],
+    remarkPlugins: [remarkMath, remarkReadingTime, remarkToc, [remarkCollapse, { test: "Table of contents" }]],
     rehypePlugins: [
       [
         rehypeKatex,

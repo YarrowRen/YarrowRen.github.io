@@ -1,0 +1,334 @@
+import { bindReadingDialog } from "./reading-dialog";
+
+const root = document.documentElement;
+const tablet = matchMedia("(min-width: 768px) and (max-width: 1279px)");
+const mobile = matchMedia("(max-width: 767px)");
+
+export function initReadingToc(
+  page: HTMLElement,
+  article: HTMLElement,
+  signal: AbortSignal
+) {
+  const exit = page.querySelector<HTMLButtonElement>(".reading-zen-exit");
+  const toc = page.querySelector<HTMLElement>(".reading-toc");
+  const section = toc?.querySelector<HTMLDetailsElement>(".reading-section");
+  const summary = section?.querySelector<HTMLElement>("summary");
+  const sheet = toc?.querySelector<HTMLDialogElement>(".reading-sheet");
+  const pill = toc?.querySelector<HTMLButtonElement>(".reading-pill");
+  const handle = sheet?.querySelector<HTMLElement>(".reading-sheet-handle");
+  const toggles = page.querySelectorAll<HTMLButtonElement>(
+    "[data-reading-zen-toggle][aria-pressed]"
+  );
+  let focusBeforeZen: HTMLElement | null = null;
+  let refresh = () => {};
+
+  function closeSurfaces() {
+    if (section) section.open = false;
+    sheet?.close();
+  }
+
+  function toggleZen() {
+    const exiting = root.hasAttribute("data-reading-zen");
+    const focus = document.activeElement as HTMLElement | null;
+    const stableAnchor = entries[active]?.target ?? article;
+    const headingTop = stableAnchor.getBoundingClientRect().top;
+    closeSurfaces();
+    root.toggleAttribute("data-reading-zen", !exiting);
+    toggles.forEach(toggle =>
+      toggle.setAttribute("aria-pressed", String(!exiting))
+    );
+    if (exiting) {
+      const restore = focusBeforeZen?.getClientRects().length
+        ? focusBeforeZen
+        : page.querySelector<HTMLElement>(".reading-heading h1");
+      restore?.focus({ preventScroll: true });
+    } else {
+      focusBeforeZen = focus?.closest(".reading-sheet")
+        ? (pill ?? null)
+        : focus?.closest(".reading-section")
+          ? (summary ?? null)
+          : focus;
+      exit?.focus({ preventScroll: true });
+    }
+    if (window.scrollY > 0) {
+      window.scrollBy({
+        top: stableAnchor.getBoundingClientRect().top - headingTop,
+        behavior: "instant",
+      });
+    }
+    refresh();
+  }
+
+  document.addEventListener("yarrow:toggle-zen", toggleZen, { signal });
+  page.addEventListener(
+    "click",
+    event => {
+      if (
+        event.target instanceof Element &&
+        event.target.closest("[data-reading-zen-toggle]")
+      )
+        toggleZen();
+    },
+    { signal }
+  );
+  document.addEventListener(
+    "keydown",
+    event => {
+      if (
+        event.defaultPrevented ||
+        event.key !== "Escape" ||
+        document.querySelector("dialog[open]")
+      )
+        return;
+      if (section?.open) {
+        section.open = false;
+        summary?.focus();
+      } else if (root.hasAttribute("data-reading-zen")) {
+        toggleZen();
+      }
+    },
+    { signal }
+  );
+
+  const bySlug = new Map<
+    string,
+    { target: HTMLElement; links: HTMLAnchorElement[] }
+  >();
+  let active = -1;
+  for (const link of toc?.querySelectorAll<HTMLAnchorElement>(
+    "[data-toc-target]"
+  ) ?? []) {
+    const slug = link.dataset.tocTarget ?? "";
+    const entry = bySlug.get(slug);
+    if (entry) {
+      entry.links.push(link);
+    } else {
+      const target = document.getElementById(slug);
+      if (target && article.contains(target))
+        bySlug.set(slug, { target, links: [link] });
+    }
+  }
+  const entries = [...bySlug.values()];
+  signal.addEventListener(
+    "abort",
+    () => {
+      root.removeAttribute("data-reading-zen");
+    },
+    { once: true }
+  );
+  if (!entries.length || !toc || !section || !sheet || !pill || !handle) return;
+
+  bindReadingDialog(sheet, signal);
+  pill.addEventListener(
+    "click",
+    () => {
+      sheet.showModal();
+      pill.setAttribute("aria-expanded", "true");
+    },
+    { signal }
+  );
+  sheet.addEventListener(
+    "close",
+    () => {
+      pill.setAttribute("aria-expanded", "false");
+      resetDrag();
+    },
+    { signal }
+  );
+  document.addEventListener(
+    "pointerdown",
+    event => {
+      if (
+        section.open &&
+        event.target instanceof Node &&
+        !section.contains(event.target)
+      )
+        section.open = false;
+    },
+    { signal }
+  );
+
+  let drag: { id: number; y: number } | undefined;
+  const resetDrag = () => {
+    drag = undefined;
+    sheet.style.removeProperty("--reading-sheet-drag");
+  };
+  handle.addEventListener(
+    "pointerdown",
+    event => {
+      if (!event.isPrimary || event.button !== 0) return;
+      drag = { id: event.pointerId, y: event.clientY };
+      handle.setPointerCapture(event.pointerId);
+    },
+    { signal }
+  );
+  handle.addEventListener(
+    "pointermove",
+    event => {
+      if (drag?.id !== event.pointerId) return;
+      sheet.style.setProperty(
+        "--reading-sheet-drag",
+        `${Math.max(0, event.clientY - drag.y)}px`
+      );
+    },
+    { signal }
+  );
+  handle.addEventListener(
+    "pointerup",
+    event => {
+      if (drag?.id !== event.pointerId) return;
+      if (event.clientY - drag.y > 72) sheet.close();
+      resetDrag();
+    },
+    { signal }
+  );
+  handle.addEventListener("lostpointercapture", resetDrag, { signal });
+
+  toc.addEventListener(
+    "click",
+    event => {
+      const link =
+        event.target instanceof Element
+          ? event.target.closest<HTMLAnchorElement>("a[href^='#']")
+          : null;
+      if (
+        !link ||
+        event.button ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        event.shiftKey
+      )
+        return;
+      const target = document.getElementById(
+        decodeURIComponent(link.hash.slice(1))
+      );
+      closeSurfaces();
+      if (target) {
+        if (!target.hasAttribute("tabindex")) target.tabIndex = -1;
+        target.focus({ preventScroll: true });
+      }
+    },
+    { signal }
+  );
+
+  const title = page.querySelector<HTMLElement>(".reading-heading")!;
+  const current = toc.querySelectorAll<HTMLElement>("[data-reading-current]");
+  const percent = toc.querySelectorAll<HTMLElement>("[data-reading-progress]");
+  const rail = toc.querySelector<HTMLElement>(".reading-rail-scroll")!;
+  const track = rail.querySelector<HTMLElement>(".reading-rail-track")!;
+  let frame = 0;
+  let lastProgress = -1;
+  let railHeight = 0;
+
+  const update = () => {
+    frame = 0;
+    const offset =
+      parseFloat(getComputedStyle(root).scrollPaddingBlockStart) + 2;
+    const bounds = article.getBoundingClientRect();
+    const bottom = bounds.bottom <= window.innerHeight + 2;
+    const distance = bounds.height - window.innerHeight + offset;
+    const progress = bottom
+      ? 100
+      : Math.min(
+          100,
+          Math.max(
+            0,
+            Math.round(((offset - bounds.top) / Math.max(1, distance)) * 100)
+          )
+        );
+    if (progress !== lastProgress) {
+      lastProgress = progress;
+      percent.forEach(element => {
+        element.textContent = `${progress}%`;
+      });
+      pill.style.setProperty("--reading-progress", String(progress / 100));
+    }
+    page.toggleAttribute(
+      "data-reading-past-title",
+      title.getBoundingClientRect().bottom <= offset
+    );
+    if (!pill.getClientRects().length && sheet.open) sheet.close();
+
+    // Select the last heading above the sticky chrome, even when several short headings share a frame.
+    let lo = 0;
+    let hi = entries.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (entries[mid].target.getBoundingClientRect().top <= offset)
+        lo = mid + 1;
+      else hi = mid;
+    }
+    const next = bottom ? entries.length - 1 : Math.max(0, lo - 1);
+    const activeChanged = next !== active;
+    if (activeChanged) {
+      entries[active]?.links.forEach(link =>
+        link.removeAttribute("aria-current")
+      );
+      active = next;
+      entries[active].links.forEach(link =>
+        link.setAttribute("aria-current", "location")
+      );
+      const label = entries[active].links[0].textContent?.trim() ?? "";
+      current.forEach(element => {
+        element.textContent = label;
+      });
+    }
+    const resizedRail = rail.clientHeight !== railHeight;
+    railHeight = rail.clientHeight;
+    if (!railHeight) return;
+    const link = entries[active].links[0];
+    const item = link.getBoundingClientRect();
+    const railBounds = rail.getBoundingClientRect();
+    track.style.setProperty(
+      "--reading-marker-top",
+      `${item.top - track.getBoundingClientRect().top}px`
+    );
+    track.style.setProperty("--reading-marker-height", `${item.height}px`);
+    if (activeChanged || resizedRail) {
+      const gap = 4;
+      const overflow = item.bottom - railBounds.bottom + gap;
+      const underflow = item.top - railBounds.top - gap;
+      // Scroll only the rail. A global scrollIntoView can also scroll the article.
+      if (overflow > 0 || underflow < 0)
+        rail.scrollBy({
+          top: overflow > 0 ? overflow : underflow,
+          behavior: "instant",
+        });
+    }
+  };
+
+  refresh = () => {
+    if (!frame) frame = requestAnimationFrame(update);
+  };
+  const observer = new IntersectionObserver(refresh, {
+    rootMargin: "-80px 0px -65% 0px",
+  });
+  observer.observe(title);
+  entries.forEach(({ target }) => observer.observe(target));
+  const resize = new ResizeObserver(refresh);
+  resize.observe(article);
+  resize.observe(rail);
+  window.addEventListener("scroll", refresh, { passive: true, signal });
+  window.addEventListener(
+    "resize",
+    () => {
+      if (!mobile.matches) sheet.close();
+      if (!tablet.matches && page.dataset.reading !== "wide")
+        section.open = false;
+      refresh();
+    },
+    { signal }
+  );
+  window.addEventListener("hashchange", refresh, { signal });
+  signal.addEventListener(
+    "abort",
+    () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      resize.disconnect();
+    },
+    { once: true }
+  );
+  refresh();
+}

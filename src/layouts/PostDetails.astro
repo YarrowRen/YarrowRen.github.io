@@ -4,7 +4,9 @@ import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import Tag from "@/components/Tag.astro";
-import Datetime from "@/components/Datetime.astro";
+import ReadingToc from "@/components/toc/ReadingToc.astro";
+import { buildTocTree } from "@/components/toc/tree";
+import { estimateReadingTime, type ReadingTime } from "@/utils/readingTime";
 import EditPost from "@/components/EditPost.astro";
 import ShareLinks from "@/components/ShareLinks.astro";
 import { getPath } from "@/utils/getPath";
@@ -32,9 +34,20 @@ const {
   tags,
   hideEditPost,
   hideToc,
+  reading = "standard",
 } = post.data;
 
-const { Content } = await render(post);
+const { Content, headings, remarkPluginFrontmatter } = await render(post);
+const toc = hideToc ? [] : buildTocTree(headings);
+const hasToc = toc.length > 1 || !!toc[0]?.children.length;
+const stats =
+  (remarkPluginFrontmatter.readingTime as ReadingTime | undefined) ??
+  estimateReadingTime(post.body ?? "");
+const dateFormat = new Intl.DateTimeFormat("en-GB", {
+  dateStyle: "medium",
+  timeZone: timezone || SITE.timezone,
+});
+const wordCount = new Intl.NumberFormat("en").format(stats.words);
 
 let ogImageUrl: string | undefined;
 
@@ -51,9 +64,7 @@ if (!ogImageUrl && SITE.dynamicOgImage) {
 }
 
 // Resolve OG image URL (or fallback to SITE.ogImage / default `og.png`)
-const ogImage = ogImageUrl
-  ? new URL(ogImageUrl, SITE.website).href
-  : undefined;
+const ogImage = ogImageUrl ? new URL(ogImageUrl, SITE.website).href : undefined;
 
 const layoutProps = {
   title: `${title} | ${SITE.title}`,
@@ -78,436 +89,158 @@ const currentPostIndex = allPosts.findIndex(a => a.slug === currentSlug);
 
 const prevPost = currentPostIndex !== 0 ? allPosts[currentPostIndex - 1] : null;
 const nextPost =
-  currentPostIndex + 1 < allPosts.length ? allPosts[currentPostIndex + 1] : null;
+  currentPostIndex + 1 < allPosts.length
+    ? allPosts[currentPostIndex + 1]
+    : null;
 ---
 
 <Layout {...layoutProps}>
   <Header />
-  
   <main
     id="main-content"
-    class:list={[
-      "mx-auto w-full max-w-[960px] px-4 pb-12 mt-8",
-    ]}
+    class="reading-page"
+    data-reading={reading}
+    data-reading-has-toc={hasToc ? "" : undefined}
     data-pagefind-body
   >
-    <!-- TOC Sidebar -->
-    {!hideToc && (
-      <div id="toc-sidebar" class="toc-sidebar toc-user-hidden">
-        <div id="toc-content" class="toc-content">
-          <!-- TOC will be moved here by JavaScript -->
-        </div>
+    <header class="reading-heading">
+      <h1
+        id="reading-top"
+        tabindex="-1"
+        transition:name={slugifyStr(title)}
+        class="editorial-title"
+      >
+        {title}
+      </h1>
+      <div class="reading-meta numeric">
+        <span
+          ><Icon name="calendar" /><span class="sr-only">Published </span><time
+            datetime={pubDatetime.toISOString()}
+            >{dateFormat.format(pubDatetime)}</time
+          ></span
+        >
+        {
+          modDatetime && modDatetime > pubDatetime && (
+            <span>
+              Updated{" "}
+              <time datetime={modDatetime.toISOString()}>
+                {dateFormat.format(modDatetime)}
+              </time>
+            </span>
+          )
+        }
+        <span><Icon name="clock-read" />{stats.minutes} min read</span>
+        <span data-reading-words={stats.words}>{wordCount} words</span>
       </div>
-    )}
-    <h1
-      transition:name={slugifyStr(title)}
-      class="editorial-title inline-block"
-    >
-      {title}
-    </h1>
-    <div class="flex items-center gap-4">
-      <Datetime {pubDatetime} {modDatetime} {timezone} size="lg" class="my-2" />
-      <!-- <EditPost class="max-sm:hidden" {hideEditPost} {post} /> -->
-    </div>
-    <article id="article" class:list={["mx-auto prose mt-8", post.id === "claude-code-memory-slides" ? "max-w-[960px]" : "max-w-[var(--container-reading)]"]}>
+    </header>
+    {hasToc && <ReadingToc headings={toc} />}
+    <article id="article" class="reading-body prose">
       <Content />
     </article>
-
-    <hr class="my-8 border-dashed" />
-
-    <EditPost class="sm:hidden" {hideEditPost} {post} />
-
-    <ul class="mt-4 mb-8 sm:my-8">
-      {tags.map(tag => <Tag tag={slugifyStr(tag)} tagName={tag} />)}
-    </ul>
-
-    <div
-      class="flex flex-col items-center justify-between gap-6 sm:flex-row sm:items-end sm:gap-4"
+    <div class="reading-end" data-pagefind-ignore>
+      <EditPost class="sm:hidden" {hideEditPost} {post} />
+      <ul class="my-6">
+        {tags.map(tag => <Tag tag={slugifyStr(tag)} tagName={tag} />)}
+      </ul>
+      <div class="reading-share">
+        <ShareLinks />
+        <a href="#reading-top"><Icon name="top-return" /> Back to Top</a>
+      </div>
+      <nav class="reading-neighbors" aria-label="Adjacent articles">
+        {
+          prevPost && (
+            <a href={prevPost.slug} data-reading-prev>
+              <Icon name="chevron-left" />
+              <div>
+                <>
+                  <span>Previous Post</span>
+                  <div>{prevPost.title}</div>
+                </>
+              </div>
+            </a>
+          )
+        }
+        {
+          nextPost && (
+            <a href={nextPost.slug} data-reading-next>
+              <div>
+                <>
+                  <span>Next Post</span>
+                  <div>{nextPost.title}</div>
+                </>
+              </div>
+              <Icon name="chevron-right" />
+            </a>
+          )
+        }
+      </nav>
+      <div id="comments" tabindex="-1" class="reading-comments">
+        <Comments client:visible slug={post.id} />
+      </div>
+    </div>
+    <button
+      type="button"
+      class="reading-zen-exit"
+      data-reading-zen-toggle
+      aria-label="Exit Zen focus mode"
+      data-pagefind-ignore
     >
-      <ShareLinks />
-
-      <button
-        id="back-to-top"
-        class="focus-outline py-1 whitespace-nowrap hover:opacity-75"
-      >
-        <Icon name="chevron-left" class="inline-block rotate-90" />
-        <span>Back to Top</span>
-      </button>
-    </div>
-
-    <hr class="my-6 border-dashed" />
-
-    <!-- Previous/Next Post Buttons -->
-    <div data-pagefind-ignore class="grid grid-cols-1 gap-6 sm:grid-cols-2">
-      {
-        prevPost && (
-          <a
-            href={prevPost.slug}
-            class="flex w-full gap-1 hover:opacity-75"
-          >
-            <Icon name="chevron-left" class="inline-block flex-none" />
-            <div>
-              <span>Previous Post</span>
-              <div class="text-sm text-accent/85">{prevPost.title}</div>
-            </div>
-          </a>
-        )
-      }
-      {
-        nextPost && (
-          <a
-            href={nextPost.slug}
-            class="flex w-full justify-end gap-1 text-right hover:opacity-75 sm:col-start-2"
-          >
-            <div>
-              <span>Next Post</span>
-              <div class="text-sm text-accent/85">{nextPost.title}</div>
-            </div>
-            <Icon name="chevron-right" class="inline-block flex-none" />
-          </a>
-        )
-      }
-    </div>
-
-
-    <hr class="my-6 border-dashed" />
-
-    <!-- Comments Section -->
-    <Comments client:load slug={post.id} />
+      <Icon name="zen-collapse" /> Exit focus mode
+    </button>
+    <dialog
+      class="reading-image-dialog"
+      closedby="any"
+      aria-label="Article image preview"
+      data-pagefind-ignore
+    >
+      <div class="reading-image-controls">
+        <button type="button" data-image-step="-1" aria-label="Previous image"
+          ><Icon name="arrow-left" /></button
+        >
+        <span class="numeric" data-image-count aria-live="polite"></span>
+        <button type="button" data-image-step="1" aria-label="Next image"
+          ><Icon name="arrow-right" /></button
+        >
+        <button
+          type="button"
+          data-image-zoom
+          aria-label="Actual size"
+          aria-pressed="false"><Icon name="zoom-in" /></button
+        >
+        <button
+          type="button"
+          data-image-tone
+          aria-label="Dark image backdrop"
+          aria-pressed="false"><Icon name="backdrop-split" /></button
+        >
+        <form method="dialog">
+          <button type="submit" aria-label="Close image preview" autofocus
+            ><Icon name="close-cross" /></button>
+        </form>
+      </div>
+      <div class="reading-image-stage"><img alt="" /></div>
+    </dialog>
   </main>
   <Footer />
 </Layout>
 
-<script is:inline data-astro-rerun>
-(function () {
-  // ── Cleanup previous instance to prevent listener accumulation ──
-  if (typeof window.__tocCleanup === 'function') window.__tocCleanup();
-
-  const _ctrl = new AbortController();
-  const { signal } = _ctrl;
-
-  window.__tocCleanup = () => {
-    _ctrl.abort();
-    document.querySelectorAll('.progress-container, .toc-backdrop, .toc-toggle-tab').forEach(el => el.remove());
-  };
-
-  // Cleanup before next page swap
-  document.addEventListener('astro:before-swap', () => {
-    window.__tocCleanup?.();
-    window.__tocCleanup = null;
-  }, { signal, once: true });
-
-  // ── Progress Bar ──
-  function createProgressBar() {
-    const progressContainer = document.createElement("div");
-    progressContainer.className = "progress-container fixed top-0 z-10 h-1 w-full bg-background";
-    const progressBar = document.createElement("div");
-    progressBar.className = "progress-bar h-1 w-0 bg-accent";
-    progressBar.id = "myBar";
-    progressContainer.appendChild(progressBar);
-    document.body.appendChild(progressContainer);
-  }
-  createProgressBar();
-
-  window.addEventListener("scroll", () => {
-    const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
-    const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
-    const myBar = document.getElementById("myBar");
-    if (myBar) myBar.style.width = ((winScroll / height) * 100) + "%";
-  }, { signal });
-
-  // ── Heading Links ──
-  function addHeadingLinks() {
-    for (const heading of document.querySelectorAll("h2, h3, h4, h5, h6")) {
-      if (!heading.id) {
-        heading.id = (heading.textContent || "")
-          .toLowerCase()
-          .replace(/[^\w\u4e00-\u9fff\s-]/g, "")
-          .replace(/\s+/g, "-")
-          .replace(/^-|-$/g, "");
-      }
-      heading.classList.add("group");
-      const link = document.createElement("a");
-      link.className = "heading-link ml-2 opacity-0 group-hover:opacity-100 focus:opacity-100";
-      link.href = "#" + heading.id;
-      const span = document.createElement("span");
-      span.ariaHidden = "true";
-      span.innerText = "#";
-      link.appendChild(span);
-      heading.appendChild(link);
-    }
-  }
-  addHeadingLinks();
-
-  // ── Copy Buttons ──
-  function attachCopyButtons() {
-    for (const codeBlock of document.querySelectorAll("pre")) {
-      if (!codeBlock.querySelector("code") || codeBlock.querySelector(".copy-code")) continue;
-      const wrapper = document.createElement("div");
-      wrapper.style.position = "relative";
-      const copyButton = document.createElement("button");
-      copyButton.className = "copy-code absolute right-3 -top-3 rounded bg-muted px-2 py-1 text-xs leading-4 text-foreground font-medium";
-      copyButton.innerHTML = "Copy";
-      codeBlock.setAttribute("tabindex", "0");
-      codeBlock.appendChild(copyButton);
-      codeBlock.parentNode?.insertBefore(wrapper, codeBlock);
-      wrapper.appendChild(codeBlock);
-      copyButton.addEventListener("click", async () => {
-        const text = codeBlock.querySelector("code")?.innerText ?? "";
-        await navigator.clipboard.writeText(text);
-        copyButton.innerText = "Copied";
-        const reset = setTimeout(() => { copyButton.innerText = "Copy"; }, 700);
-        signal.addEventListener("abort", () => clearTimeout(reset), { once: true });
-      }, { signal });
-    }
-  }
-  attachCopyButtons();
-  document.addEventListener("astro:page-load", attachCopyButtons, { signal });
-
-  // ── Back to Top ──
-  document.querySelector("#back-to-top")?.addEventListener("click", () => {
-    document.body.scrollTop = 0;
-    document.documentElement.scrollTop = 0;
-  }, { signal });
-
-  document.addEventListener("astro:after-swap", () =>
-    window.scrollTo({ left: 0, top: 0, behavior: "instant" })
-  , { signal });
-
-  // ── TOC ──
-  function buildTOCList(headings) {
-    if (!headings.length) return document.createElement("ul");
-    const minLevel = Math.min(...headings.map(h => parseInt(h.tagName[1])));
-    const ul = document.createElement("ul");
-    const stack = [{ level: minLevel - 1, ul }];
-
-    for (const heading of headings) {
-      const level = parseInt(heading.tagName[1]);
-      // IDs already set by addHeadingLinks(); no need to generate again
-      const text = (heading.textContent || "").replace(/#$/, "").trim();
-
-      while (stack.length > 1 && stack[stack.length - 1].level >= level) stack.pop();
-      if (stack[stack.length - 1].level < level) {
-        const nested = document.createElement("ul");
-        const lastLi = stack[stack.length - 1].ul.lastElementChild;
-        (lastLi ?? stack[stack.length - 1].ul).appendChild(nested);
-        stack.push({ level, ul: nested });
-      }
-      const li = document.createElement("li");
-      li.setAttribute("data-heading-level", level);
-      const a = document.createElement("a");
-      a.href = "#" + heading.id;
-      a.textContent = text;
-      li.appendChild(a);
-      stack[stack.length - 1].ul.appendChild(li);
-    }
-    return ul;
-  }
-
-  function initTOCBehavior() {
-    const tocSidebar = document.getElementById("toc-sidebar");
-    if (!tocSidebar) return;
-
-    function updateActiveLink() {
-      const headings = tocSidebar.closest('body')
-        ?.querySelectorAll('article h1[id], article h2[id], article h3[id], article h4[id], article h5[id], article h6[id]');
-      const tocLinks = tocSidebar.querySelectorAll('.toc-content a[href^="#"]');
-      if (!headings?.length || !tocLinks.length) return;
-
-      let current = null;
-      for (let i = headings.length - 1; i >= 0; i--) {
-        if (headings[i].getBoundingClientRect().top <= 100) {
-          current = headings[i].id;
-          break;
-        }
-      }
-      tocLinks.forEach(l => l.classList.remove('toc-active'));
-      if (current) tocSidebar.querySelector(`.toc-content a[href="#${current}"]`)?.classList.add('toc-active');
-    }
-
-    let ticking = false;
-    window.addEventListener('scroll', () => {
-      if (!ticking) {
-        requestAnimationFrame(() => { updateActiveLink(); ticking = false; });
-        ticking = true;
-      }
-    }, { signal });
-    updateActiveLink();
-  }
-
-  function generateTOC() {
-    const tocSidebar = document.getElementById("toc-sidebar");
-    const tocContent = document.getElementById("toc-content");
-    if (!tocSidebar || !tocContent) return;
-
-    tocContent.replaceChildren();
-    document.querySelector('article h1#table-of-contents')?.remove();
-
-    const headings = Array.from(
-      document.querySelectorAll("article h1, article h2, article h3, article h4, article h5, article h6")
-    ).filter(h => h.id !== 'table-of-contents');
-
-    if (!headings.length) return;
-
-    const chevronL = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>`;
-    const chevronR = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`;
-
-    tocContent.appendChild(buildTOCList(headings));
-
-    // ── Toggle tab ──
-    const tab = document.createElement('button');
-    tab.type = 'button';
-    tab.className = 'toc-toggle-tab toc-tab-visible';
-    tab.setAttribute('aria-controls', 'toc-sidebar');
-    const tabLabel = document.createElement('span');
-    tabLabel.className = 'toc-tab-label';
-    tabLabel.textContent = '目录';
-    tab.appendChild(tabLabel);
-    document.body.appendChild(tab);
-
-    // ── Backdrop (small screens) ──
-    const backdrop = document.createElement('div');
-    backdrop.className = 'toc-backdrop';
-    document.body.appendChild(backdrop);
-
-    const hide = () => {
-      tocSidebar.classList.add('toc-user-hidden');
-      backdrop.classList.remove('visible');
-      tab.innerHTML = chevronR;
-      tab.setAttribute('title', '显示目录');
-      tab.setAttribute('aria-expanded', 'false');
-    };
-
-    const show = () => {
-      tocSidebar.classList.remove('toc-user-hidden');
-      backdrop.classList.add('visible');
-      tab.innerHTML = chevronL;
-      tab.setAttribute('title', '隐藏目录');
-      tab.setAttribute('aria-expanded', 'true');
-    };
-
-    tab.addEventListener('click', () => {
-      if (tocSidebar.classList.contains('toc-user-hidden')) show();
-      else hide();
-    }, { signal });
-    backdrop.addEventListener('click', hide, { signal });
-    document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && tab.getAttribute('aria-expanded') === 'true') {
-        hide();
-        tab.focus();
-      }
-    }, { signal });
-
-    // Always start hidden — overlay blocks content, not suitable to persist open state
-    tocSidebar.style.transition = 'none';
-    hide();
-    requestAnimationFrame(() => { tocSidebar.style.transition = ''; });
-
-    initTOCBehavior();
-  }
-
-  generateTOC();
-})();
-</script>
-
 <script>
-  import lightGallery from 'lightgallery';
-  import lgZoom from 'lightgallery/plugins/zoom';
-  import 'lightgallery/css/lightgallery.css';
-  import 'lightgallery/css/lg-zoom.css';
+  import { initReadingToc } from "@/scripts/toc-controller";
+  import { initReadingCode } from "@/scripts/reading-code";
+  import { initReadingImages } from "@/scripts/reading-images";
 
-  const lightboxBgStorageKey = 'lightgallery-background-mode';
-
-  function getLightboxBgMode() {
-    return localStorage.getItem(lightboxBgStorageKey) === 'black' ? 'black' : 'white';
-  }
-
-  function applyLightboxBgMode(root: HTMLElement, mode: 'black' | 'white') {
-    root.classList.toggle('lg-bg-white', mode === 'white');
-    root.classList.toggle('lg-bg-black', mode !== 'white');
-  }
-
-  function attachLightboxBgToggle(instance: ReturnType<typeof lightGallery>, signal: AbortSignal) {
-    const onAfterOpen = () => {
-      const container = instance.$container.get();
-      const toolbar = instance.$toolbar.get();
-      if (!container || !toolbar) return;
-
-      applyLightboxBgMode(container, getLightboxBgMode());
-
-      let toggleButton = toolbar.querySelector<HTMLButtonElement>('.lg-bg-toggle');
-      if (!toggleButton) {
-        toggleButton = document.createElement('button');
-        toggleButton.type = 'button';
-        toggleButton.className = 'lg-bg-toggle lg-icon';
-        toolbar.appendChild(toggleButton);
-
-        toggleButton.addEventListener('click', () => {
-          const nextMode = container.classList.contains('lg-bg-white') ? 'black' : 'white';
-          localStorage.setItem(lightboxBgStorageKey, nextMode);
-          applyLightboxBgMode(container, nextMode);
-          toggleButton?.setAttribute(
-            'aria-label',
-            nextMode === 'white' ? '切换为黑色背景' : '切换为白色背景'
-          );
-          toggleButton?.setAttribute(
-            'title',
-            nextMode === 'white' ? '切换为黑色背景' : '切换为白色背景'
-          );
-        }, { signal });
-      }
-
-      const mode = container.classList.contains('lg-bg-white') ? 'white' : 'black';
-      toggleButton.setAttribute(
-        'aria-label',
-        mode === 'white' ? '切换为黑色背景' : '切换为白色背景'
-      );
-      toggleButton.setAttribute(
-        'title',
-        mode === 'white' ? '切换为黑色背景' : '切换为白色背景'
-      );
-    };
-    instance.LGel.get().addEventListener('lgAfterOpen', onAfterOpen, { signal });
-  }
-
-  function enableImageLightbox() {
-    const article = document.getElementById('article');
-    if (!article) return;
-
-    const imgs = Array.from(article.querySelectorAll('img'))
-      .filter(img => !img.closest('a'));
-    if (!imgs.length) return;
-
-    const dynamicEl = imgs.map(img => ({
-      src: img.src,
-      thumb: img.src,
-      alt: img.alt || '',
-    }));
-
+  document.addEventListener("astro:page-load", () => {
+    const page = document.querySelector<HTMLElement>(".reading-page");
+    const article = page?.querySelector<HTMLElement>(".reading-body");
+    if (!page || !article) return;
     const controller = new AbortController();
     const { signal } = controller;
-    const lgInstance = lightGallery(document.body, {
-      dynamic: true,
-      dynamicEl,
-      plugins: [lgZoom],
-      speed: 400,
-      zoom: true,
-      showZoomInOutIcons: true,
-      actualSize: false,
-      download: false,
-      licenseKey: '0000-0000-000-0000',
+    document.addEventListener("astro:before-swap", () => controller.abort(), {
+      once: true,
+      signal,
     });
-    attachLightboxBgToggle(lgInstance, signal);
-    document.addEventListener('astro:before-swap', () => {
-      controller.abort();
-      lgInstance.destroy();
-    }, { signal, once: true });
-
-    imgs.forEach((img, idx) => {
-      img.style.cursor = 'zoom-in';
-      img.addEventListener('click', () => lgInstance.openGallery(idx), { signal });
-    });
-  }
-
-  document.addEventListener('astro:page-load', enableImageLightbox);
+    initReadingToc(page, article, signal);
+    initReadingCode(article, signal);
+    initReadingImages(page, article, signal);
+  });
 </script>

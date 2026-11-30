@@ -1,0 +1,130 @@
+---
+import Icon from "@/components/icons/Icon.astro";
+import TocList from "./TocList.astro";
+import type { TocHeading } from "./tree";
+
+interface Props {
+  headings: TocHeading[];
+}
+
+const { headings } = Astro.props;
+---
+
+<div class="reading-toc" data-pagefind-ignore>
+  <aside class="reading-rail" aria-labelledby="reading-rail-label">
+    <div class="reading-rail-heading">
+      <h2 id="reading-rail-label">On this page</h2>
+      <span class="reading-percent numeric" data-reading-progress>0%</span>
+      <button
+        type="button"
+        class="reading-zen-button"
+        data-reading-zen-toggle
+        aria-pressed="false"
+        aria-label="Zen focus mode"
+        title="Zen focus mode"
+      >
+        <Icon name="zen-expand" />
+      </button>
+    </div>
+    <nav class="reading-rail-scroll" aria-label="Article sections">
+      <div class="reading-rail-track">
+        <span class="reading-rail-indicator" aria-hidden="true"></span>
+        <TocList {headings} />
+      </div>
+    </nav>
+    <div class="reading-rail-links">
+      <a href="#reading-top"><Icon name="top-return" /> Top</a>
+      <a href="#comments">Comments <Icon name="arrow-up-right" /></a>
+    </div>
+  </aside>
+
+  <details class="reading-section">
+    <summary>
+      <Icon name="toc-rail" />
+      <span class="reading-section-name" data-reading-current>On this page</span
+      >
+      <span class="reading-percent numeric" data-reading-progress>0%</span>
+      <Icon name="chevron-down" class="reading-section-chevron" />
+    </summary>
+    <nav class="reading-section-list" aria-label="Article sections">
+      <TocList {headings} />
+      <div class="reading-rail-links">
+        <a href="#reading-top"><Icon name="top-return" /> Top</a>
+        <a href="#comments">Comments <Icon name="arrow-up-right" /></a>
+        <button
+          type="button"
+          class="reading-zen-button"
+          data-reading-zen-toggle
+          aria-pressed="false"
+          aria-label="Zen focus mode"><Icon name="zen-expand" /></button
+        >
+      </div>
+    </nav>
+  </details>
+
+  <button
+    type="button"
+    class="reading-pill"
+    aria-haspopup="dialog"
+    aria-controls="reading-sheet"
+    aria-expanded="false"
+  >
+    <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+      <circle
+        class="reading-ring-track"
+        cx="10"
+        cy="10"
+        r="8"
+        fill="none"
+        stroke-width="1.5"></circle>
+      <circle
+        class="reading-ring-progress"
+        cx="10"
+        cy="10"
+        r="8"
+        fill="none"
+        stroke-width="1.5"
+        pathLength="1"
+        transform="rotate(-90 10 10)"></circle>
+    </svg>
+    <span class="reading-section-name" data-reading-current>On this page</span>
+    <Icon name="toc-rail" />
+  </button>
+
+  <dialog
+    class="reading-sheet"
+    id="reading-sheet"
+    closedby="any"
+    aria-labelledby="reading-sheet-label"
+  >
+    <div class="reading-sheet-frame">
+      <div class="reading-sheet-handle" aria-hidden="true"></div>
+      <div class="reading-sheet-heading">
+        <h2 id="reading-sheet-label">On this page</h2>
+        <span class="reading-percent numeric" data-reading-progress>0%</span>
+        <form method="dialog">
+          <button
+            type="submit"
+            class="reading-icon-button"
+            aria-label="Close contents"
+            autofocus><Icon name="close-cross" /></button
+          >
+        </form>
+      </div>
+      <nav class="reading-sheet-list" aria-label="Article sections">
+        <TocList {headings} />
+      </nav>
+      <div class="reading-rail-links">
+        <a href="#reading-top"><Icon name="top-return" /> Top</a>
+        <a href="#comments">Comments <Icon name="arrow-up-right" /></a>
+        <button
+          type="button"
+          class="reading-zen-button"
+          data-reading-zen-toggle
+          aria-pressed="false"
+          aria-label="Zen focus mode"><Icon name="zen-expand" /></button
+        >
+      </div>
+    </div>
+  </dialog>
+</div>
