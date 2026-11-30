@@ -1,21 +1,22 @@
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
+import { createRequire } from "node:module";
 import sharp from "sharp";
+
+const require = createRequire(import.meta.url);
 
 export function digest(data) {
   return createHash("sha256").update(data).digest("hex");
 }
 
 export async function recipeKey(script) {
-  const sources = await Promise.all(
-    [script, new URL("../package-lock.json", import.meta.url)].map(url =>
-      readFile(new URL(url))
-    )
-  );
-  return digest(
-    Buffer.concat([...sources, Buffer.from(JSON.stringify(sharp.versions))])
-  );
+  const source = await readFile(new URL(script));
+  const versions = JSON.stringify({
+    sharp: sharp.versions,
+    exifr: require("exifr/package.json").version,
+  });
+  return digest(Buffer.concat([source, Buffer.from(versions)]));
 }
 
 export async function readCache(path) {

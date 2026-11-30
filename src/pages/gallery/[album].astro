@@ -66,8 +66,8 @@ export async function getStaticPaths() {
   <Header />
 
   <main id="main-content" class="max-w-6xl mx-auto p-4">
-    <h1 class="text-3xl font-bold mb-2">📸 {meta.title || album}</h1>
-    {meta.date && <p class="text-gray-500">{meta.date}</p>}
+    <h1 class="editorial-title mb-2">📸 {meta.title || album}</h1>
+    {meta.date && <p class="text-secondary">{meta.date}</p>}
     {meta.description && <p class="mt-2">{meta.description}</p>}
 
     {latitude && longitude && (
@@ -92,7 +92,7 @@ export async function getStaticPaths() {
             width={img.width}
             height={img.height}
             alt={`Image ${index}`}
-            class="rounded-lg transition-transform duration-300 hover:scale-105 gallery-image"
+            class="rounded-md gallery-image"
             loading="lazy"
           />
         </a>

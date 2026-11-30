@@ -7,7 +7,7 @@ import LinkButton from "@/components/LinkButton.astro";
 import Card from "@/components/Card.astro";
 import Hr from "@/components/Hr.astro";
 import getSortedPosts from "@/utils/getSortedPosts";
-import IconArrowRight from "@/assets/icons/IconArrowRight.svg";
+import Icon from "@/components/icons/Icon.astro";
 import { SITE } from "@/config";
 
 const posts = await getCollection("blog");
@@ -36,29 +36,29 @@ const recentPosts = sortedPosts.filter(({ data }) => !data.featured);
                 stroke-linecap="round"
                 transform="rotate(-90 52 52)"
                 id="avatar-ring-circle"
-                style="stroke:var(--ring-color, #8b5cf6);stroke-dasharray:301.6;stroke-dashoffset:301.6;transition:stroke-dashoffset 0.25s ease;" />
+                style="stroke:var(--accent-signal);stroke-dasharray:301.6;stroke-dashoffset:301.6;transition:stroke-dashoffset 0.25s ease;" />
             </svg>
           </div>
-          <div class="flex gap-3 justify-center sm:justify-start">
+          <div class="flex gap-0.5 justify-center sm:-ms-3 sm:justify-start">
             <a href={SITE.socials.github} target="_blank" aria-label="GitHub" class="social-icon">
-              <img src="/icons/github.svg" class="w-5 h-5" />
+              <Icon name="social-github" class="size-5" />
             </a>
             <a href={SITE.socials.linkedin} target="_blank" aria-label="LinkedIn" class="social-icon">
-              <img src="/icons/linkedin.svg" class="w-5 h-5" />
+              <Icon name="social-linkedin" class="size-5" />
             </a>
             <a href={SITE.socials.email} aria-label="Email" class="social-icon">
-              <img src="/icons/email.svg" class="w-5 h-5" />
+              <Icon name="social-mail" class="size-5" />
             </a>
             <a href={SITE.socials.bilibili} aria-label="Bilibili" class="social-icon">
-              <img src="/icons/bilibili.svg" class="w-5 h-5" />
+              <Icon name="social-bilibili" class="size-5" />
             </a>
           </div>
         </div>
     
         <!-- 右侧 80%：简介信息 -->
         <div class="w-full min-w-0 sm:w-auto sm:flex-1">
-          <h1 class="text-3xl sm:text-4xl font-bold mb-2">Boyu(Yarrow) Ren</h1>
-          <p class="text-muted text-sm mb-1">机器学习苦手 ｜ 大模型门外汉 ｜ 人工智能一生之敌 ｜ API调用专家</p>
+          <h1 class="editorial-title hero-title mb-2">Boyu(Yarrow) Ren</h1>
+          <p class="text-secondary text-sm mb-1">机器学习苦手 ｜ 大模型门外汉 ｜ 人工智能一生之敌 ｜ API调用专家</p>
           <p class="text-sm italic mt-2">
             🤖 NLP算法工程师<br />
             <!-- 🤖 新西兰 - 奥克兰大学 - AI硕士<br />
@@ -110,7 +110,7 @@ const recentPosts = sortedPosts.filter(({ data }) => !data.featured);
     <div class="my-8 text-center">
       <LinkButton href="/posts/">
         All Posts
-        <IconArrowRight class="inline-block" />
+        <Icon name="arrow-right" class="inline-block" />
       </LinkButton>
     </div>
   </main>
@@ -118,13 +118,7 @@ const recentPosts = sortedPosts.filter(({ data }) => !data.featured);
 </Layout>
 
 <style>
-  :root,
-  html[data-theme="light"] {
-    --ring-color: #8b5cf6;
-  }
-  html[data-theme="dark"] {
-    --ring-color: #ff6b01;
-  }
+  .hero-title { font-size: var(--text-hero); }
 
   @keyframes avatar-pulse {
     0%   { transform: scale(1); }
@@ -178,7 +172,7 @@ const recentPosts = sortedPosts.filter(({ data }) => !data.featured);
     }, { signal, once: true });
 
     const normalSrc = "/title.png";
-    const easterSrc = "/favicon.svg";
+    const easterSrc = "/avatar-reveal.svg";
     let clickCount = 0;
     let clickTimer: ReturnType<typeof setTimeout> | null = null;
     let easterActive = false;

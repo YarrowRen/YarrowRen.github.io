@@ -16,26 +16,26 @@ const characterAssets = getCharacterAssets();
     
     <!-- 角色基本信息区域 -->
     <section class="mb-12">
-      <div class="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-gray-800 dark:to-gray-700 p-6 rounded-lg mb-8">
+      <div class="bg-[var(--bg-surface)] border p-6 mb-8">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
           <div>
-            <h2 class="text-3xl font-bold mb-4 text-gray-900 dark:text-gray-100">Yarrow</h2>
-            <div class="space-y-3 text-gray-700 dark:text-gray-300">
+            <h2 class="text-3xl font-bold mb-4 text-foreground">Yarrow</h2>
+            <div class="space-y-3 text-foreground">
               <p><strong>设定：</strong>白色短发、黄色眼睛、白色衬衫、蓝色蝴蝶结</p>
               <p><strong>设定版本：</strong>v1.0</p>
             </div>
           </div>
           <div class="flex justify-center">
             {characterAssets.mainArtwork.find(img => img.src.includes("头像")) ? (
-              <div class="character-image bg-white dark:bg-white rounded-lg overflow-hidden cursor-pointer w-48 h-48" 
+              <div class="character-image bg-white dark:bg-white rounded-md overflow-hidden cursor-pointer w-48 h-48"
                    data-src={characterAssets.mainArtwork.find(img => img.src.includes("头像"))!.src} 
                    data-alt="头像" 
                    data-caption="Yarrow 角色头像">
                 <img src={characterAssets.mainArtwork.find(img => img.src.includes("头像"))!.src} alt="头像" class="w-full h-full object-cover" loading="lazy" />
               </div>
             ) : (
-              <div class="w-48 h-48 bg-white dark:bg-white rounded-lg flex items-center justify-center">
-                <span class="text-gray-500 dark:text-gray-400">头像位置</span>
+              <div class="w-48 h-48 bg-white dark:bg-white rounded-md flex items-center justify-center">
+                <span class="text-secondary">头像位置</span>
               </div>
             )}
           </div>
@@ -45,14 +45,14 @@ const characterAssets = getCharacterAssets();
 
     <!-- 主设定图区域 -->
     <section class="mb-12">
-      <h3 class="text-2xl font-semibold mb-6 text-gray-900 dark:text-gray-100 border-b-2 border-accent pb-2">
+      <h3 class="text-2xl font-semibold mb-6 text-foreground border-b pb-2">
         🎨 主设定图
       </h3>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-8" id="main-artwork">
         <!-- 原版主设定图 -->
         <div>
-          <h4 class="text-xl font-medium mb-4 text-gray-800 dark:text-gray-200 text-center">原版设定</h4>
-          <div class="character-image bg-white dark:bg-white rounded-lg overflow-hidden cursor-pointer h-96" 
+          <h4 class="text-xl font-medium mb-4 text-foreground text-center">原版设定</h4>
+          <div class="character-image bg-white dark:bg-white rounded-md overflow-hidden cursor-pointer h-96"
                data-src="/assets/character/主设定图.png" 
                data-alt="主设定图" 
                data-caption="Yarrow 主设定图">
@@ -62,8 +62,8 @@ const characterAssets = getCharacterAssets();
 
         <!-- Q版主设定图 -->
         <div>
-          <h4 class="text-xl font-medium mb-4 text-gray-800 dark:text-gray-200 text-center">Q版设定</h4>
-          <div class="character-image bg-white dark:bg-white rounded-lg overflow-hidden cursor-pointer h-96" 
+          <h4 class="text-xl font-medium mb-4 text-foreground text-center">Q版设定</h4>
+          <div class="character-image bg-white dark:bg-white rounded-md overflow-hidden cursor-pointer h-96"
                data-src="/assets/character/Q版主设定图.png" 
                data-alt="Q版主设定图" 
                data-caption="Yarrow Q版主设定图">
@@ -75,58 +75,58 @@ const characterAssets = getCharacterAssets();
 
     <!-- 参考资料区域 -->
     <section class="mb-12">
-      <h3 class="text-2xl font-semibold mb-6 text-gray-900 dark:text-gray-100 border-b-2 border-accent pb-2">
+      <h3 class="text-2xl font-semibold mb-6 text-foreground border-b pb-2">
         📋 参考资料
       </h3>
       
       <div class="grid grid-cols-1 md:grid-cols-10 gap-8">
         <!-- 三视图设定 -->
         <div class="md:col-span-3">
-          <h4 class="text-xl font-medium mb-4 text-gray-800 dark:text-gray-200 text-center">三视图设定</h4>
+          <h4 class="text-xl font-medium mb-4 text-foreground text-center">三视图设定</h4>
           {characterAssets.referenceSheets.front ? (
-            <div class="character-image bg-white dark:bg-white rounded-lg overflow-hidden cursor-pointer h-80" 
+            <div class="character-image bg-white dark:bg-white rounded-md overflow-hidden cursor-pointer h-80"
                  data-src={characterAssets.referenceSheets.front.src} 
                  data-alt={characterAssets.referenceSheets.front.alt} 
                  data-caption="角色三视图设定">
               <img src={characterAssets.referenceSheets.front.src} alt={characterAssets.referenceSheets.front.alt} class="w-full h-full object-contain" loading="lazy" />
             </div>
           ) : (
-            <div class="character-image-placeholder bg-white dark:bg-white rounded-lg h-80 flex items-center justify-center">
-              <span class="text-gray-500 dark:text-gray-400">三视图设定</span>
+            <div class="character-image-placeholder bg-white dark:bg-white rounded-md h-80 flex items-center justify-center">
+              <span class="text-secondary">三视图设定</span>
             </div>
           )}
         </div>
 
         <!-- 表情表 -->
         <div class="md:col-span-4">
-          <h4 class="text-xl font-medium mb-4 text-gray-800 dark:text-gray-200 text-center">表情表</h4>
+          <h4 class="text-xl font-medium mb-4 text-foreground text-center">表情表</h4>
           {characterAssets.expressionSheet ? (
-            <div class="character-image bg-white dark:bg-white rounded-lg overflow-hidden cursor-pointer h-80" 
+            <div class="character-image bg-white dark:bg-white rounded-md overflow-hidden cursor-pointer h-80"
                  data-src={characterAssets.expressionSheet.src} 
                  data-alt={characterAssets.expressionSheet.alt} 
                  data-caption="表情表">
               <img src={characterAssets.expressionSheet.src} alt={characterAssets.expressionSheet.alt} class="w-full h-full object-contain" loading="lazy" />
             </div>
           ) : (
-            <div class="character-image-placeholder bg-white dark:bg-white rounded-lg h-80 flex items-center justify-center">
-              <span class="text-gray-500 dark:text-gray-400">表情表</span>
+            <div class="character-image-placeholder bg-white dark:bg-white rounded-md h-80 flex items-center justify-center">
+              <span class="text-secondary">表情表</span>
             </div>
           )}
         </div>
 
         <!-- 姿势表 -->
         <div class="md:col-span-3">
-          <h4 class="text-xl font-medium mb-4 text-gray-800 dark:text-gray-200 text-center">姿势表</h4>
+          <h4 class="text-xl font-medium mb-4 text-foreground text-center">姿势表</h4>
           {characterAssets.poseSheet ? (
-            <div class="character-image bg-white dark:bg-white rounded-lg overflow-hidden cursor-pointer h-80" 
+            <div class="character-image bg-white dark:bg-white rounded-md overflow-hidden cursor-pointer h-80"
                  data-src={characterAssets.poseSheet.src} 
                  data-alt={characterAssets.poseSheet.alt} 
                  data-caption="姿势表">
               <img src={characterAssets.poseSheet.src} alt={characterAssets.poseSheet.alt} class="w-full h-full object-contain" loading="lazy" />
             </div>
           ) : (
-            <div class="character-image-placeholder bg-white dark:bg-white rounded-lg h-80 flex items-center justify-center">
-              <span class="text-gray-500 dark:text-gray-400">姿势表</span>
+            <div class="character-image-placeholder bg-white dark:bg-white rounded-md h-80 flex items-center justify-center">
+              <span class="text-secondary">姿势表</span>
             </div>
           )}
         </div>
@@ -136,18 +136,18 @@ const characterAssets = getCharacterAssets();
 
     <!-- 设计作品集区域 -->
     <section class="mb-12">
-      <h3 class="text-2xl font-semibold mb-6 text-gray-900 dark:text-gray-100 border-b-2 border-accent pb-2">
+      <h3 class="text-2xl font-semibold mb-6 text-foreground border-b pb-2">
         🎨 设计作品集
       </h3>
       
       <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
         <!-- 服装设计 -->
         <div>
-          <h4 class="text-xl font-medium mb-4 text-gray-800 dark:text-gray-200 text-center">服装设计</h4>
+          <h4 class="text-xl font-medium mb-4 text-foreground text-center">服装设计</h4>
           {characterAssets.costumeDesigns.length > 0 ? (
             <div class="flex justify-center">
               {characterAssets.costumeDesigns.map(image => (
-                <div class="character-image bg-white dark:bg-white rounded-lg overflow-hidden cursor-pointer w-full h-80" 
+                <div class="character-image bg-white dark:bg-white rounded-md overflow-hidden cursor-pointer w-full h-80"
                      data-src={image.src} 
                      data-alt={image.alt} 
                      data-caption={image.caption || image.alt}>
@@ -156,19 +156,19 @@ const characterAssets = getCharacterAssets();
               ))}
             </div>
           ) : (
-            <div class="character-image-placeholder bg-white dark:bg-white rounded-lg h-80 flex items-center justify-center">
-              <span class="text-gray-500 dark:text-gray-400">暂无服装设计</span>
+            <div class="character-image-placeholder bg-white dark:bg-white rounded-md h-80 flex items-center justify-center">
+              <span class="text-secondary">暂无服装设计</span>
             </div>
           )}
         </div>
 
         <!-- 3D模型作品 -->
         <div>
-          <h4 class="text-xl font-medium mb-4 text-gray-800 dark:text-gray-200 text-center">3D模型作品</h4>
+          <h4 class="text-xl font-medium mb-4 text-foreground text-center">3D模型作品</h4>
           {characterAssets.hdArtwork.filter(img => img.src.includes("3D模型")).length > 0 ? (
             <div class="flex justify-center">
               {characterAssets.hdArtwork.filter(img => img.src.includes("3D模型")).map(image => (
-                <div class="character-image bg-white dark:bg-white rounded-lg overflow-hidden cursor-pointer w-full h-80" 
+                <div class="character-image bg-white dark:bg-white rounded-md overflow-hidden cursor-pointer w-full h-80"
                      data-src={image.src} 
                      data-alt={image.alt} 
                      data-caption={image.caption || image.alt}>
@@ -177,19 +177,19 @@ const characterAssets = getCharacterAssets();
               ))}
             </div>
           ) : (
-            <div class="character-image-placeholder bg-white dark:bg-white rounded-lg h-80 flex items-center justify-center">
-              <span class="text-gray-500 dark:text-gray-400">暂无3D模型</span>
+            <div class="character-image-placeholder bg-white dark:bg-white rounded-md h-80 flex items-center justify-center">
+              <span class="text-secondary">暂无3D模型</span>
             </div>
           )}
         </div>
 
         <!-- 线稿作品 -->
         <div>
-          <h4 class="text-xl font-medium mb-4 text-gray-800 dark:text-gray-200 text-center">线稿作品</h4>
+          <h4 class="text-xl font-medium mb-4 text-foreground text-center">线稿作品</h4>
           {characterAssets.hdArtwork.filter(img => img.src.includes("线稿")).length > 0 ? (
             <div class="flex justify-center">
               {characterAssets.hdArtwork.filter(img => img.src.includes("线稿")).map(image => (
-                <div class="character-image bg-white dark:bg-white rounded-lg overflow-hidden cursor-pointer w-full h-80" 
+                <div class="character-image bg-white dark:bg-white rounded-md overflow-hidden cursor-pointer w-full h-80"
                      data-src={image.src} 
                      data-alt={image.alt} 
                      data-caption={image.caption || image.alt}>
@@ -198,8 +198,8 @@ const characterAssets = getCharacterAssets();
               ))}
             </div>
           ) : (
-            <div class="character-image-placeholder bg-white dark:bg-white rounded-lg h-80 flex items-center justify-center">
-              <span class="text-gray-500 dark:text-gray-400">暂无线稿作品</span>
+            <div class="character-image-placeholder bg-white dark:bg-white rounded-md h-80 flex items-center justify-center">
+              <span class="text-secondary">暂无线稿作品</span>
             </div>
           )}
         </div>
@@ -208,16 +208,16 @@ const characterAssets = getCharacterAssets();
 
     <!-- 绘图过程展示区域 -->
     <section class="mb-12">
-      <h3 class="text-2xl font-semibold mb-6 text-gray-900 dark:text-gray-100 border-b-2 border-accent pb-2">
+      <h3 class="text-2xl font-semibold mb-6 text-foreground border-b pb-2">
         🎨 绘图过程
       </h3>
       
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <!-- 左侧轮播图区域 -->
-        <div class="bg-white dark:bg-gray-800 rounded-lg p-6">
-          <h4 class="text-xl font-medium mb-4 text-gray-800 dark:text-gray-200 text-center">绘制步骤</h4>
+        <div class="bg-[var(--bg-surface)] rounded-md p-6">
+          <h4 class="text-xl font-medium mb-4 text-foreground text-center">绘制步骤</h4>
           <div class="relative">
-            <div id="drawing-carousel" class="h-96 rounded-lg">
+            <div id="drawing-carousel" class="h-96 rounded-md">
               <div id="carousel-inner">
                 <div class="carousel-slide">
                   <img src="/assets/character/签绘图1.png" alt="签绘图1">
@@ -253,8 +253,8 @@ const characterAssets = getCharacterAssets();
             </div>
             
             <!-- 轮播图控制按钮 -->
-            <button id="carousel-prev" class="absolute left-4 top-1/2 -translate-y-1/2 text-white text-2xl hover:text-gray-300 bg-black bg-opacity-50 rounded-full w-10 h-10 flex items-center justify-center">‹</button>
-            <button id="carousel-next" class="absolute right-4 top-1/2 -translate-y-1/2 text-white text-2xl hover:text-gray-300 bg-black bg-opacity-50 rounded-full w-10 h-10 flex items-center justify-center">›</button>
+            <button id="carousel-prev" class="absolute left-4 top-1/2 -translate-y-1/2 text-white text-2xl hover:text-gray-300 bg-black/60 rounded-md w-11 h-11 flex items-center justify-center">‹</button>
+            <button id="carousel-next" class="absolute right-4 top-1/2 -translate-y-1/2 text-white text-2xl hover:text-gray-300 bg-black/60 rounded-md w-11 h-11 flex items-center justify-center">›</button>
             
             <!-- 轮播图指示器 -->
             <div class="flex justify-center mt-4 space-x-2">
@@ -268,9 +268,9 @@ const characterAssets = getCharacterAssets();
         </div>
 
         <!-- 右侧视频区域 -->
-        <div class="bg-white dark:bg-gray-800 rounded-lg p-6">
-          <h4 class="text-xl font-medium mb-4 text-gray-800 dark:text-gray-200 text-center">🖼️ -&gt; ▶️</h4>
-          <div class="h-96 rounded-lg overflow-hidden">
+        <div class="bg-[var(--bg-surface)] rounded-md p-6">
+          <h4 class="text-xl font-medium mb-4 text-foreground text-center">🖼️ -&gt; ▶️</h4>
+          <div class="h-96 rounded-md overflow-hidden">
             <video controls class="w-full h-full object-contain">
               <source src="/assets/character/完成图生成视频.mp4" type="video/mp4">
               您的浏览器不支持视频播放。
@@ -282,7 +282,7 @@ const characterAssets = getCharacterAssets();
 
     <!-- 角色姿势作品区域 -->
     <section class="mb-12">
-      <h3 class="text-2xl font-semibold mb-6 text-gray-900 dark:text-gray-100 border-b-2 border-accent pb-2">
+      <h3 class="text-2xl font-semibold mb-6 text-foreground border-b pb-2">
         🖼️ 角色姿势作品
       </h3>
       
@@ -292,7 +292,7 @@ const characterAssets = getCharacterAssets();
           {characterAssets.hdArtwork.filter(img => 
             img.src.includes("站立") || img.src.includes("跪坐") || img.src.includes("蹲姿")
           ).map(image => (
-            <div class="character-image bg-white dark:bg-white rounded-lg overflow-hidden cursor-pointer h-64" 
+            <div class="character-image bg-white dark:bg-white rounded-md overflow-hidden cursor-pointer h-64"
                  data-src={image.src} 
                  data-alt={image.alt} 
                  data-caption={image.caption || image.alt}>
@@ -305,7 +305,7 @@ const characterAssets = getCharacterAssets();
 
     <!-- Q版设定区域 -->
     <section class="mb-12">
-      <h3 class="text-2xl font-semibold mb-6 text-gray-900 dark:text-gray-100 border-b-2 border-accent pb-2">
+      <h3 class="text-2xl font-semibold mb-6 text-foreground border-b pb-2">
         🌟 Q版设定
       </h3>
       
@@ -313,25 +313,25 @@ const characterAssets = getCharacterAssets();
         <div class="grid grid-cols-1 md:grid-cols-5 gap-8">
           <!-- Q版三视图 -->
           <div class="md:col-span-3">
-            <h4 class="text-xl font-medium mb-4 text-gray-800 dark:text-gray-200">Q版三视图</h4>
+            <h4 class="text-xl font-medium mb-4 text-foreground">Q版三视图</h4>
             {characterAssets.qVersionSheets.front ? (
-              <div class="character-image bg-white dark:bg-white rounded-lg overflow-hidden cursor-pointer h-80" 
+              <div class="character-image bg-white dark:bg-white rounded-md overflow-hidden cursor-pointer h-80"
                    data-src={characterAssets.qVersionSheets.front.src} 
                    data-alt={characterAssets.qVersionSheets.front.alt} 
                    data-caption="Q版三视图">
                 <img src={characterAssets.qVersionSheets.front.src} alt={characterAssets.qVersionSheets.front.alt} class="w-full h-full object-contain" loading="lazy" />
               </div>
             ) : (
-              <div class="character-image-placeholder bg-white dark:bg-white rounded-lg h-80 flex items-center justify-center">
-                <span class="text-gray-500 dark:text-gray-400">Q版三视图</span>
+              <div class="character-image-placeholder bg-white dark:bg-white rounded-md h-80 flex items-center justify-center">
+                <span class="text-secondary">Q版三视图</span>
               </div>
             )}
           </div>
 
           <!-- Q版表情包 -->
           <div class="md:col-span-2">
-            <h4 class="text-xl font-medium mb-4 text-gray-800 dark:text-gray-200">Q版表情包</h4>
-            <div class="character-image bg-white dark:bg-white rounded-lg overflow-hidden cursor-pointer h-80" 
+            <h4 class="text-xl font-medium mb-4 text-foreground">Q版表情包</h4>
+            <div class="character-image bg-white dark:bg-white rounded-md overflow-hidden cursor-pointer h-80"
                  data-src="/assets/character/Q版表情sheet_3*3.png" 
                  data-alt="Q版表情包" 
                  data-caption="Q版表情包">
@@ -343,7 +343,7 @@ const characterAssets = getCharacterAssets();
 
 
       <div>
-        <h4 class="text-xl font-medium mb-4 text-gray-800 dark:text-gray-200">Q版单独姿势</h4>
+        <h4 class="text-xl font-medium mb-4 text-foreground">Q版单独姿势</h4>
         <div class="grid grid-cols-3 gap-4" id="q-version-poses">
           {characterAssets.qVersionPoses.filter(img => 
             !img.src.includes("表情sheet") && 
@@ -355,7 +355,7 @@ const characterAssets = getCharacterAssets();
               !img.src.includes("Pose-sheet") &&
               !img.src.includes("PoseSheet")
             ).map(image => (
-              <div class="character-image bg-white dark:bg-white rounded-lg overflow-hidden cursor-pointer h-48" 
+              <div class="character-image bg-white dark:bg-white rounded-md overflow-hidden cursor-pointer h-48"
                    data-src={image.src} 
                    data-alt={image.alt} 
                    data-caption={image.caption || image.alt}>
@@ -363,8 +363,8 @@ const characterAssets = getCharacterAssets();
               </div>
             ))
             :
-            <div class="col-span-3 character-image-placeholder bg-white dark:bg-white rounded-lg h-48 flex items-center justify-center">
-              <span class="text-gray-500 dark:text-gray-400">暂无Q版单独姿势</span>
+            <div class="col-span-3 character-image-placeholder bg-white dark:bg-white rounded-md h-48 flex items-center justify-center">
+              <span class="text-secondary">暂无Q版单独姿势</span>
             </div>
           }
         </div>
@@ -374,11 +374,11 @@ const characterAssets = getCharacterAssets();
     <!-- 图片预览模态框 -->
     <div id="image-modal" class="fixed inset-0 z-50 hidden bg-black bg-opacity-90 flex items-center justify-center p-4">
       <div class="relative w-full h-full flex items-center justify-center">
-        <button id="close-modal" class="absolute top-4 right-4 z-10 text-white text-2xl hover:text-gray-300 bg-black bg-opacity-50 rounded-full w-10 h-10 flex items-center justify-center">✕</button>
-        <img id="modal-image" src="" alt="" class="max-w-[90vw] max-h-[90vh] w-auto h-auto object-contain rounded-lg">
+        <button id="close-modal" class="absolute top-4 right-4 z-10 text-white text-2xl hover:text-gray-300 bg-black/60 rounded-md w-11 h-11 flex items-center justify-center">✕</button>
+        <img id="modal-image" src="" alt="" class="max-w-[90vw] max-h-[90vh] w-auto h-auto object-contain rounded-md">
         <div id="modal-caption" class="absolute bottom-4 left-4 right-4 text-white text-center bg-black bg-opacity-50 p-2 rounded"></div>
-        <button id="prev-image" class="absolute left-4 top-1/2 -translate-y-1/2 text-white text-3xl hover:text-gray-300 bg-black bg-opacity-50 rounded-full w-12 h-12 flex items-center justify-center">‹</button>
-        <button id="next-image" class="absolute right-4 top-1/2 -translate-y-1/2 text-white text-3xl hover:text-gray-300 bg-black bg-opacity-50 rounded-full w-12 h-12 flex items-center justify-center">›</button>
+        <button id="prev-image" class="absolute left-4 top-1/2 -translate-y-1/2 text-white text-3xl hover:text-gray-300 bg-black/60 rounded-md w-12 h-12 flex items-center justify-center">‹</button>
+        <button id="next-image" class="absolute right-4 top-1/2 -translate-y-1/2 text-white text-3xl hover:text-gray-300 bg-black/60 rounded-md w-12 h-12 flex items-center justify-center">›</button>
       </div>
     </div>
 
@@ -388,8 +388,7 @@ const characterAssets = getCharacterAssets();
 
 <style>
   .character-image-placeholder {
-    transition: all 0.3s ease;
-  }
+    }
   
   .character-image-placeholder:hover {
     transform: translateY(-2px);
@@ -398,14 +397,10 @@ const characterAssets = getCharacterAssets();
   
   .character-image {
     cursor: pointer;
-    transition: all 0.3s ease;
-  }
+    }
   
-  .character-image:hover {
-    transform: scale(1.05);
-  }
-  
-  .columns-1 img,
+
+.columns-1 img,
   .columns-2 img,
   .columns-3 img {
     break-inside: avoid;
@@ -563,13 +558,6 @@ const characterAssets = getCharacterAssets();
 
     document.querySelectorAll<HTMLElement>('.character-image').forEach(element => {
       element.addEventListener('click', () => openModal(element), { signal });
-      element.addEventListener('mouseenter', () => {
-        element.style.transform = 'translateY(-2px)';
-        element.style.transition = 'all 0.3s ease';
-      }, { signal });
-      element.addEventListener('mouseleave', () => {
-        element.style.transform = 'translateY(0)';
-      }, { signal });
     });
 
     document.getElementById('close-modal')?.addEventListener('click', closeModal, { signal });

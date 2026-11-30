@@ -9,42 +9,20 @@ export default function Comments({ slug }: CommentsProps) {
   const [theme, setTheme] = useState<"light" | "dark">("light");
 
   useEffect(() => {
-    const getTheme = () => {
-      if (typeof localStorage !== "undefined" && localStorage.getItem("theme")) {
-        return localStorage.getItem("theme") as "light" | "dark";
-      }
-      if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
-        return "dark";
-      }
-      return "light";
+    const controller = new AbortController();
+    const { signal } = controller;
+    const syncTheme = () => {
+      setTheme(
+        document.documentElement.dataset.theme === "dark" ? "dark" : "light"
+      );
     };
-
-    setTheme(getTheme());
-
-    const handleThemeChange = () => {
-      setTheme(getTheme());
-    };
-
-    document.addEventListener("astro:after-swap", handleThemeChange);
-    window.addEventListener("storage", handleThemeChange);
-
-    const observer = new MutationObserver(() => {
-      const newTheme = document.documentElement.getAttribute("data-theme");
-      if (newTheme && (newTheme === "light" || newTheme === "dark")) {
-        setTheme(newTheme);
-      }
+    syncTheme();
+    document.addEventListener("yarrow:theme-change", syncTheme, { signal });
+    document.addEventListener("astro:before-swap", () => controller.abort(), {
+      signal,
+      once: true,
     });
-
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-theme"],
-    });
-
-    return () => {
-      document.removeEventListener("astro:after-swap", handleThemeChange);
-      window.removeEventListener("storage", handleThemeChange);
-      observer.disconnect();
-    };
+    return () => controller.abort();
   }, []);
 
   return (

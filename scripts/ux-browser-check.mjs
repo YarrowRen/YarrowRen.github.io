@@ -8,8 +8,8 @@ import { chromium } from "playwright";
 
 const base = process.env.UX_BASE_URL || "http://127.0.0.1:4323";
 const artifactDir =
-  process.env.UX_ARTIFACT_DIR || "artifacts/redesign-v2/phase-0";
-const viewports = [320, 390, 640, 768, 1024, 1280, 1440];
+  process.env.UX_ARTIFACT_DIR || "artifacts/redesign-v2/phase-1";
+const viewports = [320, 390, 640, 768, 1024, 1280, 1440, 1920];
 const themes = ["light", "dark"];
 const routes = {
   home: "/",
@@ -50,6 +50,7 @@ const report = {
   viewports,
   themes,
   routeChecks: [],
+  contrast: [],
   interactions: [],
   screenshots: [],
   consoleErrors: [],
@@ -62,6 +63,7 @@ const realServices = process.env.UX_REAL_SERVICES === "1";
 let label = "setup";
 let preview;
 let browser;
+const pagefindRequests = new WeakMap();
 
 function probe(url) {
   return new Promise(resolve => {
@@ -100,10 +102,23 @@ async function startPreview() {
 }
 
 function track(page) {
+  const search = { pending: new Set(), lastActivity: 0 };
+  pagefindRequests.set(page, search);
+  page.on("request", request => {
+    if (!request.url().startsWith(new URL("/pagefind/", base).href)) return;
+    search.pending.add(request);
+    search.lastActivity = Date.now();
+  });
+  function settle(request) {
+    if (search.pending.delete(request)) search.lastActivity = Date.now();
+  }
+  page.on("requestfinished", settle);
+  page.on("requestfailed", settle);
   page.on("console", message => {
     if (message.type() === "error") {
       report.consoleErrors.push({
         check: label,
+        page: page.url(),
         text: message.text(),
         url: message.location().url,
       });
@@ -169,6 +184,20 @@ async function setupContext(theme, width, height) {
 }
 
 async function visit(page, route) {
+  // The suite uses full document loads between scenarios. Drain Pagefind's
+  // chunk fetches so the outgoing document can finish its active search.
+  const search = pagefindRequests.get(page);
+  const deadline = Date.now() + 10_000;
+  while (
+    search &&
+    (search.pending.size || Date.now() - search.lastActivity < 400)
+  ) {
+    assert(
+      Date.now() < deadline,
+      "Pagefind requests did not settle before navigation"
+    );
+    await delay(50);
+  }
   const response = await page.goto(new URL(route, base).href, {
     waitUntil: "domcontentloaded",
   });
@@ -224,6 +253,109 @@ async function pageGeometry(page, loadAllImages) {
   };
 }
 
+async function checkContrast(page, theme) {
+  const values = await page.evaluate(() => {
+    const styles = getComputedStyle(document.documentElement);
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1;
+    const draw = canvas.getContext("2d", { willReadFrequently: true });
+    function pixel(...colors) {
+      draw.clearRect(0, 0, 1, 1);
+      for (const color of colors) {
+        draw.fillStyle = color;
+        draw.fillRect(0, 0, 1, 1);
+      }
+      return [...draw.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    }
+    function luminance(rgb) {
+      const [red, green, blue] = rgb.map(value => {
+        const channel = value / 255;
+        return channel <= 0.04045
+          ? channel / 12.92
+          : ((channel + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+    }
+    const token = name => styles.getPropertyValue(name).trim();
+    const base = token("--bg-canvas");
+    const ratios = [];
+    for (const surface of [
+      "--bg-canvas",
+      "--bg-surface",
+      "--bg-elevated",
+      "--bg-overlay",
+      "--bg-subtle",
+      "--bg-glass",
+    ]) {
+      for (const [ink, minimum] of [
+        ["--ink-primary", 7],
+        ["--ink-secondary", 4.5],
+        ["--ink-tertiary", 4.5],
+        ["--accent-primary", 4.5],
+      ]) {
+        const background = luminance(pixel(base, token(surface)));
+        const foreground = luminance(pixel(base, token(surface), token(ink)));
+        const ratio =
+          (Math.max(background, foreground) + 0.05) /
+          (Math.min(background, foreground) + 0.05);
+        ratios.push({ surface, ink, ratio: Number(ratio.toFixed(3)), minimum });
+      }
+    }
+    const actualInk = getComputedStyle(document.querySelector("#hero p")).color;
+    const canvasColor = getComputedStyle(document.body).backgroundColor;
+    const bg = luminance(pixel(canvasColor));
+    const fg = luminance(pixel(canvasColor, actualInk));
+    ratios.push({
+      surface: "home canvas",
+      ink: "hero secondary line",
+      ratio: Number(
+        ((Math.max(bg, fg) + 0.05) / (Math.min(bg, fg) + 0.05)).toFixed(3)
+      ),
+      minimum: 4.5,
+    });
+    return ratios;
+  });
+  report.contrast.push({ theme, values });
+  for (const { surface, ink, ratio, minimum } of values) {
+    assert(
+      ratio >= minimum,
+      `${theme} ${ink} on ${surface}: ${ratio}:1 < ${minimum}:1`
+    );
+  }
+}
+
+async function capture(page, file) {
+  await page.screenshot({
+    path: join(artifactDir, file),
+    animations: "disabled",
+  });
+  report.screenshots.push(file);
+}
+
+async function captureShell(page, theme, width) {
+  const trigger = page.locator("[data-command-trigger]");
+  await page.waitForFunction(
+    () =>
+      document
+        .querySelector("[data-command-trigger]")
+        ?.getAttribute("aria-haspopup") === "dialog"
+  );
+  await trigger.click();
+  const input = page.locator("#command-query");
+  await input.fill("Claude");
+  await page.locator("#command-results mark").first().waitFor();
+  await capture(page, `command-${theme}-${width}.png`);
+  await page.keyboard.press("Escape");
+  await page.locator("#command-palette").waitFor({ state: "hidden" });
+  if (width === 390) {
+    await page.locator("#menu-btn").click();
+    await page.locator("#menu-items[open]").waitFor();
+    await capture(page, `navigation-${theme}-${width}.png`);
+    await page.keyboard.press("Escape");
+    await page.locator("#menu-items").waitFor({ state: "hidden" });
+  }
+}
+
 async function inspectRoutes() {
   const widths = process.env.UX_WIDTHS?.split(",").map(Number) || viewports;
   const names = process.env.UX_ROUTES?.split(",") || Object.keys(routes);
@@ -263,17 +395,15 @@ async function inspectRoutes() {
               `${result.documentWidth}px content in ${result.viewportWidth}px viewport`
             );
             assert.equal(result.broken, 0, "Broken images");
+            if (name === "home" && width === widths[0])
+              await checkContrast(page, theme);
             if (
               !process.env.UX_NO_SCREENSHOTS &&
               [390, 1440].includes(width) &&
               screenshotRoutes.has(name)
             ) {
-              const file = `${name}-${theme}-${width}.png`;
-              await page.screenshot({
-                path: join(artifactDir, file),
-                animations: "disabled",
-              });
-              report.screenshots.push(file);
+              await capture(page, `${name}-${theme}-${width}.png`);
+              if (name === "home") await captureShell(page, theme, width);
             }
           } catch (error) {
             result.error = error.message;
@@ -306,22 +436,61 @@ async function checkInteractions() {
         }
       }
 
-      await check("navigation and theme persistence", async () => {
+      await check("navigation, scroll and theme persistence", async () => {
         await visit(page, routes.home);
         const menu = page.locator("#menu-btn");
+        const drawer = page.locator("#menu-items");
+        await page.evaluate(() => scrollTo(0, 80));
+        await page.locator(".site-header[data-scrolled]").waitFor();
+        assert.equal(
+          await page
+            .locator(".site-header")
+            .evaluate(el => Math.round(el.getBoundingClientRect().top)),
+          0
+        );
         if (width < 768) {
           await menu.click();
+          await drawer.waitFor();
           assert.equal(await menu.getAttribute("aria-expanded"), "true");
-          await menu.click();
-          assert.equal(await menu.getAttribute("aria-expanded"), "false");
+          await page.keyboard.press("Escape");
+          await page.waitForFunction(
+            () =>
+              document
+                .querySelector("#menu-btn")
+                ?.getAttribute("aria-expanded") === "false"
+          );
+          assert.equal(
+            await page.evaluate(() => document.activeElement?.id),
+            "menu-btn"
+          );
           await menu.click();
         }
-        await page.locator("#theme-btn").click();
-        assert.equal(
-          await page.locator("html").getAttribute("data-theme"),
-          "dark"
+        await page.evaluate(() =>
+          document.addEventListener(
+            "yarrow:theme-change",
+            event => {
+              document.documentElement.dataset.testThemeEvent =
+                event.detail.theme;
+            },
+            { once: true }
+          )
         );
-        await page.locator('#menu-items a[href="/posts"]').click();
+        await page
+          .locator(
+            width < 768 ? "#menu-items [data-theme-toggle]" : "#theme-btn"
+          )
+          .click();
+        await page.waitForFunction(
+          () => document.documentElement.dataset.testThemeEvent === "dark"
+        );
+        assert.equal(
+          await page
+            .locator('meta[name="theme-color"]')
+            .getAttribute("content"),
+          "#0d1015"
+        );
+        const nav = width < 768 ? "#menu-items" : ".chapter-nav";
+        await page.locator(`${nav} a[href="/posts/"]`).click();
         await page.waitForURL(/\/posts\/?$/);
         assert.equal(
           await page.locator("html").getAttribute("data-theme"),
@@ -335,12 +504,121 @@ async function checkInteractions() {
               .count(),
             1
           );
-        }
-        if (width < 768)
           assert.equal(
             await page.locator("#menu-btn").getAttribute("aria-expanded"),
             "false"
           );
+        }
+        await visit(page, routes.memory);
+        assert.equal(
+          await page
+            .locator('source[id^="mermaid-dark-"]')
+            .first()
+            .getAttribute("media"),
+          "all"
+        );
+      });
+
+      await check(
+        "command search, selection, shortcuts and Escape",
+        async () => {
+          await visit(page, routes.home);
+          const trigger = page.locator("[data-command-trigger]");
+          const input = page.locator("#command-query");
+          const dialog = page.locator("#command-palette");
+          await page.waitForFunction(
+            () =>
+              document
+                .querySelector("[data-command-trigger]")
+                ?.getAttribute("aria-haspopup") === "dialog"
+          );
+          await trigger.focus();
+          await page.keyboard.press("Meta+k");
+          await dialog.waitFor();
+          assert.equal(
+            await page.evaluate(() => document.activeElement?.id),
+            "command-query"
+          );
+          assert(
+            !(await page.evaluate(() =>
+              performance
+                .getEntriesByType("resource")
+                .some(resource =>
+                  resource.name.endsWith("/pagefind/pagefind.js")
+                )
+            )),
+            "Pagefind must load on query"
+          );
+          await input.fill("Claude");
+          await page.locator("#command-results mark").first().waitFor();
+          const before = await input.getAttribute("aria-activedescendant");
+          await page.keyboard.press("ArrowDown");
+          assert.notEqual(
+            await input.getAttribute("aria-activedescendant"),
+            before
+          );
+          await page.keyboard.press("ArrowUp");
+          assert.equal(
+            await input.getAttribute("aria-activedescendant"),
+            before
+          );
+          await page.keyboard.press("Escape");
+          await dialog.waitFor({ state: "hidden" });
+          assert(await trigger.evaluate(el => document.activeElement === el));
+          await page.keyboard.press("Control+k");
+          await input.fill("Claude");
+          await page.locator("#command-results mark").first().waitFor();
+          await page.keyboard.press("ArrowDown");
+          await page.keyboard.press("Enter");
+          await page.waitForURL(/\/posts\/[^/]+/);
+          await page.locator("#article").waitFor();
+          await page.waitForFunction(
+            () =>
+              document
+                .querySelector("[data-command-trigger]")
+                ?.getAttribute("aria-haspopup") === "dialog"
+          );
+          await page.keyboard.press("/");
+          await input.fill("Wellington");
+          await page
+            .getByRole("option", { name: /Wellington, Albums/ })
+            .waitFor();
+          await page.keyboard.press("Enter");
+          await page.waitForURL(/\/gallery\/NZ%20-%20Wellington\//);
+        }
+      );
+
+      await check("command theme and copy actions", async () => {
+        await visit(page, routes.home);
+        const trigger = page.locator("[data-command-trigger]");
+        const input = page.locator("#command-query");
+        await page.waitForFunction(
+          () =>
+            document
+              .querySelector("[data-command-trigger]")
+              ?.getAttribute("aria-haspopup") === "dialog"
+        );
+        await trigger.click();
+        await input.fill("Copy current page");
+        await page.getByRole("option", { name: /Copy current page/ }).waitFor();
+        await page.keyboard.press("Enter");
+        await page
+          .getByRole("status")
+          .filter({ hasText: "Link copied" })
+          .waitFor();
+        assert.equal(
+          await page.evaluate(() => navigator.clipboard.readText()),
+          new URL("/", base).href
+        );
+        await input.fill("Switch theme");
+        await page.getByRole("option", { name: /Switch theme/ }).waitFor();
+        const theme = await page.locator("html").getAttribute("data-theme");
+        await page.keyboard.press("Enter");
+        await page.waitForFunction(
+          original => document.documentElement.dataset.theme !== original,
+          theme
+        );
+        await page.locator("#command-palette").waitFor({ state: "hidden" });
       });
 
       await check("Pagefind search and result navigation", async () => {
@@ -355,7 +633,25 @@ async function checkInteractions() {
           .filter({ hasText: /no results|0 results/i })
           .waitFor();
         await page.locator(".pagefind-ui__search-clear").click();
-        await page.waitForFunction(() => !location.search);
+        await page.waitForFunction(
+          () =>
+            !location.search && sessionStorage.getItem("backUrl") === "/search/"
+        );
+        await input.fill("Claude");
+        await result.waitFor();
+        await input.fill("");
+        await page.waitForFunction(
+          () =>
+            !location.search && sessionStorage.getItem("backUrl") === "/search/"
+        );
+        await visit(page, "/search/?q=&view=full");
+        await input.waitFor();
+        await page.waitForFunction(
+          () =>
+            location.search === "?view=full" &&
+            sessionStorage.getItem("backUrl") === "/search/?view=full"
+        );
+        await visit(page, "/search/");
         await input.fill("Claude");
         await result.waitFor();
         await result.click();

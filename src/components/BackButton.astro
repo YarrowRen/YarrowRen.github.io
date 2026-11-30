@@ -1,5 +1,5 @@
 ---
-import IconChevronLeft from "@/assets/icons/IconChevronLeft.svg";
+import Icon from "@/components/icons/Icon.astro";
 import LinkButton from "./LinkButton.astro";
 import { SITE } from "@/config";
 ---
@@ -12,7 +12,7 @@ import { SITE } from "@/config";
         href="/"
         class="focus-outline mt-8 mb-2 flex hover:text-foreground/75"
       >
-        <IconChevronLeft class="inline-block size-6" />
+        <Icon name="chevron-left" class="inline-block size-6" />
         <span>Go back</span>
       </LinkButton>
     </div>

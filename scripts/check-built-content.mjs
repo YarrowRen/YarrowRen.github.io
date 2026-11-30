@@ -145,6 +145,10 @@ const jlpt = readFileSync(join(dist, "posts/jlpt-n5/index.html"), "utf8");
 assert.doesNotMatch(jlpt, /\bid="toc-sidebar"/);
 
 const home = readFileSync(join(dist, "index.html"), "utf8");
+assert.match(
+  home,
+  /<meta property="og:image" content="https:\/\/yarrow\.ren\/og\.png"/
+);
 assert.match(home, /G-YZZS8PX2DQ/);
 assert.match(home, /<script\b[^>]*src="\/busuanzi-stats\.js/);
 

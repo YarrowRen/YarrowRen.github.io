@@ -1,118 +1,88 @@
 import satori from "satori";
 import { SITE } from "@/config";
-import loadGoogleFonts from "../loadGoogleFont";
+import { YARROW_MARK } from "@/components/icons/registry";
+import loadLocalFonts from "../loadGoogleFont";
 
-export default async () => {
-  return satori(
+export default async () =>
+  satori(
     {
       type: "div",
       props: {
         style: {
-          background: "#fefbfb",
-          width: "100%",
-          height: "100%",
           display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
+          flexDirection: "column",
+          justifyContent: "space-between",
+          width: 1200,
+          height: 630,
+          padding: "64px 78px",
+          color: "#181c22",
+          background: "#f8f7f3",
         },
         children: [
           {
             type: "div",
             props: {
               style: {
-                position: "absolute",
-                top: "-1px",
-                right: "-1px",
-                border: "4px solid #000",
-                background: "#ecebeb",
-                opacity: "0.9",
-                borderRadius: "4px",
                 display: "flex",
-                justifyContent: "center",
-                margin: "2.5rem",
-                width: "88%",
-                height: "80%",
+                alignItems: "center",
+                gap: 12,
+                paddingBottom: 22,
+                borderBottom: "1px solid #b8bdc6",
+                fontSize: 24,
               },
+              children: [
+                {
+                  type: "svg",
+                  props: {
+                    width: 42,
+                    height: 42,
+                    viewBox: "0 0 24 24",
+                    children: [
+                      {
+                        type: "path",
+                        props: {
+                          d: YARROW_MARK,
+                          stroke: "#2147b0",
+                          strokeWidth: 1.5,
+                          strokeLinecap: "round",
+                          strokeLinejoin: "round",
+                          fill: "none",
+                        },
+                      },
+                      {
+                        type: "circle",
+                        props: { cx: 12, cy: 20, r: 1.25, fill: "#c78b1e" },
+                      },
+                    ],
+                  },
+                },
+                SITE.brand,
+              ],
             },
+          },
+          {
+            type: "div",
+            props: { style: { fontSize: 66 }, children: "Boyu (Yarrow) Ren" },
           },
           {
             type: "div",
             props: {
               style: {
-                border: "4px solid #000",
-                background: "#fefbfb",
-                borderRadius: "4px",
                 display: "flex",
-                justifyContent: "center",
-                margin: "2rem",
-                width: "88%",
-                height: "80%",
+                justifyContent: "space-between",
+                gap: 24,
+                paddingTop: 22,
+                borderTop: "1px solid #b8bdc6",
+                fontSize: 23,
+                color: "#525864",
               },
-              children: {
-                type: "div",
-                props: {
-                  style: {
-                    display: "flex",
-                    flexDirection: "column",
-                    justifyContent: "space-between",
-                    margin: "20px",
-                    width: "90%",
-                    height: "90%",
-                  },
-                  children: [
-                    {
-                      type: "div",
-                      props: {
-                        style: {
-                          display: "flex",
-                          flexDirection: "column",
-                          justifyContent: "center",
-                          alignItems: "center",
-                          height: "90%",
-                          maxHeight: "90%",
-                          overflow: "hidden",
-                          textAlign: "center",
-                        },
-                        children: [
-                          {
-                            type: "p",
-                            props: {
-                              style: { fontSize: 72, fontWeight: "bold" },
-                              children: SITE.title,
-                            },
-                          },
-                          {
-                            type: "p",
-                            props: {
-                              style: { fontSize: 28 },
-                              children: SITE.desc,
-                            },
-                          },
-                        ],
-                      },
-                    },
-                    {
-                      type: "div",
-                      props: {
-                        style: {
-                          display: "flex",
-                          justifyContent: "flex-end",
-                          width: "100%",
-                          marginBottom: "8px",
-                          fontSize: 28,
-                        },
-                        children: {
-                          type: "span",
-                          props: {
-                            style: { overflow: "hidden", fontWeight: "bold" },
-                            children: new URL(SITE.website).hostname,
-                          },
-                        },
-                      },
-                    },
-                  ],
+              children: [
+                { type: "span", props: { children: "NLP · RAG · LLM Agents" } },
+                {
+                  type: "span",
+                  props: { children: new URL(SITE.website).hostname },
                 },
-              },
+              ],
             },
           },
         ],
@@ -121,8 +91,6 @@ export default async () => {
     {
       width: 1200,
       height: 630,
-      embedFont: true,
-      fonts: await loadGoogleFonts(SITE.title + SITE.desc + SITE.website),
+      fonts: await loadLocalFonts(),
     }
   );
-};

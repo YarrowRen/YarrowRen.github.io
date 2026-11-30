@@ -32,6 +32,19 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Fingerprint media encoders
+        id: media
+        run: |
+          node --input-type=module - <<'EOF' >> "$GITHUB_OUTPUT"
+          import { digest, recipeKey } from "./scripts/media-cache.mjs";
+          const recipes = await Promise.all(
+            ["build-gallery-assets", "optimize-avatar-assets"].map(name =>
+              recipeKey(new URL(`./scripts/${name}.mjs`, import.meta.url))
+            )
+          );
+          process.stdout.write(`recipe=${digest(recipes.join(":"))}\n`);
+          EOF
+
       - name: Restore generated media
         uses: actions/cache@v4
         with:
@@ -42,9 +55,9 @@ jobs:
             public/avatar-widget/desk.webp
             public/avatar-widget/desk.avif
             public/avatar-widget/live2d/model-gaze-static-v3/texture_00.*.webp
-          key: media-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json', 'scripts/media-cache.mjs', 'scripts/build-gallery-assets.mjs', 'scripts/optimize-avatar-assets.mjs', 'public/assets/gallery/**', 'public/avatar-widget/desk.png', 'public/avatar-widget/live2d/model-gaze-static-v3/texture_00.png') }}
+          key: media-${{ runner.os }}-${{ runner.arch }}-${{ steps.media.outputs.recipe }}-${{ hashFiles('public/assets/gallery/**', 'public/avatar-widget/desk.png', 'public/avatar-widget/live2d/model-gaze-static-v3/texture_00.png') }}
           restore-keys: |
-            media-${{ runner.os }}-${{ runner.arch }}-
+            media-${{ runner.os }}-${{ runner.arch }}-${{ steps.media.outputs.recipe }}-
 
       - name: Install CJK and emoji fonts
         run: |

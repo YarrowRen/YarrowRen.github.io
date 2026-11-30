@@ -1,5 +1,13 @@
 ---
 import { ClientRouter } from "astro:transitions";
+import { getCollection } from "astro:content";
+import CommandPalette from "@/components/command/CommandPalette";
+import { sections, type Destination } from "@/components/command/navigation";
+import gallery from "@/generated/gallery-manifest.json";
+import postFilter from "@/utils/postFilter";
+import { slugifyStr } from "@/utils/slugify";
+import displayFont from "@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2?url";
+import textFont from "@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2?url";
 import { SITE } from "@/config";
 import "@/styles/global.css";
 import 'katex/dist/katex.min.css';
@@ -33,6 +41,30 @@ const {
 } = Astro.props;
 
 const socialImageURL = new URL(ogImage, SITE.website);
+
+const tags = new Map<string, { title: string; count: number }>();
+for (const post of await getCollection("blog", postFilter)) {
+  for (const title of post.data.tags) {
+    const slug = slugifyStr(title);
+    const existing = tags.get(slug);
+    tags.set(slug, { title: existing?.title || title, count: (existing?.count || 0) + 1 });
+  }
+}
+const destinations: Destination[] = [
+  ...sections.filter(({ href }) => href !== "/archives/" || SITE.showArchives)
+    .map(section => ({ ...section, section: "Pages" as const })),
+  { title: "Home", href: "/", section: "Pages" },
+  { title: "Tags index", href: "/tags/", section: "Pages", keywords: "topics 标签" },
+  { title: "Full search", href: "/search/", section: "Pages" },
+  ...gallery.albums.map(album => ({
+    title: album.metadata.title,
+    href: album.href,
+    section: "Albums" as const,
+    keywords: album.directory.includes("NZ - ") ? "New Zealand 新西兰" : "Japan 日本",
+  })),
+  ...[...tags.entries()].sort((a, b) => b[1].count - a[1].count).slice(0, 12)
+    .map(([slug, tag]) => ({ title: tag.title, href: `/tags/${encodeURIComponent(slug)}/`, section: "Tags" as const })),
+];
 
 const structuredData = pubDatetime ? {
   "@context": "https://schema.org",
@@ -82,7 +114,11 @@ const structuredData = pubDatetime ? {
 <html lang=`${SITE.lang ?? "en"}` class={`${scrollSmooth && "scroll-smooth"}`}>
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f8f7f3" />
+    <script is:inline src="/toggle-theme.js"></script>
+    <link rel="preload" href={displayFont} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={textFont} as="font" type="font/woff2" crossorigin />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href={canonicalURL} />
     <meta name="generator" content={Astro.generator} />
@@ -151,7 +187,6 @@ const structuredData = pubDatetime ? {
     <!-- Web App Manifest -->
     <link rel="manifest" href="/manifest.json" />
 
-    <meta name="theme-color" content="#3b82f6" />
     <meta name="color-scheme" content="light dark" />
     
     <!-- Additional SEO Meta Tags -->
@@ -162,18 +197,6 @@ const structuredData = pubDatetime ? {
     <meta name="googlebot" content="index, follow" />
     <meta name="bingbot" content="index, follow" />
     
-    <!-- Preconnect to improve performance -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    
-    <!-- DNS Prefetch -->
-    <link rel="dns-prefetch" href="//pagefind.app" />
-    
-    <!-- Alternative favicon formats -->
-    <link rel="apple-touch-icon" sizes="180x180" href="/favicon.svg" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon.svg" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon.svg" />
-
     {
       // If PUBLIC_GOOGLE_SITE_VERIFICATION is set in the environment variable,
       // include google-site-verification tag in the heading
@@ -198,22 +221,13 @@ const structuredData = pubDatetime ? {
       gtag('config', 'G-YZZS8PX2DQ');
     </script>
 
-    <script is:inline src="/toggle-theme.js"></script>
     <!-- Statistics are optional and time out independently of page loading. -->
     <script is:inline type="module" src="/busuanzi-stats.js?v=20261101"></script>
   </head>
   <body>
     <slot />
+    <CommandPalette destinations={destinations} client:idle transition:persist="command-palette" />
     <div id="blog-avatar" transition:persist="blog-avatar" data-pagefind-ignore></div>
-    <script is:inline type="module" src="/avatar-widget/blog-loader.js?v=20261101-greetings"></script>
+    <script is:inline type="module" src="/avatar-widget/blog-loader.js?v=redesign-shell"></script>
   </body>
 </html>
-
-<style>
-  html,
-  body {
-    margin: 0;
-    width: 100%;
-    height: 100%;
-  }
-</style>

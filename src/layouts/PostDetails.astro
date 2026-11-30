@@ -9,8 +9,7 @@ import EditPost from "@/components/EditPost.astro";
 import ShareLinks from "@/components/ShareLinks.astro";
 import { getPath } from "@/utils/getPath";
 import { slugifyStr } from "@/utils/slugify";
-import IconChevronLeft from "@/assets/icons/IconChevronLeft.svg";
-import IconChevronRight from "@/assets/icons/IconChevronRight.svg";
+import Icon from "@/components/icons/Icon.astro";
 import { SITE } from "@/config";
 import Comments from "@/components/Comments.tsx";
 
@@ -102,7 +101,7 @@ const nextPost =
     )}
     <h1
       transition:name={slugifyStr(title)}
-      class="inline-block text-2xl font-bold text-accent sm:text-3xl"
+      class="editorial-title inline-block"
     >
       {title}
     </h1>
@@ -110,7 +109,7 @@ const nextPost =
       <Datetime {pubDatetime} {modDatetime} {timezone} size="lg" class="my-2" />
       <!-- <EditPost class="max-sm:hidden" {hideEditPost} {post} /> -->
     </div>
-    <article id="article" class="mx-auto prose mt-8 max-w-[960px]">
+    <article id="article" class:list={["mx-auto prose mt-8", post.id === "claude-code-memory-slides" ? "max-w-[960px]" : "max-w-[var(--container-reading)]"]}>
       <Content />
     </article>
 
@@ -131,7 +130,7 @@ const nextPost =
         id="back-to-top"
         class="focus-outline py-1 whitespace-nowrap hover:opacity-75"
       >
-        <IconChevronLeft class="inline-block rotate-90" />
+        <Icon name="chevron-left" class="inline-block rotate-90" />
         <span>Back to Top</span>
       </button>
     </div>
@@ -146,7 +145,7 @@ const nextPost =
             href={prevPost.slug}
             class="flex w-full gap-1 hover:opacity-75"
           >
-            <IconChevronLeft class="inline-block flex-none" />
+            <Icon name="chevron-left" class="inline-block flex-none" />
             <div>
               <span>Previous Post</span>
               <div class="text-sm text-accent/85">{prevPost.title}</div>
@@ -164,7 +163,7 @@ const nextPost =
               <span>Next Post</span>
               <div class="text-sm text-accent/85">{nextPost.title}</div>
             </div>
-            <IconChevronRight class="inline-block flex-none" />
+            <Icon name="chevron-right" class="inline-block flex-none" />
           </a>
         )
       }

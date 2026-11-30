@@ -1,35 +1,115 @@
 ---
-import Hr from "./Hr.astro";
+import Icon from "@/components/icons/Icon.astro";
+import { SITE } from "@/config";
 
 const currentYear = new Date().getFullYear();
-
-export interface Props {
+interface Props {
   noMarginTop?: boolean;
 }
-
 const { noMarginTop = false } = Astro.props;
 ---
 
-<footer class:list={["w-full", { "mt-auto": !noMarginTop }]}>
-  <Hr noPadding />
-  <div class="flex flex-col items-center justify-center py-6 sm:py-4">
-
-    <!-- <Socials centered /> -->
-    <div class="my-2 flex flex-col items-center whitespace-nowrap sm:flex-row">
-      <span>Copyright &#169; 2020 - {currentYear}</span>
-      <span class="hidden sm:inline">&nbsp;|&nbsp;</span>
-      <span>All rights reserved.</span>
+<footer
+  class:list={["colophon", { "colophon-push": !noMarginTop }]}
+  data-pagefind-ignore
+>
+  <div class="colophon-inner">
+    <div>
+      <a class="colophon-title" href="/"
+        ><Icon name="yarrow-mark" /> {SITE.brand}</a
+      >
+      <p class="colophon-meta">
+        © <span class="numeric">2020–{currentYear}</span> Boyu (Yarrow) Ren
+      </p>
     </div>
-    
-    <!-- Analytics Stats powered by busuanzi -->
-    <div id="busuanzi-stats" style="display:none" class="flex flex-col items-center gap-1 text-xs opacity-60 sm:flex-row sm:gap-3">
-      <span id="busuanzi_container_site_pv">
-        <span id="busuanzi_value_site_pv"></span> visits
-      </span>
-      <span class="hidden sm:inline">|</span>
-      <span id="busuanzi_container_site_uv">
-        <span id="busuanzi_value_site_uv"></span> visitors
-      </span>
+    <div class="colophon-end">
+      <nav aria-label="Publication links" class="colophon-links">
+        <a href="/rss.xml"><Icon name="social-rss" /> RSS</a>
+        <a href="#top"><Icon name="top-return" /> Back to top</a>
+      </nav>
+      <div
+        id="busuanzi-stats"
+        style="display:none"
+        class="colophon-stats numeric"
+      >
+        <span id="busuanzi_container_site_pv"
+          ><span id="busuanzi_value_site_pv"></span> visits</span
+        >
+        <span id="busuanzi_container_site_uv"
+          ><span id="busuanzi_value_site_uv"></span> visitors</span
+        >
+      </div>
     </div>
   </div>
 </footer>
+
+<style>
+  .colophon {
+    border-block-start: 1px solid var(--border-hairline);
+    background: var(--bg-surface);
+  }
+  .colophon-push {
+    margin-block-start: auto;
+  }
+
+  .colophon-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    max-inline-size: var(--container-wide);
+    margin-inline: auto;
+    padding: 1.1rem var(--layout-gutter)
+      max(1.5rem, env(safe-area-inset-bottom));
+  }
+
+  .colophon-title,
+  .colophon-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-block-size: 44px;
+  }
+  .colophon-title {
+    font: 400 var(--text-meta) / 1.2 var(--font-mono);
+  }
+  .colophon-title :global(svg) {
+    color: var(--accent-primary);
+  }
+  .colophon-meta,
+  .colophon-stats {
+    color: var(--ink-secondary);
+  }
+  .colophon-meta,
+  .colophon-links {
+    font-size: var(--text-meta);
+  }
+  .colophon-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+  }
+  .colophon-links a:hover,
+  .colophon-title:hover {
+    color: var(--accent-primary);
+  }
+  .colophon-links :global(svg) {
+    inline-size: 18px;
+    block-size: 18px;
+  }
+  .colophon-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.75rem;
+    font: 400 var(--text-micro) / 1.8 var(--font-mono);
+  }
+  @media (min-width: 640px) {
+    .colophon-end {
+      text-align: end;
+    }
+    .colophon-stats {
+      justify-content: end;
+    }
+  }
+</style>

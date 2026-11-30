@@ -1,67 +1,117 @@
-@plugin '@tailwindcss/typography';
+@plugin "@tailwindcss/typography";
 
-@layer base {
-  .prose {
-    @apply prose-headings:!mb-3 prose-headings:!text-foreground prose-h3:italic prose-p:!text-foreground prose-a:!text-foreground prose-a:!decoration-dashed prose-a:underline-offset-8 hover:prose-a:text-accent prose-blockquote:!border-l-accent/50 prose-blockquote:opacity-80 prose-figcaption:!text-foreground prose-figcaption:opacity-70 prose-strong:!text-foreground prose-code:rounded prose-code:bg-muted/75 prose-code:p-1 prose-code:!text-foreground prose-code:before:!content-none prose-code:after:!content-none prose-ol:!text-foreground prose-ul:overflow-x-clip prose-ul:!text-foreground prose-li:marker:!text-accent prose-table:text-foreground prose-th:border prose-th:border-border prose-td:border prose-td:border-border prose-img:mx-auto prose-img:!my-2 prose-img:border-2 prose-img:border-border prose-img:!max-w-full prose-img:!h-auto prose-hr:!border-border;
-    overflow-wrap: anywhere;
-  }
+.prose {
+  --tw-prose-body: var(--ink-primary);
+  --tw-prose-headings: var(--ink-primary);
+  --tw-prose-lead: var(--ink-secondary);
+  --tw-prose-links: var(--accent-primary);
+  --tw-prose-bold: var(--ink-primary);
+  --tw-prose-counters: var(--ink-secondary);
+  --tw-prose-bullets: var(--ink-secondary);
+  --tw-prose-hr: var(--border-hairline);
+  --tw-prose-quotes: var(--ink-primary);
+  --tw-prose-quote-borders: var(--accent-primary);
+  --tw-prose-captions: var(--ink-secondary);
+  --tw-prose-code: var(--ink-primary);
+  --tw-prose-pre-code: var(--ink-primary);
+  --tw-prose-pre-bg: var(--bg-surface);
+  --tw-prose-th-borders: var(--border-strong);
+  --tw-prose-td-borders: var(--border-hairline);
+  color: var(--ink-primary);
+  font-size: var(--text-body);
+  line-height: 1.82;
+  overflow-wrap: anywhere;
+}
 
-  .prose a {
-    @apply break-words hover:!text-accent;
-  }
-  .prose thead th:first-child,
-  tbody td:first-child,
-  tfoot td:first-child {
-    padding-inline-start: 0.5714286em !important;
-  }
-  .prose h2#table-of-contents {
-    @apply mb-2;
-  }
-  .prose details {
-    @apply inline-block cursor-pointer text-foreground select-none;
-  }
-  .prose summary {
-    @apply focus-visible:no-underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent focus-visible:outline-dashed;
-  }
-  .prose h2#table-of-contents + p {
-    @apply hidden;
-  }
+.prose :where(h2) {
+  font-size: var(--text-h2);
+}
 
-  /* ===== Code Blocks & Syntax Highlighting ===== */
-  pre:has(code) {
-    @apply border border-border;
-  }
+.prose :where(h3) {
+  font-size: var(--text-h3);
+}
 
-  .prose code,
-  .prose blockquote {
-    @apply break-words;
-  }
+.prose :where(p) {
+  margin-block: 1.35em;
+}
 
-  .prose table code {
-    /* add line breaks whenever necessary for codes under table */
-    @apply break-all sm:break-normal;
-  }
+.prose :where(a) {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
 
-  .prose table {
-    display: block;
-    width: max-content;
-    min-width: 100%;
-    max-width: 100%;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
+.prose :where(blockquote) {
+  border-inline-start-width: 2px;
+  font-style: normal;
+}
 
-  pre > code {
-    white-space: pre;
-  }
+.prose :where(code):not(pre *) {
+  padding: 0.1em 0.25em;
+  border-radius: 3px;
+  background: var(--bg-subtle);
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-weight: 400;
+}
 
-  /* Apply Dark Theme (if multi-theme specified) */
-  html[data-theme="dark"] pre:has(code),
-  html[data-theme="dark"] pre:has(code) span {
-    color: var(--shiki-dark) !important;
-    background-color: var(--shiki-dark-bg) !important;
-    font-style: var(--shiki-dark-font-style) !important;
-    font-weight: var(--shiki-dark-font-weight) !important;
-    text-decoration: var(--shiki-dark-text-decoration) !important;
-  }
+.prose :where(code)::before,
+.prose :where(code)::after {
+  content: none;
+}
+
+.prose :where(pre) {
+  overflow-x: auto;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-control);
+  background: var(--bg-surface) !important;
+}
+
+.prose pre > code {
+  white-space: pre;
+  font-family: var(--font-mono);
+}
+
+html[data-theme="dark"] .astro-code,
+html[data-theme="dark"] .astro-code span {
+  color: var(--shiki-dark) !important;
+  font-style: var(--shiki-dark-font-style) !important;
+  font-weight: var(--shiki-dark-font-weight) !important;
+  text-decoration: var(--shiki-dark-text-decoration) !important;
+}
+
+.prose :where(table) {
+  display: block;
+  inline-size: max-content;
+  min-inline-size: 100%;
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+
+.prose :where(th, td) {
+  padding-inline: 0.65em;
+  border: 1px solid var(--border-hairline);
+}
+
+.prose :where(.katex-display) {
+  max-inline-size: 100%;
+  overflow-x: auto;
+  padding-block: 0.15em;
+}
+
+.prose :where(img, video, iframe) {
+  max-inline-size: 100%;
+}
+
+.prose :where(picture:has(img[id^="mermaid-"])) {
+  display: block;
+  margin-block: 1.5em;
+}
+
+.prose :where(picture > img[id^="mermaid-"]) {
+  height: auto;
+  margin-inline: auto;
+}
+
+.prose :where(h2#table-of-contents + p) {
+  display: none;
 }

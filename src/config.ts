@@ -12,7 +12,7 @@ export const SITE = {
     email: "mailto:yarrowren@gmail.com",
     bilibili: "https://space.bilibili.com/353923033",
   },
-  ogImage: "logo.svg",
+  ogImage: "og.png",
   lightAndDarkMode: true,
   postPerIndex: 10,
   postPerPage: 10,

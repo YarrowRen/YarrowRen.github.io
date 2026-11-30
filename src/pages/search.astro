@@ -28,7 +28,13 @@ const backUrl = SITE.showBackButton ? `${Astro.url.pathname}` : "/";
       signal,
       once: true,
     });
-    const params = new URLSearchParams(window.location.search);
+    function syncQuery(term: string) {
+      const url = new URL(window.location.href);
+      if (term) url.searchParams.set("q", term);
+      else url.searchParams.delete("q");
+      history.replaceState(history.state, "", url.pathname + url.search + url.hash);
+      sessionStorage.setItem("backUrl", (pageFindSearch?.dataset.backurl || url.pathname) + url.search);
+    }
 
     // @ts-expect-error — Missing types for @pagefind/default-ui package.
     const { PagefindUI } = await import("@pagefind/default-ui");
@@ -49,26 +55,25 @@ const backUrl = SITE.showBackButton ? `${Astro.url.pathname}` : "/";
       showImages: false,
       processTerm(term: string) {
         if (signal.aborted) return term;
-        params.set("q", term);
-        history.replaceState(history.state, "", "?" + params.toString());
-        sessionStorage.setItem("backUrl", pageFindSearch.dataset.backurl + "?" + params.toString());
+        syncQuery(term.trim());
         return term;
       },
     });
     signal.addEventListener("abort", () => search.destroy(), { once: true });
 
-    const query = params.get("q");
+    const query = new URL(window.location.href).searchParams.get("q")?.trim();
     if (query) search.triggerSearch(query);
+    else syncQuery("");
 
     const input = pageFindSearch.querySelector<HTMLInputElement>(".pagefind-ui__search-input");
-    function resetSearchParam() {
-      if (input?.value.trim()) return;
-      params.delete("q");
-      history.replaceState(history.state, "", window.location.pathname);
-    }
-    input?.addEventListener("input", resetSearchParam, { signal });
+    input?.addEventListener("input", () => {
+      if (!input.value.trim()) syncQuery("");
+    }, { signal });
+    input?.addEventListener("keydown", event => {
+      if (event.key === "Escape") syncQuery("");
+    }, { signal });
     pageFindSearch.querySelector(".pagefind-ui__search-clear")
-      ?.addEventListener("click", resetSearchParam, { signal });
+      ?.addEventListener("click", () => syncQuery(""), { signal });
   }
 
   document.addEventListener("astro:page-load", initSearch);
@@ -76,28 +81,28 @@ const backUrl = SITE.showBackButton ? `${Astro.url.pathname}` : "/";
 
 <style is:global>
   #pagefind-search {
-    --pagefind-ui-font: var(--font-mono);
-    --pagefind-ui-text: var(--foreground);
-    --pagefind-ui-background: var(--background);
-    --pagefind-ui-border: var(--border);
-    --pagefind-ui-primary: var(--accent);
-    --pagefind-ui-tag: var(--background);
+    --pagefind-ui-font: var(--font-sans);
+    --pagefind-ui-text: var(--ink-primary);
+    --pagefind-ui-background: var(--bg-canvas);
+    --pagefind-ui-border: var(--border-strong);
+    --pagefind-ui-primary: var(--accent-primary);
+    --pagefind-ui-tag: var(--bg-canvas);
     --pagefind-ui-border-radius: 0.375rem;
     --pagefind-ui-border-width: 1px;
-    --pagefind-ui-image-border-radius: 8px;
+    --pagefind-ui-image-border-radius: 6px;
     --pagefind-ui-image-box-ratio: 3 / 2;
 
     form::before {
-      background-color: var(--foreground);
+      background-color: var(--ink-primary);
     }
 
     input {
       font-weight: 400;
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-strong);
     }
 
     input:focus-visible {
-      outline: 1px solid var(--accent);
+      outline: 1px solid var(--accent-primary);
     }
 
     .pagefind-ui__result-inner {
@@ -106,9 +111,9 @@ const backUrl = SITE.showBackButton ? `${Astro.url.pathname}` : "/";
     }
 
     .pagefind-ui__result-title a {
-      color: var(--accent);
+      color: var(--accent-primary);
       outline-offset: 1px;
-      outline-color: var(--accent);
+      outline-color: var(--accent-primary);
     }
 
     .pagefind-ui__result-title a:focus-visible,

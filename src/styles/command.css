@@ -1,0 +1,170 @@
+.command-palette {
+  inline-size: min(40rem, calc(100% - 2rem));
+  max-inline-size: none;
+  max-block-size: min(42rem, calc(100dvh - 2rem));
+  padding: 0;
+  margin: clamp(1rem, 13vh, 8rem) auto auto;
+  overflow: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--bg-elevated);
+  color: var(--ink-primary);
+}
+
+@supports (backdrop-filter: blur(16px)) {
+  .command-palette {
+    background: var(--bg-overlay);
+    backdrop-filter: blur(16px);
+  }
+}
+
+.command-frame {
+  display: flex;
+  flex-direction: column;
+  max-block-size: min(40rem, calc(100dvh - 3rem));
+}
+
+.command-bar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding-inline: 0.85rem 0.35rem;
+  border-block-end: 1px solid var(--border-hairline);
+}
+
+.command-bar > svg {
+  color: var(--accent-primary);
+}
+
+.command-bar input {
+  min-block-size: 3.5rem;
+  inline-size: 100%;
+  padding-inline: 0.2rem;
+  background: transparent;
+}
+
+.command-bar input::placeholder {
+  color: var(--ink-secondary);
+}
+.command-bar input:focus-visible {
+  outline-offset: -2px;
+}
+.command-close {
+  display: grid;
+  place-items: center;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  border-radius: var(--radius-control);
+}
+.command-close:hover {
+  background: var(--bg-subtle);
+}
+
+.command-scroll {
+  min-block-size: 2rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.command-option {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.3rem minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.6rem;
+  min-block-size: 44px;
+  padding: 0.65rem 0.85rem;
+  border-block-end: 1px solid var(--border-hairline);
+  cursor: pointer;
+}
+
+.command-option[aria-selected="true"] {
+  background: var(--accent-primary-soft);
+}
+
+.command-option[aria-selected="true"]::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 2px;
+  background: var(--accent-primary);
+  content: "";
+}
+
+.command-option-icon {
+  color: var(--accent-primary);
+}
+.command-option-copy,
+.command-option-title,
+.command-excerpt {
+  display: block;
+}
+.command-option-title {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.command-excerpt {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-size: var(--text-meta);
+  color: var(--ink-secondary);
+  overflow-wrap: anywhere;
+}
+.command-excerpt mark {
+  color: var(--accent-primary);
+  background: transparent;
+  font-weight: 600;
+}
+.command-group {
+  color: var(--ink-tertiary);
+  font: 400 var(--text-micro) / 1.9 var(--font-mono);
+}
+
+.command-status {
+  color: var(--ink-secondary);
+  font-size: var(--text-meta);
+}
+.command-status:not(:empty) {
+  margin: 0.6rem 0.85rem;
+}
+
+.command-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  padding-inline: 0.85rem;
+  border-block-start: 1px solid var(--border-hairline);
+  color: var(--ink-secondary);
+  font-size: var(--text-meta);
+}
+.command-footer a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-block-size: 44px;
+  color: var(--accent-primary);
+}
+.command-footer a svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+.command-keys kbd {
+  font: 500 var(--text-micro) / 1 var(--font-mono);
+  padding: 0.15rem 0.25rem;
+  background: var(--bg-subtle);
+  border-radius: 3px;
+}
+@media (max-width: 639px) {
+  .command-palette {
+    margin-block-start: 1rem;
+  }
+  .command-keys {
+    display: none;
+  }
+}

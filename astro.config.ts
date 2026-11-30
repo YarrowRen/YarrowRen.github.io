@@ -92,7 +92,7 @@ export default defineConfig({
     },
     shikiConfig: {
       // For more themes, visit https://shiki.style/themes
-      themes: { light: "min-light", dark: "night-owl" },
+      themes: { light: "vitesse-light", dark: "vitesse-dark" },
       langAlias: {
         Bash: "bash",
         Java: "java",
