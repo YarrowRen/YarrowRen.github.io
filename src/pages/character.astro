@@ -269,7 +269,7 @@ const characterAssets = getCharacterAssets();
 
         <!-- 右侧视频区域 -->
         <div class="bg-white dark:bg-gray-800 rounded-lg p-6">
-          <h4 class="text-xl font-medium mb-4 text-gray-800 dark:text-gray-200 text-center">🖼️ -> ▶️</h4>
+          <h4 class="text-xl font-medium mb-4 text-gray-800 dark:text-gray-200 text-center">🖼️ -&gt; ▶️</h4>
           <div class="h-96 rounded-lg overflow-hidden">
             <video controls class="w-full h-full object-contain">
               <source src="/assets/character/完成图生成视频.mp4" type="video/mp4">
@@ -488,7 +488,7 @@ const characterAssets = getCharacterAssets();
     const modal = document.getElementById('image-modal');
     if (modal) {
       modal.classList.add('hidden');
-      document.body.style.overflow = 'auto';
+      document.body.style.removeProperty('overflow');
     }
   }
 
@@ -547,68 +547,50 @@ const characterAssets = getCharacterAssets();
     updateCarousel();
   }
 
-  // 初始化页面
-  function initializePage() {
-    console.log('角色设定页面已初始化');
-    
-    // 为所有角色图片添加点击事件
-    document.querySelectorAll('.character-image').forEach(img => {
-      const element = img as HTMLElement;
-      element.addEventListener('click', () => openModal(element));
-    });
-    
-    // 模态框控制事件
-    document.getElementById('close-modal')?.addEventListener('click', closeModal);
-    document.getElementById('prev-image')?.addEventListener('click', () => changeImage(-1));
-    document.getElementById('next-image')?.addEventListener('click', () => changeImage(1));
-    
-    // 轮播图控制事件
-    document.getElementById('carousel-prev')?.addEventListener('click', prevCarouselSlide);
-    document.getElementById('carousel-next')?.addEventListener('click', nextCarouselSlide);
-    
-    // 轮播图指示器点击事件
-    document.querySelectorAll('.carousel-indicator').forEach((indicator, index) => {
-      indicator.addEventListener('click', () => goToCarouselSlide(index));
-    });
-    
-    // 初始化轮播图
-    updateCarousel();
-    
-    // 点击模态框背景关闭
-    document.getElementById('image-modal')?.addEventListener('click', (e) => {
-      const target = e.target as HTMLElement;
-      if (target && target.id === 'image-modal') {
-        closeModal();
-      }
-    });
-    
-    // 键盘快捷键
-    document.addEventListener('keydown', (e) => {
-      const modal = document.getElementById('image-modal');
-      if (modal && !modal.classList.contains('hidden')) {
-        if (e.key === 'Escape') closeModal();
-        if (e.key === 'ArrowLeft') changeImage(-1);
-        if (e.key === 'ArrowRight') changeImage(1);
-      }
-    });
+  document.addEventListener('astro:page-load', () => {
+    const modal = document.getElementById('image-modal');
+    if (!modal) return;
 
-    // 添加悬浮效果
-    document.querySelectorAll('.character-image').forEach(img => {
-      const element = img as HTMLElement;
+    const controller = new AbortController();
+    const { signal } = controller;
+    document.addEventListener('astro:before-swap', () => {
+      controller.abort();
+      if (!modal.classList.contains('hidden')) closeModal();
+      allImages = [];
+      currentIndex = 0;
+      carouselIndex = 0;
+    }, { signal, once: true });
+
+    document.querySelectorAll<HTMLElement>('.character-image').forEach(element => {
+      element.addEventListener('click', () => openModal(element), { signal });
       element.addEventListener('mouseenter', () => {
         element.style.transform = 'translateY(-2px)';
         element.style.transition = 'all 0.3s ease';
-      });
-      
+      }, { signal });
       element.addEventListener('mouseleave', () => {
         element.style.transform = 'translateY(0)';
-      });
+      }, { signal });
     });
-  }
 
-  // 页面加载完成后初始化
-  document.addEventListener('DOMContentLoaded', initializePage);
-  
-  // 支持 Astro 页面切换
-  document.addEventListener('astro:page-load', initializePage);
+    document.getElementById('close-modal')?.addEventListener('click', closeModal, { signal });
+    document.getElementById('prev-image')?.addEventListener('click', () => changeImage(-1), { signal });
+    document.getElementById('next-image')?.addEventListener('click', () => changeImage(1), { signal });
+
+    document.getElementById('carousel-prev')?.addEventListener('click', prevCarouselSlide, { signal });
+    document.getElementById('carousel-next')?.addEventListener('click', nextCarouselSlide, { signal });
+    document.querySelectorAll('.carousel-indicator').forEach((indicator, index) => {
+      indicator.addEventListener('click', () => goToCarouselSlide(index), { signal });
+    });
+    updateCarousel();
+
+    modal.addEventListener('click', event => {
+      if (event.target === modal) closeModal();
+    }, { signal });
+    document.addEventListener('keydown', event => {
+      if (modal.classList.contains('hidden')) return;
+      if (event.key === 'Escape') closeModal();
+      if (event.key === 'ArrowLeft') changeImage(-1);
+      if (event.key === 'ArrowRight') changeImage(1);
+    }, { signal });
+  });
 </script>

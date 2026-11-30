@@ -29,13 +29,13 @@ if (fs.existsSync(absoluteDir)) {
 }
 
 // 读取 meta.json
-let meta: any = {};
+let meta: { title?: string; date?: string; description?: string; location?: string } = {};
 const metaPath = path.join(absoluteDir, "meta.json");
 if (fs.existsSync(metaPath)) {
   try {
     meta = JSON.parse(fs.readFileSync(metaPath, "utf-8"));
   } catch (e) {
-    console.error(`读取 meta.json 失败: ${album}`, e);
+    process.emitWarning(`读取 meta.json 失败: ${album}: ${e}`);
   }
 }
 
@@ -108,7 +108,6 @@ export async function getStaticPaths() {
     import 'lightgallery/css/lightgallery.css';
     import 'lightgallery/css/lg-zoom.css';
 
-    let lgInstance: ReturnType<typeof lightGallery> | null = null;
     const lightboxBgStorageKey = 'lightgallery-background-mode';
 
     function getLightboxBgMode() {
@@ -120,11 +119,10 @@ export async function getStaticPaths() {
       root.classList.toggle('lg-bg-black', mode !== 'white');
     }
 
-    function attachLightboxBgToggle(instance: ReturnType<typeof lightGallery>) {
-      const lgAny = instance as any;
+    function attachLightboxBgToggle(instance: ReturnType<typeof lightGallery>, signal: AbortSignal) {
       const onAfterOpen = () => {
-        const container = lgAny.$container?.get?.() as HTMLElement | undefined;
-        const toolbar = lgAny.$toolbar?.get?.() as HTMLElement | undefined;
+        const container = instance.$container.get();
+        const toolbar = instance.$toolbar.get();
         if (!container || !toolbar) return;
 
         applyLightboxBgMode(container, getLightboxBgMode());
@@ -148,7 +146,7 @@ export async function getStaticPaths() {
               'title',
               nextMode === 'white' ? '切换为黑色背景' : '切换为白色背景'
             );
-          });
+          }, { signal });
         }
 
         const mode = container.classList.contains('lg-bg-white') ? 'white' : 'black';
@@ -161,16 +159,15 @@ export async function getStaticPaths() {
           mode === 'white' ? '切换为黑色背景' : '切换为白色背景'
         );
       };
-
-      lgAny.LGel?.off?.('lgAfterOpen.bgToggle');
-      lgAny.LGel?.on?.('lgAfterOpen.bgToggle', onAfterOpen);
+      instance.LGel.get().addEventListener('lgAfterOpen', onAfterOpen, { signal });
     }
 
     function initGallery() {
-      if (lgInstance) { lgInstance.destroy(); lgInstance = null; }
       const container = document.getElementById('gallery-container');
       if (!container) return;
-      lgInstance = lightGallery(container, {
+      const controller = new AbortController();
+      const { signal } = controller;
+      const lgInstance = lightGallery(container, {
         selector: 'a',
         plugins: [lgZoom],
         speed: 400,
@@ -180,7 +177,11 @@ export async function getStaticPaths() {
         download: false,
         licenseKey: '0000-0000-000-0000',
       });
-      attachLightboxBgToggle(lgInstance);
+      attachLightboxBgToggle(lgInstance, signal);
+      document.addEventListener('astro:before-swap', () => {
+        controller.abort();
+        lgInstance.destroy();
+      }, { signal, once: true });
     }
 
     document.addEventListener('astro:page-load', initGallery);

@@ -1,0 +1,174 @@
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { join } from "node:path";
+
+const dist = "dist";
+const articlePattern =
+  /<article\b[^>]*\bid="article"[^>]*>([\s\S]*?)<\/article>/;
+const mermaidPosts = [
+  "claude-code-memory",
+  "claude-code-kairos",
+  "claude-code-autodream",
+];
+const sitemap = readFileSync(join(dist, "sitemap-0.xml"), "utf8");
+const sitemapPaths = new Set(
+  [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+    ([, url]) => new URL(url).pathname
+  )
+);
+
+function filesIn(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+    const path = join(dir, entry.name);
+    return entry.isDirectory() ? filesIn(path) : [path];
+  });
+}
+
+function contentOf(html) {
+  return html.match(articlePattern)?.[1];
+}
+
+function hasRenderedSvg(body) {
+  if (/<svg\b[\s\S]*?<\/(?:g|path|text|rect)>[\s\S]*?<\/svg>/.test(body))
+    return true;
+
+  for (const [, params, data] of body.matchAll(
+    /<img\b[^>]*\bsrc="data:image\/svg\+xml([^,]*),([^"]+)"/g
+  )) {
+    const svg = params.includes(";base64")
+      ? Buffer.from(data, "base64").toString()
+      : decodeURIComponent(data);
+    if (
+      /<svg\b[^>]*\bviewBox=/.test(svg) &&
+      /<(?:path|rect|text)\b/.test(svg) &&
+      /<\/svg>\s*$/.test(svg)
+    )
+      return true;
+  }
+  return false;
+}
+
+const articles = [];
+for (const path of filesIn(join(dist, "posts")).filter(file =>
+  file.endsWith("/index.html")
+)) {
+  const route = path.slice(dist.length, -"index.html".length);
+  const html = readFileSync(path, "utf8");
+
+  if (/^\/posts\/(?:\d+\/)?$/.test(route)) {
+    assert.match(html, /<meta name="robots" content="noindex,/);
+    continue;
+  }
+
+  const body = contentOf(html);
+  assert(body, `Missing article container: ${route}`);
+  const text = body
+    .replace(
+      /<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1>|<[^>]+>/g,
+      " "
+    )
+    .trim();
+  assert(
+    text.length >= 20 || /<(?:img|svg|iframe|video)\b/.test(body),
+    `Empty article: ${route}`
+  );
+
+  const encodedRoute = route.split("/").map(encodeURIComponent).join("/");
+  assert(
+    sitemapPaths.has(encodedRoute),
+    `Article missing from sitemap: ${route}`
+  );
+  articles.push(encodedRoute);
+}
+
+assert(
+  articles.length >= 155,
+  `Expected at least 155 articles, found ${articles.length}`
+);
+// Only compare the locked route set. Future articles may add routes.
+const baseline = readFileSync(
+  new URL("./baseline-post-routes.txt", import.meta.url),
+  "utf8"
+)
+  .trim()
+  .split("\n");
+assert.equal(baseline.length, 155);
+const articleRoutes = new Set(articles);
+for (const route of baseline) {
+  assert(articleRoutes.has(route), `Baseline article URL missing: ${route}`);
+}
+
+for (const route of sitemapPaths) {
+  assert.doesNotMatch(
+    route,
+    /^\/(?:tags\/|search(?:\/|$)|gallery(?:\/|$)|character\/?$|404(?:\/|$)|posts\/(?:\d+\/)?$)/
+  );
+}
+
+for (const path of [
+  "404.html",
+  "character/index.html",
+  "gallery/index.html",
+  "gallery/NZ - Wellington/index.html",
+  "search/index.html",
+  "tags/index.html",
+  "tags/claude-code/index.html",
+]) {
+  assert.match(
+    readFileSync(join(dist, path), "utf8"),
+    /<meta name="robots" content="noindex,/,
+    path
+  );
+}
+
+for (const slug of mermaidPosts) {
+  const body = contentOf(
+    readFileSync(join(dist, "posts", slug, "index.html"), "utf8")
+  );
+  assert(body && hasRenderedSvg(body), `Missing rendered Mermaid SVG: ${slug}`);
+}
+
+const slides = readFileSync(
+  join(dist, "posts/claude-code-memory-slides/index.html"),
+  "utf8"
+);
+assert.match(
+  slides,
+  /<iframe\b[^>]*src="\/slides\/powerpoint-report\/index\.html"/
+);
+assert(
+  readFileSync(join(dist, "slides/powerpoint-report/index.html"), "utf8")
+    .length > 0
+);
+const jlpt = readFileSync(join(dist, "posts/jlpt-n5/index.html"), "utf8");
+assert.doesNotMatch(jlpt, /\bid="toc-sidebar"/);
+
+const home = readFileSync(join(dist, "index.html"), "utf8");
+assert.match(home, /G-YZZS8PX2DQ/);
+assert.match(home, /<script\b[^>]*src="\/busuanzi-stats\.js/);
+
+for (const file of ["og.png", "posts/claude-code-memory/index.png"]) {
+  const png = readFileSync(join(dist, file));
+  assert(
+    png.length > 1000 &&
+      png.subarray(0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex")),
+    file
+  );
+  assert.equal(png.readUInt32BE(16), 1200, file);
+  assert.equal(png.readUInt32BE(20), 630, file);
+}
+
+const rss = readFileSync(join(dist, "rss.xml"), "utf8");
+assert.match(rss, /<rss\s/);
+assert.match(rss, /<item>/);
+
+const hash = createHash("sha256")
+  .update(articles.sort().join("\n"))
+  .digest("hex");
+process.stdout.write(
+  `Verified ${articles.length} nonempty articles, all ${baseline.length} baseline URLs, and 3 rendered Mermaid SVGs.\n`
+);
+process.stdout.write(
+  `Checked sitemap/noindex, RSS, OG PNGs, slides, JLPT TOC, GA4 and Busuanzi. Article URL SHA-256: ${hash}\n`
+);

@@ -2,49 +2,84 @@ name: CI
 
 on:
   pull_request:
-    types:
-      - opened
-      - edited
-      - synchronize
-      - reopened
+    types: [opened, edited, synchronize, reopened]
   workflow_call:
+    inputs:
+      upload_pages:
+        type: boolean
+        default: false
+    secrets:
+      GOOGLE_SITE_VERIFICATION:
+        required: false
+
+permissions:
+  contents: read
 
 jobs:
   build:
-    name: Code standards & build
+    name: Lint, build and verify
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-
-    strategy:
-      matrix:
-        node-version: [20]
+    timeout-minutes: 30
 
     steps:
-      - name: "☁️ Checkout repository"
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: "📦 Install pnpm"
-        uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
         with:
-          version: 10
+          node-version: 20
+          cache: npm
 
-      - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Restore generated media
+        uses: actions/cache@v4
         with:
-          node-version: ${{ matrix.node-version }}
-          cache: "pnpm"
+          path: |
+            .cache/gallery-manifest.json
+            .cache/avatar-assets.json
+            public/generated/gallery/
+            public/avatar-widget/desk.webp
+            public/avatar-widget/desk.avif
+            public/avatar-widget/live2d/model-gaze-static-v3/texture_00.*.webp
+          key: media-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json', 'scripts/media-cache.mjs', 'scripts/build-gallery-assets.mjs', 'scripts/optimize-avatar-assets.mjs', 'public/assets/gallery/**', 'public/avatar-widget/desk.png', 'public/avatar-widget/live2d/model-gaze-static-v3/texture_00.png') }}
+          restore-keys: |
+            media-${{ runner.os }}-${{ runner.arch }}-
 
-      - name: "📦 Install dependencies"
-        run: pnpm install
+      - name: Install CJK and emoji fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-noto-cjk fonts-noto-color-emoji
 
-      - name: "🎭 Install Playwright Chromium"
-        run: pnpm exec playwright install chromium
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
 
-      - name: "🔎 Lint code"
-        run: pnpm run lint
+      - name: Lint
+        run: npm run lint
 
-      - name: "📝 Checking code format"
-        run: pnpm run format:check
+      - name: Check pipeline formatting
+        run: npx prettier --check --ignore-path /dev/null 'scripts/*.mjs' '.github/workflows/*.yml'
 
-      - name: "🚀 Build the project"
-        run: pnpm run build
+      - name: Build
+        run: npm run build
+        env:
+          PUBLIC_GOOGLE_SITE_VERIFICATION: ${{ secrets.GOOGLE_SITE_VERIFICATION }}
+
+      - name: Check built content and media
+        run: npm run check:content && npm run check:media
+
+      - name: Check responsive pages and interactions
+        run: npm run check:browser
+
+      - name: Upload browser evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-regression
+          path: artifacts/redesign-v2/
+
+      - name: Upload Pages artifact
+        if: ${{ inputs.upload_pages }}
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./dist

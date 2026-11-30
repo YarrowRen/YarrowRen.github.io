@@ -141,7 +141,7 @@ export function getCharacterAssets(): CharacterAssets {
 
     return assets;
   } catch (error) {
-    console.error("Error loading character assets:", error);
+    process.emitWarning(`Error loading character assets: ${error}`);
     return {
       mainArtwork: [],
       referenceSheets: { front: null, side: null, back: null },

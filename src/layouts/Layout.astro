@@ -192,6 +192,7 @@ const structuredData = pubDatetime ? {
     <script is:inline async src="https://www.googletagmanager.com/gtag/js?id=G-YZZS8PX2DQ"></script>
     <script is:inline>
       window.dataLayer = window.dataLayer || [];
+      // eslint-disable-next-line prefer-rest-params -- GA4's standard queue stores the arguments object.
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
       gtag('config', 'G-YZZS8PX2DQ');

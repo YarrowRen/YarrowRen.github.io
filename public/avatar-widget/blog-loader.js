@@ -39,6 +39,7 @@ if (mount && !mount.dataset.loading) {
       launcher.setAttribute('aria-label', '加载失败，点击重试');
       mount.append(launcher);
       mount.dataset.state = 'error';
+      // eslint-disable-next-line no-console -- Report the reason for the available retry.
       console.warn('看板娘暂时无法加载', error);
     }
   };

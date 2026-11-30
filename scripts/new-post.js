@@ -6,7 +6,7 @@ import path from "path";
 // 获取命令行参数作为标题
 const args = process.argv.slice(2);
 if (args.length === 0) {
-  console.error("❌ 请输入文章标题！");
+  process.stderr.write("❌ 请输入文章标题！\n");
   process.exit(1);
 }
 
@@ -37,4 +37,4 @@ featured: false
 `;
 
 fs.writeFileSync(filePath, content);
-console.log(`✅ 新文章已创建：${filePath}`);
+process.stdout.write(`✅ 新文章已创建：${filePath}\n`);

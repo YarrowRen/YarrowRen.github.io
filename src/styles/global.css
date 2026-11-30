@@ -210,7 +210,7 @@ article details > ul li ul li a {
 /* Toggle tab - fixed at left edge below header */
 .toc-toggle-tab {
   position: fixed;
-  z-index: 50;
+  z-index: 101;
   left: 0;
   top: 70vh;
   display: none;

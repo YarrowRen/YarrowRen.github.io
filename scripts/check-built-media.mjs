@@ -1,0 +1,94 @@
+import assert from "node:assert/strict";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import sharp from "sharp";
+
+const originals = "public/assets/gallery";
+const manifest = JSON.parse(
+  readFileSync("src/generated/gallery-manifest.json", "utf8")
+);
+assert.equal(manifest.version, 1);
+const albumNames = readdirSync(originals, { withFileTypes: true })
+  .filter(entry => entry.isDirectory())
+  .map(entry => entry.name)
+  .sort();
+assert(albumNames.length >= 10);
+assert.deepEqual(
+  manifest.albums.map(album => album.directory).sort(),
+  albumNames
+);
+let photos = 0;
+let exif = 0;
+
+for (const album of manifest.albums) {
+  const input = join(originals, album.directory);
+  const { cover } = JSON.parse(readFileSync(join(input, "meta.json"), "utf8"));
+  const files = readdirSync(input)
+    .filter(file => /\.(jpe?g|png|webp)$/i.test(file))
+    .sort();
+  assert.deepEqual(album.photos.map(photo => photo.filename).sort(), files);
+  assert(album.photos.some(photo => photo.filename === cover));
+
+  for (const photo of album.photos) {
+    const { width, height, aspectRatio, orientation, lqip, dominantColor } =
+      photo;
+    assert(width > 0 && height > 0 && aspectRatio === width / height);
+    assert.equal(
+      orientation,
+      width === height ? "square" : width > height ? "landscape" : "portrait"
+    );
+    assert.match(lqip, /^data:image\/webp;base64,UklGR/);
+    assert.match(dominantColor, /^#[\da-f]{6}$/);
+    assert(existsSync("dist" + decodeURIComponent(photo.full)));
+    if (photo.exif) exif++;
+
+    for (const [variant, maxWidth, ext] of [
+      ["avif", 640, "avif"],
+      ["webp", 640, "webp"],
+      ["medium", 1440, "webp"],
+    ]) {
+      const output = photo[variant];
+      assert(
+        output.width > 0 &&
+          output.width <= maxWidth &&
+          output.width <= width &&
+          output.height > 0
+      );
+      assert(output.src.startsWith(`/generated/gallery/${album.slug}/`));
+      assert(output.src.endsWith(`-${maxWidth}.${ext}`));
+      assert(statSync("dist" + output.src).size > 0);
+    }
+    photos++;
+  }
+}
+assert(exif > 0, "Expected some gallery photos with EXIF");
+
+const avatar = "dist/avatar-widget";
+const model = join(avatar, "live2d/model-gaze-static-v3");
+const results = [];
+for (const [path, width, budget] of [
+  [join(avatar, "desk.webp"), 720, 150_000],
+  [join(avatar, "desk.avif"), 720, 150_000],
+  [join(model, "texture_00.1024.webp"), 1024, 800_000],
+  [join(model, "texture_00.2048.webp"), 2048, 800_000],
+]) {
+  const size = statSync(path).size;
+  const image = await sharp(path).metadata();
+  assert(size > 0 && size <= budget, `${path}: ${size} bytes`);
+  assert(image.width === width && image.hasAlpha, path);
+  results.push(`${path}: ${size} bytes`);
+}
+for (const name of ["模型预览.png", "待应用的VTS设置.json", "验证记录.json"]) {
+  assert(!existsSync(join(model, name)), `Development asset in dist: ${name}`);
+}
+for (const path of [
+  join(avatar, "widget.js"),
+  join(avatar, "desk.png"),
+  join(model, "Model.moc3"),
+  join(model, "texture_00.png"),
+]) {
+  assert(statSync(path).size > 0);
+}
+process.stdout.write(
+  `Verified ${manifest.albums.length} albums, ${photos} photos, ${photos * 3} deployed variants and ${exif} photos with EXIF.\n${results.join("\n")}\n`
+);

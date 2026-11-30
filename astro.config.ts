@@ -8,6 +8,7 @@ import { SITE } from "./src/config";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import rehypeMermaid from "rehype-mermaid";
+import { rm } from "node:fs/promises";
 
 
 import react from "@astrojs/react";
@@ -47,7 +48,19 @@ export default defineConfig({
 
       return true;
     },
-  }), react(), mdx()],
+  }), react(), mdx(), {
+    name: "prune-live2d-development-assets",
+    hooks: {
+      "astro:build:done": async ({ dir }) => {
+        const model = new URL("avatar-widget/live2d/model-gaze-static-v3/", dir);
+        await Promise.all(
+          ["模型预览.png", "待应用的VTS设置.json", "验证记录.json"].map(name =>
+            rm(new URL(name, model), { force: true })
+          )
+        );
+      },
+    },
+  }],
   markdown: {
     remarkPlugins: [remarkMath, remarkToc, [remarkCollapse, { test: "Table of contents" }]],
     rehypePlugins: [

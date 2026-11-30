@@ -32,3 +32,12 @@ new_blog/
 merox-erudite/
 temp/
 public/scripts/batch_lossless_compress.py
+
+# Generated media and local review evidence
+/.cache/
+/public/generated/gallery/
+/src/generated/gallery-manifest.json
+/public/avatar-widget/desk.webp
+/public/avatar-widget/desk.avif
+/public/avatar-widget/live2d/model-gaze-static-v3/texture_00.*.webp
+/artifacts/

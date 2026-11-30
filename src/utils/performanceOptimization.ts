@@ -40,41 +40,25 @@ export function preloadCriticalResources() {
 
 // 代码分割和动态导入
 export async function loadComponent(componentName: string) {
-  try {
-    switch (componentName) {
-      case 'reactflow':
-        return await import('reactflow');
-      default:
-        throw new Error(`Component ${componentName} not found`);
-    }
-  } catch (error) {
-    console.error(`Failed to load component: ${componentName}`, error);
-  }
+  if (componentName === "reactflow") return import("reactflow");
+  throw new Error(`Component ${componentName} not found`);
 }
 
 // 服务工作者缓存策略
 export function registerServiceWorker() {
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js')
-      .then(registration => {
-        console.log('SW registered: ', registration);
-      })
-      .catch(registrationError => {
-        console.log('SW registration failed: ', registrationError);
-      });
+    return navigator.serviceWorker.register("/sw.js");
   }
 }
 
 // Core Web Vitals 监控
-export function initWebVitals() {
-  if (typeof window !== 'undefined') {
-    // 动态导入web-vitals库
-    import('web-vitals').then(({ onCLS, onINP, onFCP, onLCP, onTTFB }) => {
-      onCLS(console.log);
-      onINP(console.log); // INP replaces FID in web-vitals v4+
-      onFCP(console.log);
-      onLCP(console.log);
-      onTTFB(console.log);
-    });
-  }
+export async function initWebVitals(report: (metric: import("web-vitals").Metric) => void) {
+  if (typeof window === "undefined") return;
+
+  const { onCLS, onINP, onFCP, onLCP, onTTFB } = await import("web-vitals");
+  onCLS(report);
+  onINP(report);
+  onFCP(report);
+  onLCP(report);
+  onTTFB(report);
 }

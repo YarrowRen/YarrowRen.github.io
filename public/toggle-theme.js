@@ -50,23 +50,25 @@ function reflectPreference() {
 // set early so no page flashes / CSS is made aware
 reflectPreference();
 
-window.onload = () => {
-  function setThemeFeature() {
-    // set on load so screen readers can get the latest value on the button
-    reflectPreference();
+function setThemeFeature() {
+  reflectPreference();
+  const button = document.querySelector("#theme-btn");
+  if (!button) return;
 
-    // now this script can find and listen for clicks on the control
-    document.querySelector("#theme-btn")?.addEventListener("click", () => {
-      themeValue = themeValue === "light" ? "dark" : "light";
-      setPreference();
-    });
-  }
+  const controller = new AbortController();
+  const { signal } = controller;
+  button.addEventListener("click", () => {
+    themeValue = themeValue === "light" ? "dark" : "light";
+    setPreference();
+  }, { signal });
+  document.addEventListener("astro:before-swap", () => controller.abort(), {
+    signal,
+    once: true,
+  });
+}
 
-  setThemeFeature();
-
-  // Runs on view transitions navigation
-  document.addEventListener("astro:after-swap", setThemeFeature);
-};
+document.addEventListener("astro:page-load", setThemeFeature);
+document.addEventListener("astro:after-swap", reflectPreference);
 
 // sync with system changes
 window

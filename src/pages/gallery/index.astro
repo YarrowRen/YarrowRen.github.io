@@ -30,12 +30,12 @@ if (fs.existsSync(albumDir)) {
     const folderPath = path.join(albumDir, folder);
     const metaPath = path.join(folderPath, "meta.json");
 
-    let meta: any = {};
+    let meta: Partial<Album> = {};
     if (fs.existsSync(metaPath)) {
       try {
         meta = JSON.parse(fs.readFileSync(metaPath, "utf-8"));
       } catch (e) {
-        console.error(`读取 meta.json 失败: ${folder}`, e);
+        process.emitWarning(`读取 meta.json 失败: ${folder}: ${e}`);
       }
     }
 

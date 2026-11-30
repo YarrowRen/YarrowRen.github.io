@@ -2011,6 +2011,7 @@ function runMermaid() {
 }
 
 // ── Memory Demo Tab Switcher ──
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- Called by the slide HTML.
 function showMemTab(type) {
   const tabs = ['user', 'feedback', 'project', 'reference'];
   const filenames = {
@@ -2040,6 +2041,7 @@ function showMemTab(type) {
 }
 
 // ── Memory Demo Tab Switcher (Slide 7 copy) ──
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- Called by the slide HTML.
 function showS7MemTab(type) {
   const tabs = ['user', 'feedback', 'project', 'reference'];
   const filenames = {

@@ -1,9 +1,17 @@
 export const SITE = {
-  website: "https://yarrow.ren/", // replace this with your deployed domain
+  website: "https://yarrow.ren/",
   author: "Boyu(Yarrow) Ren",
-  profile: "https://satnaing.dev/",
-  desc: "Boyu Ren - NLP Algorithm Engineer @ Zuoyebang - Focusing on Natural Language Processing, Retrieval-Augmented Generation (RAG), LLMs, and multi-agent systems. ",
+  profile: "https://yarrow.ren/about/",
+  desc: "Boyu Ren - NLP Algorithm Engineer @ Zuoyebang - Focusing on Natural Language Processing, Retrieval-Augmented Generation (RAG), LLMs, and multi-agent systems.",
   title: "Boyu Ren's Blog",
+  brand: "YARROW // ARCHIVAL LAB",
+  occupation: { role: "NLP Algorithm Engineer", organization: "Zuoyebang" },
+  socials: {
+    github: "https://github.com/YarrowRen",
+    linkedin: "https://www.linkedin.com/in/boyu-ren/",
+    email: "mailto:yarrowren@gmail.com",
+    bilibili: "https://space.bilibili.com/353923033",
+  },
   ogImage: "logo.svg",
   lightAndDarkMode: true,
   postPerIndex: 10,
@@ -14,7 +22,7 @@ export const SITE = {
   editPost: {
     enabled: true,
     text: "Suggest Changes",
-    url: "https://github.com/satnaing/astro-paper/edit/main/",
+    url: "https://github.com/YarrowRen/YarrowRen.github.io/edit/main/",
   },
   dynamicOgImage: true,
   lang: "en", // html lang code. Set this empty and default will be "en"

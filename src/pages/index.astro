@@ -40,16 +40,16 @@ const recentPosts = sortedPosts.filter(({ data }) => !data.featured);
             </svg>
           </div>
           <div class="flex gap-3 justify-center sm:justify-start">
-            <a href="https://github.com/YarrowRen" target="_blank" aria-label="GitHub" class="social-icon">
+            <a href={SITE.socials.github} target="_blank" aria-label="GitHub" class="social-icon">
               <img src="/icons/github.svg" class="w-5 h-5" />
             </a>
-            <a href="https://www.linkedin.com/in/boyu-ren/" target="_blank" aria-label="LinkedIn" class="social-icon">
+            <a href={SITE.socials.linkedin} target="_blank" aria-label="LinkedIn" class="social-icon">
               <img src="/icons/linkedin.svg" class="w-5 h-5" />
             </a>
-            <a href="mailto:yarrowren@gmail.com" aria-label="Email" class="social-icon">
+            <a href={SITE.socials.email} aria-label="Email" class="social-icon">
               <img src="/icons/email.svg" class="w-5 h-5" />
             </a>
-            <a href="https://space.bilibili.com/353923033" aria-label="Bilibili" class="social-icon">
+            <a href={SITE.socials.bilibili} aria-label="Bilibili" class="social-icon">
               <img src="/icons/bilibili.svg" class="w-5 h-5" />
             </a>
           </div>
@@ -157,6 +157,26 @@ const recentPosts = sortedPosts.filter(({ data }) => !data.featured);
     const ringCircle = document.getElementById("avatar-ring-circle") as SVGCircleElement | null;
     if (!avatar || !ringCircle) return;
 
+    const controller = new AbortController();
+    const { signal } = controller;
+    const timers = new Set<ReturnType<typeof setTimeout>>();
+    function later(callback: () => void, delay: number) {
+      const timer = setTimeout(() => {
+        timers.delete(timer);
+        callback();
+      }, delay);
+      timers.add(timer);
+      return timer;
+    }
+    function cancel(timer: ReturnType<typeof setTimeout>) {
+      clearTimeout(timer);
+      timers.delete(timer);
+    }
+    document.addEventListener("astro:before-swap", () => {
+      controller.abort();
+      timers.forEach(timer => clearTimeout(timer));
+    }, { signal, once: true });
+
     const normalSrc = "/title.png";
     const easterSrc = "/favicon.svg";
     let clickCount = 0;
@@ -176,8 +196,8 @@ const recentPosts = sortedPosts.filter(({ data }) => !data.featured);
 
     avatar.addEventListener("click", () => {
       clickCount++;
-      if (clickTimer) clearTimeout(clickTimer);
-      clickTimer = setTimeout(() => {
+      if (clickTimer) cancel(clickTimer);
+      clickTimer = later(() => {
         clickCount = 0;
         resetRing();
       }, 1000);
@@ -186,26 +206,26 @@ const recentPosts = sortedPosts.filter(({ data }) => !data.featured);
       avatar.classList.remove("pulse");
       void avatar.offsetWidth; // reflow to restart animation
       avatar.classList.add("pulse");
-      setTimeout(() => avatar.classList.remove("pulse"), 200);
+      later(() => avatar.classList.remove("pulse"), 200);
 
       setRing(clickCount);
 
       if (clickCount >= 3) {
         clickCount = 0;
-        if (clickTimer) clearTimeout(clickTimer);
+        if (clickTimer) cancel(clickTimer);
 
         // flip transition: swap src at mid-point, then clear ring
         avatar.classList.add("flip");
-        setTimeout(() => {
+        later(() => {
           avatar.src = easterActive ? normalSrc : easterSrc;
           easterActive = !easterActive;
         }, 225);
-        setTimeout(() => {
+        later(() => {
           avatar.classList.remove("flip");
           resetRing();
         }, 450);
       }
-    });
+    }, { signal });
 
     // Konami code: only active when easter egg is on
     const konamiCode = [
@@ -225,6 +245,6 @@ const recentPosts = sortedPosts.filter(({ data }) => !data.featured);
       } else {
         konamiIndex = e.key === konamiCode[0] ? 1 : 0;
       }
-    });
+    }, { signal });
   });
 </script>

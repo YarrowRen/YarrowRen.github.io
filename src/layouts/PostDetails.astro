@@ -189,7 +189,7 @@ const nextPost =
 
   window.__tocCleanup = () => {
     _ctrl.abort();
-    document.querySelectorAll('.toc-backdrop, .toc-toggle-tab').forEach(el => el.remove());
+    document.querySelectorAll('.progress-container, .toc-backdrop, .toc-toggle-tab').forEach(el => el.remove());
   };
 
   // Cleanup before next page swap
@@ -257,8 +257,9 @@ const nextPost =
         const text = codeBlock.querySelector("code")?.innerText ?? "";
         await navigator.clipboard.writeText(text);
         copyButton.innerText = "Copied";
-        setTimeout(() => { copyButton.innerText = "Copy"; }, 700);
-      });
+        const reset = setTimeout(() => { copyButton.innerText = "Copy"; }, 700);
+        signal.addEventListener("abort", () => clearTimeout(reset), { once: true });
+      }, { signal });
     }
   }
   attachCopyButtons();
@@ -340,7 +341,7 @@ const nextPost =
     const tocContent = document.getElementById("toc-content");
     if (!tocSidebar || !tocContent) return;
 
-    tocContent.innerHTML = '';
+    tocContent.replaceChildren();
     document.querySelector('article h1#table-of-contents')?.remove();
 
     const headings = Array.from(
@@ -356,7 +357,9 @@ const nextPost =
 
     // ── Toggle tab ──
     const tab = document.createElement('button');
+    tab.type = 'button';
     tab.className = 'toc-toggle-tab toc-tab-visible';
+    tab.setAttribute('aria-controls', 'toc-sidebar');
     const tabLabel = document.createElement('span');
     tabLabel.className = 'toc-tab-label';
     tabLabel.textContent = '目录';
@@ -373,6 +376,7 @@ const nextPost =
       backdrop.classList.remove('visible');
       tab.innerHTML = chevronR;
       tab.setAttribute('title', '显示目录');
+      tab.setAttribute('aria-expanded', 'false');
     };
 
     const show = () => {
@@ -380,18 +384,24 @@ const nextPost =
       backdrop.classList.add('visible');
       tab.innerHTML = chevronL;
       tab.setAttribute('title', '隐藏目录');
+      tab.setAttribute('aria-expanded', 'true');
     };
 
     tab.addEventListener('click', () => {
-      tocSidebar.classList.contains('toc-user-hidden') ? show() : hide();
+      if (tocSidebar.classList.contains('toc-user-hidden')) show();
+      else hide();
     }, { signal });
     backdrop.addEventListener('click', hide, { signal });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && tab.getAttribute('aria-expanded') === 'true') {
+        hide();
+        tab.focus();
+      }
+    }, { signal });
 
     // Always start hidden — overlay blocks content, not suitable to persist open state
     tocSidebar.style.transition = 'none';
-    tocSidebar.classList.add('toc-user-hidden');
-    tab.innerHTML = chevronR;
-    tab.setAttribute('title', '显示目录');
+    hide();
     requestAnimationFrame(() => { tocSidebar.style.transition = ''; });
 
     initTOCBehavior();
@@ -407,7 +417,6 @@ const nextPost =
   import 'lightgallery/css/lightgallery.css';
   import 'lightgallery/css/lg-zoom.css';
 
-  let lgInstance: ReturnType<typeof lightGallery> | null = null;
   const lightboxBgStorageKey = 'lightgallery-background-mode';
 
   function getLightboxBgMode() {
@@ -419,11 +428,10 @@ const nextPost =
     root.classList.toggle('lg-bg-black', mode !== 'white');
   }
 
-  function attachLightboxBgToggle(instance: ReturnType<typeof lightGallery>) {
-    const lgAny = instance as any;
+  function attachLightboxBgToggle(instance: ReturnType<typeof lightGallery>, signal: AbortSignal) {
     const onAfterOpen = () => {
-      const container = lgAny.$container?.get?.() as HTMLElement | undefined;
-      const toolbar = lgAny.$toolbar?.get?.() as HTMLElement | undefined;
+      const container = instance.$container.get();
+      const toolbar = instance.$toolbar.get();
       if (!container || !toolbar) return;
 
       applyLightboxBgMode(container, getLightboxBgMode());
@@ -447,7 +455,7 @@ const nextPost =
             'title',
             nextMode === 'white' ? '切换为黑色背景' : '切换为白色背景'
           );
-        });
+        }, { signal });
       }
 
       const mode = container.classList.contains('lg-bg-white') ? 'white' : 'black';
@@ -460,13 +468,10 @@ const nextPost =
         mode === 'white' ? '切换为黑色背景' : '切换为白色背景'
       );
     };
-
-    lgAny.LGel?.off?.('lgAfterOpen.bgToggle');
-    lgAny.LGel?.on?.('lgAfterOpen.bgToggle', onAfterOpen);
+    instance.LGel.get().addEventListener('lgAfterOpen', onAfterOpen, { signal });
   }
 
   function enableImageLightbox() {
-    if (lgInstance) { lgInstance.destroy(); lgInstance = null; }
     const article = document.getElementById('article');
     if (!article) return;
 
@@ -480,7 +485,9 @@ const nextPost =
       alt: img.alt || '',
     }));
 
-    lgInstance = lightGallery(document.body, {
+    const controller = new AbortController();
+    const { signal } = controller;
+    const lgInstance = lightGallery(document.body, {
       dynamic: true,
       dynamicEl,
       plugins: [lgZoom],
@@ -491,11 +498,15 @@ const nextPost =
       download: false,
       licenseKey: '0000-0000-000-0000',
     });
-    attachLightboxBgToggle(lgInstance);
+    attachLightboxBgToggle(lgInstance, signal);
+    document.addEventListener('astro:before-swap', () => {
+      controller.abort();
+      lgInstance.destroy();
+    }, { signal, once: true });
 
     imgs.forEach((img, idx) => {
       img.style.cursor = 'zoom-in';
-      img.addEventListener('click', () => lgInstance!.openGallery(idx));
+      img.addEventListener('click', () => lgInstance.openGallery(idx), { signal });
     });
   }
 

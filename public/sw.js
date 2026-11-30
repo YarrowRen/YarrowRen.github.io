@@ -1,5 +1,4 @@
 // Service Worker for caching strategy
-const CACHE_NAME = 'yarrow-blog-v1';
 const STATIC_CACHE = 'static-cache-v1';
 const DYNAMIC_CACHE = 'dynamic-cache-v1';
 const IMAGE_CACHE = 'image-cache-v1';
@@ -116,5 +115,6 @@ self.addEventListener('sync', event => {
 
 async function syncData() {
   // Handle background sync operations
+  // eslint-disable-next-line no-console -- Service worker diagnostics.
   console.log('Background sync triggered');
 }
