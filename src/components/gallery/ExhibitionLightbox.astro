@@ -55,8 +55,9 @@ import "@/styles/lightbox.css";
         <span data-exhibition-zoom-in><Icon name="zoom-in" /></span>
         <span data-exhibition-zoom-out hidden><Icon name="zoom-out" /></span>
       </button>
-      <template data-exhibition-original>
+      <template data-exhibition-original-template>
         <a
+          data-exhibition-original
           data-astro-prefetch="false"
           aria-label="查看原图"
           title="查看原图"
@@ -203,6 +204,14 @@ import "@/styles/lightbox.css";
         }
       },
       { signal }
+    );
+    root.dataset.exhibitionReady = "";
+    signal.addEventListener(
+      "abort",
+      () => delete root.dataset.exhibitionReady,
+      {
+        once: true,
+      }
     );
   });
 </script>

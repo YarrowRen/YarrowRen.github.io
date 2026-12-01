@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F8F7F3">
+  <title>Yarrow’s Pixel Journey · 日本关东与关西</title>
+  <link rel="icon" href="./assets/characters/yarrow/sheet.png" type="image/png">
+</head>
+<body>
+  <main class="page">
+    <header class="masthead">
+      <div>
+        <p class="edition"><span class="compass" aria-hidden="true"></span>日本关东 · 关西</p>
+        <h1 lang="en">Yarrow’s <em>Pixel Journey</em></h1>
+      </div>
+      <div class="theme-switch" role="group" aria-label="场景主题">
+        <button type="button" data-theme-choice="light" aria-pressed="true">
+          <span class="theme-icon sun" aria-hidden="true">☼</span>晴昼
+        </button>
+        <button type="button" data-theme-choice="dark" aria-pressed="false">
+          <span class="theme-icon moon" aria-hidden="true"></span>星夜
+        </button>
+      </div>
+    </header>
+
+    <div class="route-bar">
+      <nav class="destinations" aria-label="跳转城市"></nav>
+      <div class="controls">
+        <label for="weather">天气</label>
+        <select id="weather" disabled><option value="auto">自动</option></select>
+        <button type="button" id="drop" disabled>掉落彩蛋</button>
+        <button type="button" id="pause" disabled>暂停</button>
+      </div>
+    </div>
+    <div id="journey"><output id="loading" role="status">正在加载像素资产…</output></div>
+
+    <section class="inspector" aria-labelledby="inspector-title">
+      <header class="inspector-header">
+        <h2 id="inspector-title">资产检视</h2>
+        <p>棋盘格表示透明像素</p>
+      </header>
+      <div class="assets"></div>
+    </section>
+  </main>
+  <script type="module" src="/src/demo.ts"></script>
+</body>
+</html>

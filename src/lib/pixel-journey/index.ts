@@ -1,0 +1,435 @@
+import "./pixel-journey.css";
+import { CharacterRegistry } from "./assets";
+import bundled from "./manifest.json";
+import { CollectibleDropsPlugin } from "./drops";
+import { JourneyInput } from "./input";
+import { Player } from "./player";
+import { landmarkSign, PluginBus, type PixelJourneyPlugin } from "./plugins";
+import { Scene } from "./scene";
+import type {
+  Character,
+  JourneyBundle,
+  PixelJourneyOptions,
+  Theme,
+  WeatherMode,
+  Zone,
+} from "./types";
+import { WeatherSystem } from "./weather";
+import { WorldAssembler } from "./world";
+
+export type { PixelJourneyOptions, Theme, WeatherMode, Zone } from "./types";
+export type { PixelJourneyPlugin, PluginContext } from "./plugins";
+export type PixelJourneyController = Awaited<
+  ReturnType<typeof mountPixelJourney>
+>;
+
+export async function mountPixelJourney(
+  container: HTMLElement,
+  options: PixelJourneyOptions
+) {
+  const abort = new AbortController();
+  const { signal } = abort;
+  options.signal?.throwIfAborted();
+  options.signal?.addEventListener("abort", () => abort.abort(), {
+    once: true,
+    signal,
+  });
+  const base = new URL(
+    options.assetsBaseUrl.replace(/\/*$/, "/"),
+    document.baseURI
+  );
+  const bundle = bundled as unknown as JourneyBundle;
+  const world = WorldAssembler.create(base, bundle);
+  const { manifest } = world;
+  const registry = new CharacterRegistry(base, bundle.characters, signal);
+  const companionConfig = manifest.character.companion;
+  const first = world.segments[0];
+  const [initial] = await Promise.all([
+    registry.load(options.characterId ?? manifest.character.defaultId),
+    world.loadArt(
+      first,
+      signal,
+      options.preload === "all" ? undefined : options.theme
+    ),
+  ]);
+  let companion: Character | undefined;
+  let collectibles: CollectibleDropsPlugin | undefined;
+  async function loadExtras() {
+    [companion, collectibles] = await Promise.all([
+      companionConfig ? registry.load(companionConfig.id) : undefined,
+      manifest.features.collectibleDrops
+        ? CollectibleDropsPlugin.load(
+            base,
+            bundle.items,
+            manifest.drops,
+            manifest.palette,
+            signal
+          )
+        : undefined,
+    ]);
+  }
+  if (options.preload === "all") {
+    await Promise.all([
+      ...world.pieces.slice(1).map(piece => world.loadArt(piece, signal)),
+      loadExtras(),
+    ]);
+  }
+  signal.throwIfAborted();
+  const root = document.createElement("section");
+  root.className = "pj-stage";
+  root.dataset.theme = options.theme;
+  root.setAttribute("aria-label", "像素旅途试玩");
+  root.innerHTML = `
+    <canvas tabindex="0" aria-label="像素旅途。方向键移动，空格跳跃。">方向键移动，空格跳跃。</canvas>
+    <div class="pj-hud"><a class="pj-city"></a><span class="pj-hint">← → 移动 · 空格 跳跃</span></div>
+    <div class="pj-touch">
+      <div><button type="button" data-action="left" aria-label="向左移动">◀</button>
+      <button type="button" data-action="right" aria-label="向右移动">▶</button></div>
+      <button type="button" data-action="jump" aria-label="跳跃">▲</button>
+    </div>`;
+  const canvas = root.querySelector("canvas")!;
+  const city = root.querySelector<HTMLAnchorElement>(".pj-city")!;
+  const scene = new Scene(canvas, world);
+  const player = new Player(
+    world,
+    first.start + (first.config.reviewX ?? first.config.width * 0.5)
+  );
+  const media = matchMedia("(prefers-reduced-motion: reduce)");
+  const events = new PluginBus();
+  const disposers = new Set<() => void>();
+  const weather = new WeatherSystem(manifest);
+  let companionX = player.travelX - (companionConfig?.gap ?? 0);
+  let character = initial;
+  let theme = options.theme;
+  let currentZone: Zone | undefined;
+  let hudOpacity = 1;
+  let characterVersion = 0;
+  let visible = true;
+  let paused = false;
+  let destroyed = false;
+  let started = false;
+  let frame = 0;
+  let preloadTimer = 0;
+  let preloadIdle = 0;
+  let previous: number | undefined;
+  let lastDraw = -Infinity;
+  const reduced = () => options.reducedMotion ?? media.matches;
+  weather.setMode(options.weather ?? "auto", reduced());
+  const input = new JourneyInput(
+    root,
+    canvas,
+    signal,
+    options.keyboardOnTop ?? false,
+    () => visible && !paused
+  );
+
+  function reportError(error: unknown) {
+    root.dataset.pixelError =
+      error instanceof Error ? error.message : String(error);
+  }
+
+  function state() {
+    const { width, anchor } = scene.view(player, reduced());
+    return {
+      travelX: player.travelX,
+      x: player.x,
+      y: player.y,
+      facing: player.facing,
+      grounded: player.grounded,
+      frameWidth: character.config.frameWidth,
+      frameHeight: character.config.frameHeight,
+      groundY: manifest.groundY,
+      viewWidth: width,
+      anchor,
+      reduced: reduced(),
+    };
+  }
+
+  function use(plugin: PixelJourneyPlugin) {
+    if (destroyed) throw new Error("像素旅途已销毁");
+    const cleanup = plugin.setup({
+      assetsBase: base,
+      root,
+      events,
+      state,
+      floorAt: x => world.floorAt(x),
+    });
+    const unsubscribe = () => {
+      if (disposers.delete(unsubscribe)) cleanup?.();
+    };
+    disposers.add(unsubscribe);
+    return unsubscribe;
+  }
+
+  function redraw() {
+    if (!started || destroyed) return;
+    const still = reduced();
+    const blend = world.zoneAt(player.travelX);
+    const { id, label, galleryHref } = blend.active.config;
+    if (currentZone?.id !== id) {
+      currentZone = { id, label, galleryHref };
+      city.textContent = label;
+      events.emit("zoneChange", currentZone);
+      options.onZoneChange?.(currentZone);
+      if (destroyed) return;
+    }
+    const opacity = still ? 1 : 0.45 + 0.55 * Math.abs(2 * blend.progress - 1);
+    if (opacity !== hudOpacity) {
+      hudOpacity = opacity;
+      city.style.opacity = String(opacity);
+    }
+    scene.worldLayers(player, weather, blend, theme, still);
+    const view = scene.view(player, still);
+    if (companion && companionConfig) {
+      scene.drawCharacter(
+        companion,
+        player,
+        still,
+        companionX - view.cameraX,
+        world.floorAt(companionX),
+        true
+      );
+    }
+    scene.drawCharacter(character, player, still);
+    weather.foreground(view.ctx, view.width, theme, still);
+    events.emit("draw", view);
+  }
+
+  function resize() {
+    if (destroyed) return;
+    if (scene.resize(root.clientWidth, root.clientHeight)) redraw();
+  }
+
+  function loadInBackground() {
+    const queue = world.pieces.map(piece => () => world.loadArt(piece, signal));
+    queue.push(async () => {
+      await loadExtras();
+      if (!destroyed && collectibles) use(collectibles);
+    });
+    function next() {
+      if (signal.aborted || !queue.length) return;
+      const run = () => {
+        preloadIdle = 0;
+        void queue.shift()!()
+          .then(next)
+          .catch(error => {
+            if (!signal.aborted) reportError(error);
+          });
+      };
+      if (typeof window.requestIdleCallback === "function")
+        preloadIdle = window.requestIdleCallback(run, { timeout: 700 });
+      else preloadTimer = window.setTimeout(run, 0);
+    }
+    preloadTimer = window.setTimeout(next, 1500);
+  }
+
+  function schedule() {
+    if (!destroyed && visible && !paused && !document.hidden) {
+      if (!frame) frame = requestAnimationFrame(tick);
+      return;
+    }
+    cancelAnimationFrame(frame);
+    frame = 0;
+    previous = undefined;
+    lastDraw = -Infinity;
+    input.clear();
+  }
+
+  function tick(now: number) {
+    frame = 0;
+    const dt =
+      previous === undefined
+        ? 0
+        : Math.min((now - previous) / 1000, manifest.physics.maxDelta);
+    previous = now;
+    const { direction, pressed, jump } = input.consume(dt);
+    const oldX = player.travelX;
+    const grounded = player.grounded;
+    const still = reduced();
+    player.step(dt, direction, pressed, jump, still);
+    if (companionConfig) {
+      const target = player.travelX - player.facing * companionConfig.gap;
+      companionX +=
+        (target - companionX) * Math.min(1, dt * companionConfig.easing);
+    }
+    weather.step(dt, still);
+    const snapshot = state();
+    if (player.travelX !== oldX) events.emit("playerMove", snapshot);
+    if (player.jumpedThisStep) events.emit("playerJump", snapshot);
+    if (!grounded && player.grounded) events.emit("playerLand", snapshot);
+    events.emit("tick", { dt, player: snapshot });
+    // The pixel-art stage paints at 30 FPS while physics keeps its original cadence.
+    if (now - lastDraw >= 1000 / 30 - 1) {
+      lastDraw = now;
+      redraw();
+    }
+    schedule();
+  }
+
+  const resizeObserver = new ResizeObserver(resize);
+  const intersection = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    schedule();
+  });
+
+  function destroy() {
+    if (destroyed) return;
+    destroyed = true;
+    schedule();
+    clearTimeout(preloadTimer);
+    if (preloadIdle) window.cancelIdleCallback(preloadIdle);
+    abort.abort();
+    resizeObserver.disconnect();
+    intersection.disconnect();
+    try {
+      for (const dispose of [...disposers].reverse()) {
+        try {
+          dispose();
+        } catch (error) {
+          reportError(error);
+        }
+      }
+    } finally {
+      events.clear();
+      root.remove();
+    }
+  }
+
+  try {
+    if (manifest.features.landmarkSign)
+      use(landmarkSign(city, options.onLandmark));
+    if (collectibles) use(collectibles);
+    if (options.onCollect) events.on("collect", options.onCollect);
+    const listenerOptions = { signal };
+    signal.addEventListener("abort", destroy, { once: true });
+    document.addEventListener("visibilitychange", schedule, listenerOptions);
+    media.addEventListener("change", redraw, listenerOptions);
+    container.append(root);
+    started = true;
+    resize();
+    resizeObserver.observe(root);
+    intersection.observe(root);
+    schedule();
+    if (options.preload !== "all") loadInBackground();
+  } catch (error) {
+    destroy();
+    throw error;
+  }
+
+  function jumpTo(id: string, offset?: number) {
+    if (destroyed) return;
+    const piece = world.segments.find(({ config }) => config.id === id);
+    if (!piece) throw new Error("未知城市 " + id);
+    const position =
+      piece.start +
+      (offset ?? piece.config.reviewX ?? piece.config.width * 0.5);
+    if (!Number.isFinite(position)) throw new Error("无效的路线坐标");
+    input.clear();
+    player.teleport(position);
+    companionX = position - (companionConfig?.gap ?? 0);
+    events.emit("teleport", state());
+    redraw();
+  }
+
+  return {
+    use,
+    jumpTo,
+    destroy,
+    dropOnce() {
+      const dropped = collectibles?.dropOnce() ?? false;
+      redraw();
+      return dropped;
+    },
+    setTheme(next: Theme) {
+      if (destroyed || next === theme) return;
+      theme = next;
+      root.dataset.theme = theme;
+      redraw();
+      if (theme === "dark") {
+        const { active } = world.zoneAt(player.travelX);
+        void world
+          .loadArt(active, signal, "dark")
+          .then(redraw)
+          .catch(error => {
+            if (!signal.aborted) reportError(error);
+          });
+      }
+    },
+    setWeather(mode: WeatherMode) {
+      if (destroyed) return;
+      weather.setMode(mode, reduced());
+      redraw();
+    },
+    async setCharacter(id: string) {
+      if (destroyed) return;
+      const version = ++characterVersion;
+      const replacement = await registry.load(id);
+      if (destroyed || version !== characterVersion) return;
+      character = replacement;
+      redraw();
+    },
+    pause() {
+      if (destroyed) return;
+      paused = true;
+      schedule();
+    },
+    resume() {
+      if (destroyed) return;
+      paused = false;
+      schedule();
+    },
+    inspect() {
+      return {
+        ...state(),
+        width: world.width,
+        vx: player.vx,
+        vy: player.vy,
+        auto: player.auto,
+        dust: player.dust.length,
+        characterId: character.config.id,
+        cameraX: scene.view(player, reduced()).cameraX,
+        offsets: scene.offsets(player),
+        zone: currentZone,
+        theme,
+        weather: weather.snapshot(),
+        drops: collectibles?.snapshot(),
+        raf: frame !== 0,
+        visible,
+        paused,
+        destroyed,
+      };
+    },
+    catalog: {
+      zones: world.segments.map(({ config: { id, label, galleryHref } }) => ({
+        id,
+        label,
+        galleryHref,
+      })),
+      pieces: world.pieces.map(
+        ({ config, connector, start, end, sources }) => ({
+          config,
+          connector,
+          start,
+          end,
+          layers: sources,
+        })
+      ),
+      weather: Object.entries(manifest.weather.profiles).map(
+        ([id, { label }]) => ({ id, label })
+      ),
+      yarrow: {
+        src: initial.art.src,
+        width: initial.art.naturalWidth,
+        height: initial.art.naturalHeight,
+      },
+      items: collectibles
+        ? {
+            config: collectibles.manifest,
+            src: collectibles.art.src,
+            width: collectibles.art.naturalWidth,
+            height: collectibles.art.naturalHeight,
+          }
+        : undefined,
+    },
+  };
+}

@@ -4,6 +4,9 @@ const dossierPreview = ".exhibition-lightbox";
 
 export async function inspectEditorial(page, name, width) {
   if (name === "home") {
+    await page
+      .locator("#pixel-journey-root[data-pixel-ready] canvas")
+      .waitFor();
     const home = await page.evaluate(() => {
       const cover = document.querySelector(".home-cover");
       const slot = cover.querySelector("#pixel-journey-root");
@@ -86,9 +89,9 @@ export async function inspectEditorial(page, name, width) {
     assert.equal(home.slot.radius, "10px");
     assert.equal(home.slot.assets, "/pixel-journey/assets");
     assert.equal(home.slot.themeSync, "true");
-    assert.match(home.slot.placeholder, /东京 · 大阪 · 奥克兰 · 新西兰南岛/);
+    assert.match(home.slot.placeholder, /东京 · 横滨 · 京都 · 大阪/);
     assert.equal(home.removedCoverElements, 0);
-    assert.equal(home.gameRequests, 0);
+    assert(home.gameRequests > 0);
     assert.equal(home.film.length, 4);
     assert.equal(home.originals, 0);
     for (const frame of home.film) {
@@ -299,6 +302,7 @@ export async function captureEditorial(page, name, theme, width, capture) {
 }
 
 export async function checkDossier(page) {
+  await page.locator("[data-dossier][data-exhibition-ready]").waitFor();
   const preview = page.locator(dossierPreview);
   const image = page.locator("[data-exhibition-stage] img");
   const portrait = page.locator(".dossier-intro .character-image");

@@ -8,13 +8,16 @@ function onPageLoad() {
   pageKey = key;
   cancel();
   const wrapper = document.getElementById('busuanzi-stats');
-  if (!wrapper) return;
+  const footer = wrapper?.closest('footer');
+  if (!wrapper || !footer) return;
   wrapper.style.display = 'none';
+  const activation = new AbortController();
   let script, timeout, callbackName, finished = false;
   function finish(data) {
     if (finished) return;
     finished = true;
-    clearTimeout(delay);
+    activation.abort();
+    observer.disconnect();
     clearTimeout(timeout);
     script?.remove();
     if (callbackName) {
@@ -31,18 +34,34 @@ function onPageLoad() {
     }
     wrapper.style.display = '';
   }
-  // Start after the first rendering opportunity, without waiting for window.load.
-  const delay = setTimeout(() => {
+  function requestStatistics() {
+    activation.abort();
+    observer.disconnect();
+    if (finished || callbackName) return;
     callbackName = `YarrowBusuanzi_${Date.now()}_${++sequence}`;
     window[callbackName] = finish;
     script = document.createElement('script');
     script.async = true;
+    script.fetchPriority = 'low';
     script.referrerPolicy = 'no-referrer-when-downgrade';
     script.src = `https://busuanzi.ibruce.info/busuanzi?jsonpCallback=${callbackName}`;
     script.onerror = () => finish();
     timeout = setTimeout(() => finish(), 4000);
     document.head.append(script);
-  }, 1800);
+  }
+  // Ignore the initial observation. A short page can already be inside the
+  // look-ahead margin on first paint, before the reader engages with it.
+  let observing = false;
+  const observer = new IntersectionObserver(entries => {
+    if (observing && entries.some(entry => entry.isIntersecting)) requestStatistics();
+    observing = true;
+  }, { rootMargin: '200px' });
+  observer.observe(footer);
+  for (const event of ['pointerdown', 'keydown', 'scroll']) {
+    window.addEventListener(event, requestStatistics, {
+      capture: true, passive: true, signal: activation.signal,
+    });
+  }
   cancel = () => finish();
 }
 document.addEventListener('astro:page-load', onPageLoad);

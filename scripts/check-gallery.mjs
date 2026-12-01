@@ -138,6 +138,11 @@ export async function checkGalleryRoom(page, width) {
   if (width >= 768) assert(Math.abs(layout[0].top - layout[1].top) < 0.5);
   const cover = page.locator(".exhibition-opening-image img");
   assert.match(await cover.getAttribute("src"), /-1440\.webp$/);
+  const coverSrc = await cover.evaluate(async image => {
+    await image.decode();
+    return image.currentSrc;
+  });
+  assert.match(coverSrc, width < 768 ? /-640\.avif$/ : /-1440\.avif$/);
 
   const map = page.getByRole("button", { name: "查看交互地图" });
   assert.equal(await page.locator("#exhibition-map iframe").count(), 0);
@@ -163,6 +168,7 @@ export async function checkGalleryRoom(page, width) {
   await page.getByRole("button", { name: "收起地图" }).click();
   assert.equal(await iframe.isVisible(), false);
   return {
+    coverSrc,
     frames: layout.length,
     horizontalRows: layout.some(
       (frame, index) =>
@@ -221,9 +227,19 @@ export async function checkGalleryLightbox(page, routes, visit, width) {
     () => document.body.dataset.lightboxOpen === "true"
   );
   assert.equal(await imageUrl(), defaultImage);
+  const original = dialog.getByRole("link", { name: "查看原图" });
+  assert.equal(await original.getAttribute("href"), fullImage);
+  const link = await original.boundingBox();
+  const closeButton = dialog.getByRole("button", { name: "关闭", exact: true });
+  assert(await closeButton.evaluate(el => document.activeElement === el));
+  const close = await closeButton.boundingBox();
+  assert.deepEqual([link.width, link.height], [44, 44]);
+  assert.equal(link.y + link.height / 2, close.y + close.height / 2);
+  await page.keyboard.press("Tab");
+  await original.focus();
   assert.equal(
-    await dialog.getByRole("link", { name: "查看原图" }).getAttribute("href"),
-    fullImage
+    await original.evaluate(el => getComputedStyle(el).outlineStyle),
+    "solid"
   );
   assert.equal(
     await page.evaluate(() =>
@@ -240,11 +256,6 @@ export async function checkGalleryLightbox(page, routes, visit, width) {
   const exif = dialog.locator("[data-exhibition-exif]");
   assert(await exif.isVisible());
   assert.match(await exif.textContent(), /mm.*ƒ\/.*s.*ISO /);
-  assert(
-    await dialog
-      .getByRole("button", { name: "关闭", exact: true })
-      .evaluate(el => document.activeElement === el)
-  );
   assert.equal(await dialog.locator("h2#exhibition-lightbox-title").count(), 1);
   await dialog.locator(stage).focus();
   await page.keyboard.press("Space");
@@ -398,10 +409,9 @@ export async function installLayoutShiftObserver(page) {
 const originalByDerived = new Map(
   manifest.albums.flatMap(album =>
     album.photos.flatMap(photo =>
-      [photo.avif.src, photo.webp.src, photo.medium.src].map(src => [
-        src,
-        photo.full,
-      ])
+      [photo.avif.src, photo.webp.src, photo.medium.src, photo.mediumAvif?.src]
+        .filter(Boolean)
+        .map(src => [src, photo.full])
     )
   )
 );

@@ -15,6 +15,10 @@ import {
 } from "./check-gallery.mjs";
 import { captureReader, checkReader } from "./check-reader.mjs";
 import {
+  checkDeferredAnalytics,
+  checkPixelJourney,
+} from "./check-pixel-journey.mjs";
+import {
   captureEditorial,
   checkDossier,
   checkSlideContrast,
@@ -24,7 +28,7 @@ import {
 const base = process.env.UX_BASE_URL || "http://127.0.0.1:4323";
 const copyHostname = "yarrow-copy.test";
 const artifactDir =
-  process.env.UX_ARTIFACT_DIR || "artifacts/redesign-v2/phase-5";
+  process.env.UX_ARTIFACT_DIR || "artifacts/redesign-v2/phase-5-5";
 const laptopViewport = { width: 1288, height: 640 };
 const viewports = [
   320,
@@ -191,6 +195,17 @@ function track(page) {
         error: request.failure()?.errorText,
       });
     }
+  });
+  page.on("response", response => {
+    if (
+      response.status() >= 400 &&
+      new URL(response.url()).pathname.startsWith("/pixel-journey/assets/")
+    )
+      report.requestFailures.push({
+        check: label,
+        url: response.url(),
+        error: "HTTP " + response.status(),
+      });
   });
 }
 
@@ -747,6 +762,7 @@ async function inspectRoutes() {
               await captureReader(page, theme, width, capture);
           } catch (error) {
             result.error = error.message;
+            result.stack = error.stack;
             process.stderr.write(`${label}: ${error.message}\n`);
           }
         }
@@ -767,6 +783,7 @@ async function runCheck(width, name, work) {
     result.passed = true;
   } catch (error) {
     result.error = error.message;
+    result.stack = error.stack;
     process.stderr.write(`${label}: ${error.message}\n`);
   }
 }
@@ -844,6 +861,19 @@ async function checkInteractions() {
       const page = await context.newPage();
       track(page);
       const check = (name, work) => runCheck(width, name, work);
+      const journeyPage = await context.newPage();
+      track(journeyPage);
+      try {
+        await check(
+          "pixel journey canvas, theme, loading and SPA cleanup",
+          () => checkPixelJourney(journeyPage, routes, visit, width)
+        );
+        await check("GA4 and visit counts defer until interaction", () =>
+          checkDeferredAnalytics(journeyPage, routes, visit)
+        );
+      } finally {
+        await journeyPage.close();
+      }
 
       await check("navigation, scroll and theme persistence", async () => {
         await visit(page, routes.home);

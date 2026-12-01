@@ -49,8 +49,12 @@ export function createLightbox(
   const zoom = get<HTMLButtonElement>("[data-exhibition-zoom]");
   const zoomIn = get<HTMLElement>("[data-exhibition-zoom-in]");
   const zoomOut = get<HTMLElement>("[data-exhibition-zoom-out]");
-  const originalSlot = get<HTMLTemplateElement>("[data-exhibition-original]");
-  const original = originalSlot.content.querySelector("a")!;
+  const originalSlot = get<HTMLTemplateElement>(
+    "[data-exhibition-original-template]"
+  );
+  const original = originalSlot.content.querySelector<HTMLAnchorElement>(
+    "[data-exhibition-original]"
+  )!;
   const tone = get<HTMLButtonElement>("[data-exhibition-tone]");
   const toneLabel = get<HTMLElement>("[data-exhibition-tone-label]");
   const arrows = dialog.querySelectorAll<HTMLButtonElement>(

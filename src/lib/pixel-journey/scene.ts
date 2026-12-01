@@ -1,0 +1,213 @@
+import { clamp } from "./assets";
+import type { Player } from "./player";
+import type { Character, LayerId, Theme } from "./types";
+import type { WeatherSystem } from "./weather";
+import type { WorldAssembler, ZoneBlend } from "./world";
+
+export interface View {
+  ctx: CanvasRenderingContext2D;
+  width: number;
+  height: number;
+  scale: number;
+  top: number;
+  cameraX: number;
+  anchor: number;
+  reduced: boolean;
+}
+
+function channels(hex: string) {
+  const rgb = Number.parseInt(hex.slice(1), 16);
+  return [rgb >> 16, (rgb >> 8) & 255, rgb & 255];
+}
+
+function skyTint(
+  base: string,
+  a: string,
+  weightA: number,
+  b: string,
+  weightB: number
+) {
+  const first = channels(a);
+  const second = channels(b);
+  const rgb = channels(base).map((channel, i) =>
+    Math.round(
+      channel * (1 - weightA - weightB) +
+        first[i] * weightA +
+        second[i] * weightB
+    )
+  );
+  return "rgb(" + rgb.join(",") + ")";
+}
+
+export class Scene {
+  private readonly context: CanvasRenderingContext2D;
+  private readonly layerIds: LayerId[];
+  private anchor = 0;
+  private scale = 1;
+  private top = 0;
+  private viewportWidth = 0;
+  private viewportHeight = 0;
+
+  constructor(
+    private canvas: HTMLCanvasElement,
+    private world: WorldAssembler
+  ) {
+    const context = canvas.getContext("2d", { alpha: false });
+    if (!context) throw new Error("此浏览器无法打开 Canvas 2D");
+    this.context = context;
+    this.layerIds = Object.keys(world.manifest.layers) as LayerId[];
+  }
+
+  resize(width: number, height: number) {
+    if (width === this.viewportWidth && height === this.viewportHeight)
+      return false;
+    this.viewportWidth = width;
+    this.viewportHeight = height;
+    const { virtualHeight, camera } = this.world.manifest;
+    this.scale = Math.max(
+      camera.minimumScale,
+      Math.ceil(height / virtualHeight)
+    );
+    this.canvas.width = Math.max(1, Math.ceil(width / this.scale));
+    this.canvas.height = virtualHeight;
+    this.top =
+      -Math.round(
+        (Math.max(0, virtualHeight * this.scale - height) *
+          camera.verticalCropBias) /
+          this.scale
+      ) * this.scale;
+    this.canvas.style.width = this.canvas.width * this.scale + "px";
+    this.canvas.style.height = virtualHeight * this.scale + "px";
+    this.canvas.style.top = this.top + "px";
+    this.context.imageSmoothingEnabled = false;
+    this.anchor = Math.round(this.canvas.width * camera.anchor);
+    return true;
+  }
+
+  view(player: Player, reduced: boolean): View {
+    return {
+      ctx: this.context,
+      width: this.canvas.width,
+      height: this.canvas.height,
+      scale: this.scale,
+      top: this.top,
+      cameraX: player.travelX - this.anchor,
+      anchor: this.anchor,
+      reduced,
+    };
+  }
+
+  offsets(player: Player) {
+    const lag = this.world.parallaxLag(player.travelX);
+    return Object.fromEntries(
+      this.layerIds.map(id => {
+        const layer = this.world.manifest.layers[id];
+        return [id, player.travelX - this.anchor - (1 - layer.parallax) * lag];
+      })
+    ) as Record<LayerId, number>;
+  }
+
+  private layer(id: LayerId, offset: number, theme: Theme) {
+    const left = Math.round(offset);
+    const right = left + this.canvas.width;
+    const { width, pieces } = this.world;
+    for (
+      let base = Math.floor(left / width) * width;
+      base < right;
+      base += width
+    ) {
+      for (const piece of pieces) {
+        if (base + piece.end <= left || base + piece.start >= right) continue;
+        const art = this.world.artFor(piece, id, theme);
+        if (art) this.context.drawImage(art, base + piece.start - left, 0);
+      }
+    }
+  }
+
+  worldLayers(
+    player: Player,
+    weather: WeatherSystem,
+    blend: ZoneBlend,
+    theme: Theme,
+    reduced: boolean
+  ) {
+    const { manifest } = this.world;
+    const ctx = this.context;
+    const { width, height } = this.canvas;
+    const sky = manifest.themes[theme].sky;
+    const from = blend.from.config.atmosphere;
+    const to = blend.to.config.atmosphere;
+    for (const [i, [y, color]] of sky.entries()) {
+      ctx.fillStyle =
+        from || to
+          ? skyTint(
+              color,
+              from?.[theme] ?? color,
+              (from?.strength ?? 0) * (1 - blend.progress),
+              to?.[theme] ?? color,
+              (to?.strength ?? 0) * blend.progress
+            )
+          : color;
+      ctx.fillRect(0, y, width, (sky[i + 1]?.[0] ?? height) - y);
+    }
+    weather.sky(ctx, width, theme, reduced);
+    const offsets = this.offsets(player);
+    for (const id of this.layerIds) {
+      if (manifest.layers[id].nightOnly && theme !== "dark") continue;
+      this.layer(id, offsets[id], theme);
+    }
+    ctx.fillStyle = manifest.dust.color;
+    const cameraX = player.travelX - this.anchor;
+    for (const mote of player.dust)
+      ctx.fillRect(Math.round(mote.x - cameraX), Math.round(mote.y), 1, 1);
+  }
+
+  drawCharacter(
+    character: Character,
+    player: Player,
+    reduced: boolean,
+    x = this.anchor,
+    y = player.y,
+    companion = false
+  ) {
+    const { animations, frameWidth, frameHeight, footOffsetY } =
+      character.config;
+    const fast = Math.abs(player.vx) > this.world.manifest.physics.walkSpeed;
+    let clip = animations[player.animation];
+    let time = player.animationTime;
+    let hold = !player.grounded;
+    if (player.animation === "walk" && fast && animations.run)
+      clip = animations.run;
+    if (
+      !companion &&
+      animations.land &&
+      player.grounded &&
+      player.landTime < animations.land.frames / animations.land.fps
+    ) {
+      clip = animations.land;
+      time = player.landTime;
+      hold = true;
+    }
+    if (!clip) clip = animations.idle;
+    const fps = fast ? (clip.runFps ?? clip.fps) : clip.fps;
+    const ticks =
+      reduced && player.animation === "idle" ? 0 : Math.floor(time * fps);
+    const frame = hold ? clamp(ticks, 0, clip.frames - 1) : ticks % clip.frames;
+    const ctx = this.context;
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y) - frameHeight + footOffsetY);
+    ctx.scale(player.facing, 1);
+    ctx.drawImage(
+      character.art,
+      frame * frameWidth,
+      clip.row * frameHeight,
+      frameWidth,
+      frameHeight,
+      -Math.floor(frameWidth / 2),
+      0,
+      frameWidth,
+      frameHeight
+    );
+    ctx.restore();
+  }
+}

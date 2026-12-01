@@ -92,6 +92,7 @@
 
 .exhibition-lightbox-tools {
   display: flex;
+  align-items: center;
   justify-content: end;
   gap: 0.14rem;
 }

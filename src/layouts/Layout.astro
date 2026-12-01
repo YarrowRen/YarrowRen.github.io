@@ -218,7 +218,6 @@ const structuredData = pubDatetime ? {
     <ClientRouter />
 
     <!-- Google Analytics 4 -->
-    <script is:inline async src="https://www.googletagmanager.com/gtag/js?id=G-YZZS8PX2DQ"></script>
     <script is:inline>
       window.dataLayer = window.dataLayer || [];
       // eslint-disable-next-line prefer-rest-params -- GA4's standard queue stores the arguments object.
@@ -226,9 +225,12 @@ const structuredData = pubDatetime ? {
       gtag('js', new Date());
       gtag('config', 'G-YZZS8PX2DQ');
     </script>
+    <script>
+      import "@/scripts/analytics";
+    </script>
 
     <!-- Statistics are optional and time out independently of page loading. -->
-    <script is:inline type="module" src="/busuanzi-stats.js?v=20261101"></script>
+    <script is:inline type="module" src="/busuanzi-stats.js?v=20261201"></script>
   </head>
   <body>
     <slot />

@@ -290,6 +290,7 @@ async function checkSpecialArticles(page, routes, visit, width) {
   await copy.click();
   await copy.getByText("已复制", { exact: true }).waitFor();
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), code);
+  await copy.getByText("复制", { exact: true }).waitFor();
   await page.evaluate(() => {
     navigator.clipboard.writeText = () =>
       Promise.reject(new DOMException("Fixture", "NotAllowedError"));

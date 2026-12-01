@@ -238,7 +238,11 @@ assert.match(
   home,
   /<meta property="og:image" content="https:\/\/yarrow\.ren\/og\.png"/
 );
-assert.match(home, /G-YZZS8PX2DQ/);
+assert.match(home, /gtag\('config', 'G-YZZS8PX2DQ'\)/);
+assert.doesNotMatch(
+  home,
+  /<script\b[^>]*\bsrc="https:\/\/www\.googletagmanager\.com\/gtag\/js/
+);
 assert.match(home, /<script\b[^>]*src="\/busuanzi-stats\.js/);
 
 for (const file of ["og.png", "posts/claude-code-memory/index.png"]) {

@@ -1,0 +1,252 @@
+{
+  "version": 1,
+  "virtualHeight": 160,
+  "worldWidth": 640,
+  "groundY": 140,
+  "spawnX": 211,
+  "cameraAnchor": 0.34,
+  "compositionWidth": 620,
+  "minimumPixelScale": 2,
+  "verticalCropBias": 0.6,
+  "raisedPaving": {
+    "startX": 296,
+    "endX": 326,
+    "rise": 3
+  },
+  "character": {
+    "sprite": "heroine.png",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "footOffsetY": 2,
+    "animations": {
+      "idle": {
+        "row": 0,
+        "frames": 4,
+        "fps": 4
+      },
+      "walk": {
+        "row": 1,
+        "frames": 6,
+        "fps": 8,
+        "runFps": 13
+      },
+      "jump_up": {
+        "row": 2,
+        "frames": 2,
+        "fps": 8
+      },
+      "jump_fall": {
+        "row": 3,
+        "frames": 2,
+        "fps": 8
+      }
+    }
+  },
+  "zones": [
+    {
+      "id": "tokyo",
+      "label": "日本 · 东京",
+      "startX": 0,
+      "endX": 640
+    }
+  ],
+  "layers": [
+    {
+      "id": "far",
+      "label": "远景 · 富士山与城市天际线",
+      "src": "far-tokyo.png",
+      "parallax": 0.2,
+      "compactOffset": 0.025
+    },
+    {
+      "id": "mid",
+      "label": "中景 · 东京地标",
+      "src": "mid-tokyo.png",
+      "parallax": 0.5,
+      "compactOffset": 0.16
+    },
+    {
+      "id": "lights",
+      "label": "灯光 · 星夜叠层",
+      "src": "mid-tokyo-lights.png",
+      "parallax": 0.5,
+      "compactOffset": 0.16,
+      "nightOnly": true
+    },
+    {
+      "id": "ground",
+      "label": "前景 · 石板步道",
+      "src": "ground-tokyo.png",
+      "parallax": 1
+    }
+  ],
+  "physics": {
+    "walkSpeed": 42,
+    "runSpeed": 92,
+    "acceleration": 520,
+    "friction": 640,
+    "gravity": 480,
+    "jumpVelocity": -175,
+    "coyoteTime": 0.09,
+    "jumpBuffer": 0.1,
+    "jumpCutSpeed": -79,
+    "autoStrollDelay": 6,
+    "maxDelta": 0.05
+  },
+  "dust": {
+    "count": 3,
+    "lifetime": 0.29,
+    "spread": 3,
+    "speedX": 15,
+    "speedY": -21,
+    "drift": 0.08,
+    "liftVariation": 0.35,
+    "gravity": 105,
+    "color": "#E5D1BA"
+  },
+  "themes": {
+    "light": {
+      "sky": [
+        [
+          0,
+          "#B4CFDD"
+        ],
+        [
+          17,
+          "#BDD7E2"
+        ],
+        [
+          36,
+          "#C9DFE5"
+        ],
+        [
+          57,
+          "#D5E6E7"
+        ],
+        [
+          80,
+          "#E2EDE9"
+        ],
+        [
+          103,
+          "#ECF0E8"
+        ],
+        [
+          124,
+          "#F8F7F3"
+        ]
+      ]
+    },
+    "dark": {
+      "sky": [
+        [
+          0,
+          "#242D45"
+        ],
+        [
+          20,
+          "#2A3550"
+        ],
+        [
+          42,
+          "#303D5A"
+        ],
+        [
+          63,
+          "#374760"
+        ],
+        [
+          85,
+          "#465671"
+        ],
+        [
+          107,
+          "#536681"
+        ],
+        [
+          125,
+          "#181C22"
+        ]
+      ],
+      "stars": {
+        "count": 68,
+        "seed": 304,
+        "maxY": 90,
+        "crossEvery": 14,
+        "colors": [
+          "#65738E",
+          "#A1ABBD",
+          "#DDDED5"
+        ]
+      },
+      "remap": {
+        "ink": "#20273A",
+        "deep": "#293348",
+        "slate": "#38445B",
+        "blue": "#3B5278",
+        "cobalt": "#30496E",
+        "azure": "#526B93",
+        "haze": "#646F91",
+        "ice": "#7886A2",
+        "fog": "#8794A9",
+        "paper": "#A2AEC0",
+        "white": "#B2BDD1",
+        "peach": "#818199",
+        "skin": "#8F7A8B",
+        "ochre": "#765567",
+        "amber": "#8E6B64",
+        "gold": "#A4826D",
+        "cream": "#AC9683",
+        "coral": "#8C5D76",
+        "red": "#784D6A",
+        "wine": "#5A405A",
+        "plum": "#483D53",
+        "mauve": "#644F6C",
+        "rose": "#856786",
+        "blush": "#9E7E9B",
+        "petal": "#B798AE",
+        "teal": "#34596E",
+        "mint": "#496E86",
+        "water": "#4C6B8A",
+        "pale": "#5E7C94",
+        "stone": "#424459",
+        "sand": "#555669",
+        "linen": "#686879"
+      }
+    }
+  },
+  "palette": {
+    "ink": "#293849",
+    "deep": "#394B5C",
+    "slate": "#53677D",
+    "blue": "#5476A0",
+    "cobalt": "#2954A3",
+    "azure": "#749AC1",
+    "haze": "#91AAC0",
+    "ice": "#C4D6DA",
+    "fog": "#D9E5E3",
+    "paper": "#F8F7F3",
+    "white": "#FFFDF3",
+    "peach": "#F2D8C1",
+    "skin": "#F0BB98",
+    "ochre": "#B87D58",
+    "amber": "#D79348",
+    "gold": "#F4BC69",
+    "cream": "#FDE3A5",
+    "coral": "#DD8075",
+    "red": "#BE5556",
+    "wine": "#88475B",
+    "plum": "#695365",
+    "mauve": "#916B86",
+    "rose": "#CF98AB",
+    "blush": "#EABAC0",
+    "petal": "#F7D8D7",
+    "teal": "#497F87",
+    "mint": "#72A6A2",
+    "water": "#98BCBE",
+    "pale": "#BBD1CA",
+    "stone": "#A79D99",
+    "sand": "#CBB8A5",
+    "linen": "#E5D1BA"
+  }
+}

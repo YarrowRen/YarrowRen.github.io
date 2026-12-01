@@ -9,11 +9,21 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { createSecureServer } from "node:http2";
-import { join, resolve, sep } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const artifactDir = resolve(
-  process.env.LH_ARTIFACT_DIR || "artifacts/redesign-v2/phase-5"
+  process.env.LH_ARTIFACT_DIR || "artifacts/redesign-v2/phase-5-5"
+);
+const baselineFile = resolve(
+  process.env.LH_BASELINE_REPORT ||
+    "artifacts/redesign-v2/phase-5/lighthouse-report.json"
+);
+const baseline = JSON.parse(
+  await readFile(baselineFile, "utf8").catch(error => {
+    if (error.code !== "ENOENT") throw error;
+    return '{"benchmarks":[]}';
+  })
 );
 const cli = process.env.LIGHTHOUSE_CLI;
 if (!cli || !process.env.CHROME_PATH) {
@@ -24,10 +34,10 @@ if (!cli || !process.env.CHROME_PATH) {
 
 const routes = [
   { name: "home", path: "/" },
-  { name: "posts", path: "/posts/" },
+  { name: "posts", path: "/posts/", noindex: true },
   { name: "memory", path: "/posts/claude-code-memory/" },
-  { name: "gallery", path: "/gallery/" },
-  { name: "asakusa", path: "/gallery/Japan%20-%20Asakusa/" },
+  { name: "gallery", path: "/gallery/", noindex: true },
+  { name: "asakusa", path: "/gallery/Japan%20-%20Asakusa/", noindex: true },
   { name: "about", path: "/about/" },
 ];
 const forms = ["mobile", "desktop"];
@@ -174,6 +184,7 @@ try {
         ])
       );
       const lcpMs = result.audits["largest-contentful-paint"].numericValue;
+      const tbtMs = result.audits["total-blocking-time"].numericValue;
       const cls = result.audits["cumulative-layout-shift"].numericValue;
       const gates = Object.fromEntries(
         categories.map(category => [
@@ -189,28 +200,76 @@ try {
           result.categories[category].auditRefs
             .filter(
               audit =>
-                audit.weight > 0 &&
+                (audit.weight > 0 || category === "seo") &&
                 result.audits[audit.id].score !== null &&
                 result.audits[audit.id].score < 1
             )
             .map(audit => audit.id),
         ])
       );
+      const crawlable = result.audits["is-crawlable"];
+      if (route.noindex) {
+        gates.seo =
+          crawlable.score === 0 &&
+          crawlable.details?.items?.some(({ source }) =>
+            /<meta\s+name="robots"\s+content="noindex\b/i.test(
+              source?.snippet ?? ""
+            )
+          ) &&
+          auditFailures.seo.every(id => id === "is-crawlable");
+      } else {
+        gates.seo = scores.seo === 100 && crawlable.score === 1;
+      }
+      const previous = baseline.benchmarks.find(
+        entry => entry.form === form && entry.route === route.path
+      );
+      let change;
+      if (previous) {
+        const raw = JSON.parse(
+          await readFile(join(dirname(baselineFile), previous.report), "utf8")
+        );
+        change = {
+          scores: Object.fromEntries(
+            categories.map(category => [
+              category,
+              scores[category] - previous.scores[category],
+            ])
+          ),
+          lcpMs: lcpMs - previous.lcpMs,
+          tbtMs: tbtMs - raw.audits["total-blocking-time"].numericValue,
+          cls: cls - previous.cls,
+        };
+      }
       const entry = {
         route: route.path,
         form,
         scores,
         lcpMs,
+        tbtMs,
         cls,
+        noindex: Boolean(route.noindex),
         gates,
         auditFailures,
+        change,
+        attribution: {
+          cpuBenchmark: result.environment?.benchmarkIndex,
+          mainThread:
+            result.audits["mainthread-work-breakdown"]?.details?.items,
+          scripts: result.audits["bootup-time"]?.details?.items?.slice(0, 6),
+          lcp: result.audits["lcp-breakdown-insight"]?.details?.items,
+        },
         report: "lighthouse/" + form + "-" + route.name + ".json",
         lighthouseVersion: result.lighthouseVersion,
         userAgent: result.environment?.hostUserAgent,
       };
       benchmarks.push(entry);
       process.stdout.write(
-        form + " " + route.path + " " + JSON.stringify({ scores, lcpMs, cls, gates }) + "\n"
+        form +
+          " " +
+          route.path +
+          " " +
+          JSON.stringify({ scores, lcpMs, tbtMs, cls, gates }) +
+          "\n"
       );
     }
   }

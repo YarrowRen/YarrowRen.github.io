@@ -5,17 +5,17 @@ interface Props {
   photo: GalleryPhoto;
   alt?: string;
   priority?: boolean;
-  medium?: boolean;
+  cover?: boolean;
   class?: string;
 }
 const {
   photo,
   alt = "",
   priority = false,
-  medium = false,
+  cover = false,
   class: className,
 } = Astro.props;
-const image = medium ? photo.medium : photo.webp;
+const image = cover ? photo.medium : photo.webp;
 ---
 
 <picture
@@ -23,7 +23,27 @@ const image = medium ? photo.medium : photo.webp;
   data-gallery-media
   style={`--gallery-lqip: url("${photo.lqip}"); --gallery-color: ${photo.dominantColor}`}
 >
-  {!medium && <source type="image/avif" srcset={photo.avif.src} />}
+  {
+    cover ? (
+      <>
+        <source
+          media="(max-width: 767px)"
+          type="image/avif"
+          srcset={photo.avif.src}
+        />
+        <source
+          media="(max-width: 767px)"
+          type="image/webp"
+          srcset={photo.webp.src}
+        />
+        {photo.mediumAvif && (
+          <source type="image/avif" srcset={photo.mediumAvif.src} />
+        )}
+      </>
+    ) : (
+      <source type="image/avif" srcset={photo.avif.src} />
+    )
+  }
   <img
     src={image.src}
     {alt}

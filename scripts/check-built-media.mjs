@@ -42,11 +42,14 @@ for (const album of manifest.albums) {
     assert(existsSync("dist" + decodeURIComponent(photo.full)));
     if (photo.exif) exif++;
 
-    for (const [variant, maxWidth, ext] of [
+    assert.equal(Boolean(photo.mediumAvif), photo.filename === cover);
+    const variants = [
       ["avif", 640, "avif"],
       ["webp", 640, "webp"],
       ["medium", 1440, "webp"],
-    ]) {
+    ];
+    if (photo.filename === cover) variants.push(["mediumAvif", 1440, "avif"]);
+    for (const [variant, maxWidth, ext] of variants) {
       const output = photo[variant];
       assert(
         output.width > 0 &&
@@ -62,6 +65,27 @@ for (const album of manifest.albums) {
   }
 }
 assert(exif > 0, "Expected some gallery photos with EXIF");
+
+const journey = JSON.parse(readFileSync("src/lib/pixel-journey/manifest.json", "utf8"));
+const journeyArt = new Set([join("items", journey.items.sprite)]);
+assert.equal(Object.keys(journey.world.palette).length, 32);
+for (const group of ["segments", "connectors"]) {
+  for (const [id, piece] of Object.entries(journey[group])) {
+    for (const path of Object.values(piece.layers))
+      journeyArt.add(join(group, id, path));
+  }
+}
+for (const [id, config] of Object.entries(journey.characters))
+  journeyArt.add(join("characters", id, config.sprite));
+for (const artwork of journeyArt) {
+  const path = join("dist/pixel-journey/assets", artwork);
+  const png = readFileSync(path);
+  assert.equal(png.toString("ascii", 1, 4), "PNG", path);
+  assert.equal(png[24], 8, path + " bit depth");
+  assert.equal(png[25], 3, path + " indexed color");
+  assert(png.equals(readFileSync(join("public/pixel-journey/assets", artwork))));
+}
+assert(!existsSync("dist/pixel-journey/assets/world.json"));
 
 const avatar = "dist/avatar-widget";
 const model = join(avatar, "live2d/model-gaze-static-v3");
@@ -90,5 +114,5 @@ for (const path of [
   assert(statSync(path).size > 0);
 }
 process.stdout.write(
-  `Verified ${manifest.albums.length} albums, ${photos} photos, ${photos * 3} deployed variants and ${exif} photos with EXIF.\n${results.join("\n")}\n`
+  `Verified ${manifest.albums.length} albums, ${photos} photos, ${photos * 3 + manifest.albums.length} deployed variants and ${exif} photos with EXIF.\nVerified ${journeyArt.size} indexed pixel PNGs with the bundled manifest.\n${results.join("\n")}\n`
 );

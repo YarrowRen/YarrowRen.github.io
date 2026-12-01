@@ -62,7 +62,7 @@ for (const dir of (await readdir(inputDir, { withFileTypes: true }))
   filenames.forEach((filename, index) => jobs.push({ album, filename, index }));
 }
 
-async function buildPhoto(source, full, albumSlug, hash) {
+async function buildPhoto(source, full, albumSlug, hash, cover) {
   const image = sharp(source);
   const {
     width,
@@ -82,11 +82,18 @@ async function buildPhoto(source, full, albumSlug, hash) {
 
   const variants = {};
   const files = {};
-  for (const [name, suffix, encoder] of [
+  const encoders = [
     ["avif", "640.avif", thumb.clone().avif({ quality: 60, effort: 2 })],
     ["webp", "640.webp", thumb.webp({ quality: 80 })],
-    ["medium", "1440.webp", medium.webp({ quality: 84 })],
-  ]) {
+    ["medium", "1440.webp", medium.clone().webp({ quality: 84 })],
+  ];
+  if (cover)
+    encoders.push([
+      "mediumAvif",
+      "1440.avif",
+      medium.avif({ quality: 62, effort: 2 }),
+    ]);
+  for (const [name, suffix, encoder] of encoders) {
     const src = `/generated/gallery/${albumSlug}/${hash}-${suffix}`;
     const path = "public" + src;
     const { data, info } = await encoder.toBuffer({ resolveWithObject: true });
@@ -149,13 +156,14 @@ let nextJob = 0;
 async function worker() {
   while (nextJob < jobs.length) {
     const { album, filename, index } = jobs[nextJob++];
+    const cover = filename === album.metadata.cover;
     const source = await readFile(join(inputDir, album.directory, filename));
     const full = `/assets/gallery/${encodeURIComponent(album.directory)}/${encodeURIComponent(filename)}`;
     const hash = digest(Buffer.concat([Buffer.from(recipe), source]));
     let entry = cache.entries?.[full];
     if (
       entry?.hash === hash &&
-      Object.keys(entry.files).length === 3 &&
+      Object.keys(entry.files).length === (cover ? 4 : 3) &&
       (
         await Promise.all(
           Object.entries(entry.files).map(([path, bytes]) =>
@@ -166,7 +174,7 @@ async function worker() {
     ) {
       hits++;
     } else {
-      entry = await buildPhoto(source, full, album.slug, hash);
+      entry = await buildPhoto(source, full, album.slug, hash, cover);
     }
     nextEntries[full] = entry;
     album.photos[index] = { filename, ...entry.photo };
@@ -189,14 +197,14 @@ for (const album of await readdir(outputDir, { withFileTypes: true })) {
     albums
       .find(item => item.slug === album.name)
       ?.photos.flatMap(photo =>
-        [photo.avif, photo.webp, photo.medium].map(variant =>
-          basename(variant.src)
-        )
+        [photo.avif, photo.webp, photo.medium, photo.mediumAvif]
+          .filter(Boolean)
+          .map(variant => basename(variant.src))
       )
   );
   for (const file of await readdir(dir)) {
     if (
-      /^[a-f0-9]{64}-(640\.(avif|webp)|1440\.webp)$/.test(file) &&
+      /^[a-f0-9]{64}-(640|1440)\.(avif|webp)$/.test(file) &&
       !current.has(file)
     ) {
       await rm(join(dir, file), { force: true });
