@@ -23,7 +23,7 @@ async function closeBox(page, dialog) {
 export async function captureGallery(page, name, theme, width, capture) {
   if (![390, 1440].includes(width)) return;
   if (name === "gallery" && width === 1440) {
-    await page.getByRole("button", { name: "Index List" }).click();
+    await page.getByRole("button", { name: "索引列表" }).click();
     await page.locator(".exhibition-table tbody a").nth(1).focus();
     await page
       .locator(".exhibition-index-preview[data-active] img")
@@ -40,7 +40,7 @@ export async function captureGallery(page, name, theme, width, capture) {
       await capture(page, `lightbox-${mode}-${theme}-${width}.png`);
       await page.keyboard.press("b");
     }
-    await dialog.getByRole("button", { name: "Filmstrip" }).click();
+    await dialog.getByRole("button", { name: "胶片带" }).click();
     await capture(page, `lightbox-filmstrip-${theme}-${width}.png`);
     await closeBox(page, dialog);
   }
@@ -52,13 +52,10 @@ export async function checkGalleryIndex(page, width) {
   const choose = name => page.getByRole("button", { name });
   const initial = await grid.locator("li").count();
   assert.equal(initial, 10);
-  assert.equal(
-    await page.getByRole("heading", { name: "Visual Archive" }).count(),
-    1
-  );
+  assert.equal(await page.getByRole("heading", { name: "画廊" }).count(), 1);
   assert.match(
     await page.locator(".exhibition-heading p").textContent(),
-    /10 Expeditions\s*·\s*332 Frames\s*·\s*JP & NZ/
+    /10 处旅程\s*·\s*332 张照片\s*·\s*日本与新西兰/
   );
   assert.equal(await page.locator("img[src^='/assets/gallery/']").count(), 0);
   assert.equal(
@@ -69,13 +66,13 @@ export async function checkGalleryIndex(page, width) {
     await grid.locator("picture[style*='data:image/webp;base64']").count(),
     initial
   );
-  await choose(/^Japan/).click();
+  await choose(/^日本/).click();
   assert.equal(await grid.locator("li:visible").count(), 6);
-  await choose("Index List").click();
+  await choose("索引列表").click();
   await index.waitFor();
   assert.equal(await grid.isVisible(), false);
   assert.equal(await index.locator("tbody tr:visible").count(), 6);
-  await choose(/^New Zealand/).click();
+  await choose(/^新西兰/).click();
   assert.equal(await index.locator("tbody tr:visible").count(), 4);
   assert.equal(await index.locator("thead th").count(), 5);
   const firstLink = index.locator("tbody tr:visible a").first();
@@ -100,9 +97,9 @@ export async function checkGalleryIndex(page, width) {
     ),
     0
   );
-  await choose("Exhibition Grid").click();
+  await choose("展厅视图").click();
   assert.equal(await grid.locator("li:visible").count(), 4);
-  await choose(/^All/).click();
+  await choose(/^全部/).click();
   assert.equal(await grid.locator("li:visible").count(), initial);
 }
 
@@ -142,8 +139,8 @@ export async function checkGalleryRoom(page, width) {
   const cover = page.locator(".exhibition-opening-image img");
   assert.match(await cover.getAttribute("src"), /-1440\.webp$/);
 
-  const map = page.getByRole("button", { name: "Open Interactive Map" });
-  assert.equal(await page.locator("iframe").count(), 0);
+  const map = page.getByRole("button", { name: "查看交互地图" });
+  assert.equal(await page.locator("#exhibition-map iframe").count(), 0);
   const hasMapRequest = () =>
     page.evaluate(() =>
       performance
@@ -163,7 +160,7 @@ export async function checkGalleryRoom(page, width) {
       .getEntriesByType("resource")
       .some(entry => entry.name.startsWith("https://maps.google.com/"))
   );
-  await page.getByRole("button", { name: "Close Interactive Map" }).click();
+  await page.getByRole("button", { name: "收起地图" }).click();
   assert.equal(await iframe.isVisible(), false);
   return {
     frames: layout.length,
@@ -225,9 +222,7 @@ export async function checkGalleryLightbox(page, routes, visit, width) {
   );
   assert.equal(await imageUrl(), defaultImage);
   assert.equal(
-    await dialog
-      .getByRole("link", { name: "Open original image" })
-      .getAttribute("href"),
+    await dialog.getByRole("link", { name: "查看原图" }).getAttribute("href"),
     fullImage
   );
   assert.equal(
@@ -240,11 +235,18 @@ export async function checkGalleryLightbox(page, routes, visit, width) {
     ),
     false
   );
-  assert.match(await count.textContent(), /^FRAME 01 \/ 58$/);
+  assert.match(await count.textContent(), /^第 01 \/ 58 张$/);
 
   const exif = dialog.locator("[data-exhibition-exif]");
   assert(await exif.isVisible());
   assert.match(await exif.textContent(), /mm.*ƒ\/.*s.*ISO /);
+  assert(
+    await dialog
+      .getByRole("button", { name: "关闭", exact: true })
+      .evaluate(el => document.activeElement === el)
+  );
+  assert.equal(await dialog.locator("h2#exhibition-lightbox-title").count(), 1);
+  await dialog.locator(stage).focus();
   await page.keyboard.press("Space");
   assert.equal(await exif.isVisible(), false);
   await page.keyboard.press("Space");
@@ -267,7 +269,7 @@ export async function checkGalleryLightbox(page, routes, visit, width) {
 
   const strip = dialog.locator(".exhibition-filmstrip");
   const showStrip = dialog.getByRole("button", {
-    name: "Filmstrip",
+    name: "胶片带",
     exact: true,
   });
   assert.equal(await strip.isVisible(), false);
@@ -277,7 +279,7 @@ export async function checkGalleryLightbox(page, routes, visit, width) {
     await frames(page).count()
   );
   await strip.locator("button").nth(6).click();
-  assert.match(await count.textContent(), /^FRAME 07/);
+  assert.match(await count.textContent(), /^第 07/);
   assert.equal(
     await strip
       .locator('button[aria-current="true"]')
@@ -287,13 +289,13 @@ export async function checkGalleryLightbox(page, routes, visit, width) {
   await showStrip.click();
   assert.equal(await strip.isVisible(), false);
   await page.keyboard.press("ArrowRight");
-  assert.match(await count.textContent(), /^FRAME 08/);
+  assert.match(await count.textContent(), /^第 08/);
   assert.notEqual(
     await dialog.evaluate(el => getComputedStyle(el).backgroundColor),
     backgrounds.adaptive
   );
   await page.keyboard.press("ArrowLeft");
-  assert.match(await count.textContent(), /^FRAME 07/);
+  assert.match(await count.textContent(), /^第 07/);
   await closeBox(page, dialog);
   assert(await opener.evaluate(el => el === document.activeElement));
 
@@ -304,16 +306,16 @@ export async function checkGalleryLightbox(page, routes, visit, width) {
   const fullRequest = page.waitForRequest(
     request => new URL(request.url()).pathname === fullImage
   );
-  await dialog.getByRole("button", { name: "Zoom in" }).click();
+  await dialog.getByRole("button", { name: "放大" }).click();
   await fullRequest;
   assert.equal(await imageUrl(), fullImage);
   assert.equal(
     await dialog
-      .getByRole("button", { name: "Fit image" })
+      .getByRole("button", { name: "适配" })
       .getAttribute("aria-pressed"),
     "true"
   );
-  await dialog.getByRole("button", { name: "Fit image" }).click();
+  await dialog.getByRole("button", { name: "适配" }).click();
   assert.equal(await imageUrl(), defaultImage);
   await dialog.locator(stage).dblclick();
   assert.equal(await imageUrl(), fullImage);
@@ -328,10 +330,10 @@ export async function checkGalleryLightbox(page, routes, visit, width) {
     await page.waitForFunction(() =>
       document
         .querySelector("[data-exhibition-count]")
-        .textContent.startsWith("FRAME 02")
+        .textContent.startsWith("第 02")
     );
     await dispatchTouch(page, [[{ x, y }], [], [{ x, y }], []]);
-    await dialog.getByRole("button", { name: "Fit image" }).click();
+    await dialog.getByRole("button", { name: "适配" }).click();
     await dispatchTouch(page, [
       [
         { x: x - 26, y, id: 1 },
@@ -343,8 +345,8 @@ export async function checkGalleryLightbox(page, routes, visit, width) {
       ],
       [],
     ]);
-    await dialog.getByRole("button", { name: "Fit image" }).waitFor();
-    await dialog.getByRole("button", { name: "Fit image" }).click();
+    await dialog.getByRole("button", { name: "适配" }).waitFor();
+    await dialog.getByRole("button", { name: "适配" }).click();
     await dispatchTouch(page, [[{ x, y: y - 50 }], [{ x, y: y + 97 }], []]);
     await dialog.waitFor({ state: "hidden" });
   } else {
@@ -362,7 +364,7 @@ export async function checkGalleryLightbox(page, routes, visit, width) {
   assert.equal(await dialog.getAttribute("data-tone"), "adaptive");
   assert.equal(await exif.isVisible(), false);
   assert.equal(
-    await dialog.getByRole("button", { name: "EXIF details" }).count(),
+    await dialog.getByRole("button", { name: "拍摄信息" }).count(),
     0
   );
   await closeBox(page, dialog);

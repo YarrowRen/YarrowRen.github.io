@@ -25,7 +25,7 @@ interface Props {
   album: GalleryAlbum;
 }
 const { album } = Astro.props;
-const { name, country, coordinateLabel, coordinates, cover } =
+const { name, countryLabel, coordinateLabel, coordinates, cover } =
   describeAlbum(album);
 const { photos, metadata } = album;
 const rows = photoRows(photos);
@@ -46,7 +46,7 @@ const maps =
   >
     <header class="exhibition-opening">
       <a href="/gallery/" class="editorial-link exhibition-return"
-        ><Icon name="arrow-left" /> Visual Archive</a
+        ><Icon name="arrow-left" /> 返回画廊</a
       >
       <div class="exhibition-opening-text">
         <div>
@@ -54,7 +54,7 @@ const maps =
           {metadata.description && <p>{metadata.description}</p>}
         </div>
         <div class="editorial-meta exhibition-opening-meta">
-          <span>{country}</span>
+          <span>{countryLabel}</span>
           {
             metadata.date && (
               <time datetime={metadata.date}>{metadata.date}</time>
@@ -72,7 +72,7 @@ const maps =
             data-exhibition-open
             data-exhibition-index={frameIndexes.get(cover)}
             aria-haspopup="dialog"
-            aria-label={`Enlarge cover of ${name}`}
+            aria-label={`放大${name}封面`}
           >
             <GalleryPicture photo={cover} priority medium />
           </a>
@@ -81,7 +81,7 @@ const maps =
     </header>
     {
       coordinates && (
-        <section class="exhibition-location" aria-label="Location">
+        <section class="exhibition-location" aria-label="拍摄地点">
           <div class="exhibition-location-row">
             <p>
               <>
@@ -92,11 +92,11 @@ const maps =
             <button
               type="button"
               data-exhibition-map={maps}
-              data-map-title={`Interactive map of ${name}`}
+              data-map-title={`${name}交互地图`}
               aria-expanded="false"
               aria-controls="exhibition-map"
             >
-              Open Interactive Map <Icon name="chevron-down" />
+              查看交互地图 <Icon name="chevron-down" />
             </button>
           </div>
           <div id="exhibition-map" hidden />
@@ -108,7 +108,7 @@ const maps =
       aria-labelledby="exhibition-sequence-title"
     >
       <h2 id="exhibition-sequence-title">
-        Photographs <span class="editorial-meta">{photos.length} Frames</span>
+        照片 <span class="editorial-meta">{photos.length} 张</span>
       </h2>
       {
         rows.map(row => (
@@ -118,7 +118,7 @@ const maps =
           >
             {row.map(photo => {
               const index = frameIndexes.get(photo)!;
-              const label = `Frame ${String(index + 1).padStart(2, "0")}`;
+              const label = `第 ${String(index + 1).padStart(2, "0")} 张`;
               return (
                 <a
                   href={photo.medium.src}
@@ -135,9 +135,13 @@ const maps =
                   data-dominant={photo.dominantColor}
                   data-exif={exposure(photo.exif) || undefined}
                   aria-haspopup="dialog"
-                  aria-label={`Enlarge ${label}`}
+                  aria-label={`放大${label}照片`}
                 >
-                  <GalleryPicture {photo} alt={`${name} · ${label}`} />
+                  <GalleryPicture
+                    {photo}
+                    alt={`${name} · ${label}`}
+                    priority={index === 0}
+                  />
                 </a>
               );
             })}
@@ -175,7 +179,7 @@ const maps =
         const opening = panel.hidden;
         if (opening && !panel.childElementCount) {
           const iframe = document.createElement("iframe");
-          iframe.title = button.dataset.mapTitle ?? "Interactive Map";
+          iframe.title = button.dataset.mapTitle ?? "交互地图";
           iframe.referrerPolicy = "no-referrer-when-downgrade";
           iframe.allowFullscreen = true;
           iframe.src = button.dataset.exhibitionMap!;
@@ -184,10 +188,7 @@ const maps =
         panel.hidden = !opening;
         button.setAttribute("aria-expanded", String(opening));
         const label = button.firstChild;
-        if (label)
-          label.textContent = opening
-            ? "Close Interactive Map "
-            : "Open Interactive Map ";
+        if (label) label.textContent = opening ? "收起地图 " : "查看交互地图 ";
       },
       { signal }
     );

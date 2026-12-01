@@ -1,7 +1,7 @@
 {
-  "name": "Boyu Ren's Blog",
-  "short_name": "Yarrow Blog",
-  "description": "Boyu Ren's Blog - Sharing insights on technology, programming, and AI News.",
+  "name": "Yarrow 的博客",
+  "short_name": "Yarrow 博客",
+  "description": "记录大语言模型、模型训练与多智能体系统的个人博客。",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",

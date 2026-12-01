@@ -12,10 +12,14 @@ const albums = manifest.albums
   .map(album => ({ ...album, ...describeAlbum(album) }))
   .sort((a, b) => (b.metadata.date || "").localeCompare(a.metadata.date || ""));
 const frameCount = albums.reduce((sum, album) => sum + album.photos.length, 0);
-const regions = ["All", "Japan", "New Zealand"] as const;
+const regions = {
+  All: "全部",
+  Japan: "日本",
+  "New Zealand": "新西兰",
+} as const;
 ---
 
-<Layout title="Visual Archive" noindex={true}>
+<Layout title="画廊" noindex={true}>
   <Header />
   <main
     id="main-content"
@@ -24,27 +28,23 @@ const regions = ["All", "Japan", "New Zealand"] as const;
     data-gallery-index
   >
     <header class="exhibition-heading">
-      <h1 class="editorial-title">Visual Archive</h1>
+      <h1 class="editorial-title">画廊</h1>
       <p class="editorial-meta">
-        {albums.length} Expeditions <span>·</span>
-        {frameCount} Frames <span>·</span> JP &amp; NZ
+        {albums.length} 处旅程 <span>·</span>
+        {frameCount} 张照片 <span>·</span> 日本与新西兰
       </p>
     </header>
 
     <div class="exhibition-controls">
-      <div
-        class="exhibition-filters"
-        role="group"
-        aria-label="Filter by region"
-      >
+      <div class="exhibition-filters" role="group" aria-label="按地区筛选">
         {
-          regions.map(region => (
+          Object.entries(regions).map(([region, label]) => (
             <button
               type="button"
               data-region-filter={region}
               aria-pressed={region === "All"}
             >
-              {region}{" "}
+              {label}{" "}
               <span class="numeric">
                 {region === "All"
                   ? albums.length
@@ -54,14 +54,14 @@ const regions = ["All", "Japan", "New Zealand"] as const;
           ))
         }
       </div>
-      <div class="exhibition-views" role="group" aria-label="Gallery view">
+      <div class="exhibition-views" role="group" aria-label="画廊视图">
         <button
           type="button"
           data-gallery-view="exhibition"
           aria-controls="exhibition-grid"
           aria-pressed="true"
         >
-          <Icon name="view-exhibition" /> Exhibition Grid
+          <Icon name="view-exhibition" /> 展厅视图
         </button>
         <button
           type="button"
@@ -69,21 +69,26 @@ const regions = ["All", "Japan", "New Zealand"] as const;
           aria-controls="exhibition-index"
           aria-pressed="false"
         >
-          <Icon name="view-index" /> Index List
+          <Icon name="view-index" /> 索引列表
         </button>
       </div>
     </div>
     <p class="sr-only" data-filter-status role="status"></p>
 
-    <ul
-      id="exhibition-grid"
-      class="exhibition-grid"
-      aria-label="Photography exhibitions"
-    >
+    <ul id="exhibition-grid" class="exhibition-grid" aria-label="相册展厅">
       {
         albums.map(
           (
-            { href, name, country, cover, coordinateLabel, photos, metadata },
+            {
+              href,
+              name,
+              country,
+              countryLabel,
+              cover,
+              coordinateLabel,
+              photos,
+              metadata,
+            },
             index
           ) => (
             <li data-region={country} data-layout-slot={index % 4}>
@@ -92,7 +97,7 @@ const regions = ["All", "Japan", "New Zealand"] as const;
                   <div class="exhibition-plate-media">
                     <GalleryPicture photo={cover} priority={index === 0} />
                     <span class="exhibition-plate-coordinates editorial-meta">
-                      {coordinateLabel} · {photos.length} Frames
+                      {coordinateLabel} · {photos.length} 张照片
                     </span>
                   </div>
                 )}
@@ -100,7 +105,7 @@ const regions = ["All", "Japan", "New Zealand"] as const;
                   <div>
                     <h2>{name}</h2>
                     <p class="editorial-meta">
-                      {country}
+                      {countryLabel}
                       {metadata.date && (
                         <>
                           {" "}
@@ -120,12 +125,12 @@ const regions = ["All", "Japan", "New Zealand"] as const;
     </ul>
 
     <div id="exhibition-index" hidden>
-      <table class="exhibition-table" aria-label="Expedition index">
+      <table class="exhibition-table" aria-label="相册索引">
         <thead>
           <tr
-            ><th scope="col">No.</th><th scope="col">Expedition</th><th
-              scope="col">Coordinates</th
-            ><th scope="col">Date</th><th scope="col">Frames</th></tr
+            ><th scope="col">序号</th><th scope="col">相册</th><th scope="col"
+              >坐标</th
+            ><th scope="col">日期</th><th scope="col">张数</th></tr
           >
         </thead>
         <tbody>
@@ -241,7 +246,7 @@ const regions = ["All", "Japan", "New Zealand"] as const;
           String(button.dataset.galleryView === view)
         )
       );
-      status.textContent = `${count} ${count === 1 ? "expedition" : "expeditions"}`;
+      status.textContent = `共 ${count} 个相册`;
       preview.removeAttribute("data-active");
     }
 

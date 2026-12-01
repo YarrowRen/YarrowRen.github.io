@@ -33,8 +33,14 @@ const date = datetime.format("D MMM, YYYY"); // e.g., '22 Mar, 2025'
 const time = datetime.format("hh:mm A"); // e.g., '08:30 PM'
 ---
 
-<div class:list={["flex flex-wrap items-center gap-1.5 text-secondary font-mono", className]}>
-  <Icon name="calendar"
+<div
+  class:list={[
+    "flex flex-wrap items-center gap-1.5 font-mono text-secondary",
+    className,
+  ]}
+>
+  <Icon
+    name="calendar"
     class:list={[
       "inline-block size-6 min-w-[1.375rem]",
       { "scale-90": size === "sm" },
@@ -42,14 +48,24 @@ const time = datetime.format("hh:mm A"); // e.g., '08:30 PM'
   />
   {
     modDatetime && modDatetime > pubDatetime ? (
-      <span class:list={["text-[length:var(--text-meta)]", { "sm:text-base": size === "lg" }]}>
-        Updated:
+      <span
+        class:list={[
+          "text-[length:var(--text-meta)]",
+          { "sm:text-base": size === "lg" },
+        ]}
+      >
+        更新于
       </span>
     ) : (
       <span class="sr-only">Published:</span>
     )
   }
-  <span class:list={["text-[length:var(--text-meta)]", { "sm:text-base": size === "lg" }]}>
+  <span
+    class:list={[
+      "text-[length:var(--text-meta)]",
+      { "sm:text-base": size === "lg" },
+    ]}
+  >
     <time datetime={datetime.toISOString()}>{date}</time>
     <span aria-hidden="true"> | </span>
     <span class="sr-only">&nbsp;at&nbsp;</span>

@@ -25,17 +25,17 @@ export const getStaticPaths = (async ({ paginate }) => {
 const { page, topTags } = Astro.props;
 ---
 
-<Layout title={`Posts | ${SITE.title}`} noindex={true}>
+<Layout title={`文章 | ${SITE.title}`} noindex={true}>
   <Header />
   <Main
     editorial
-    pageTitle="Writings"
-    pageDesc="Notes on large language models, model training, and multi-agent systems."
+    pageTitle="文章"
+    pageDesc="关于大语言模型、模型训练与多智能体系统的记录。"
   >
     {
       topTags.length > 0 && (
-        <nav class="topic-shortcuts" aria-label="Popular topics">
-          <h2 class="editorial-meta">Popular topics</h2>
+        <nav class="topic-shortcuts" aria-label="热门主题">
+          <h2 class="editorial-meta">热门主题</h2>
           <ul>
             {topTags.map(({ tag, tagName, count }) => (
               <li>
@@ -50,9 +50,9 @@ const { page, topTags } = Astro.props;
     }
     <div class="index-meta editorial-meta" data-index-total={page.total}>
       <span class="numeric"
-        >{page.total} articles · {page.start + 1}–{page.end + 1}</span
+        >共 {page.total} 篇 · 第 {page.start + 1}–{page.end + 1} 篇</span
       >
-      <span>Newest activity first</span>
+      <span>按最近更新排序</span>
     </div>
     <ul class="publication-index-list">
       {page.data.map(data => <Card {...data} variant="index" />)}

@@ -1,3 +1,4 @@
+import { copyTextToClipboard } from "./clipboard";
 import { icons } from "@/components/icons/registry";
 
 function element<K extends keyof HTMLElementTagNameMap>(
@@ -33,13 +34,16 @@ export function initReadingCode(article: HTMLElement, signal: AbortSignal) {
     const frame = element("div", "reading-code-frame");
     const bar = element("div", "reading-code-bar");
     const language = element("span", "numeric");
-    language.textContent =
+    const languageId =
       pre.dataset.language ??
       code.className.match(/\blanguage-([\w+#-]+)/)?.[1] ??
       "text";
+    language.textContent = ["plaintext", "text", "txt"].includes(languageId)
+      ? "纯文本"
+      : languageId;
     const button = element("button", "reading-code-copy");
     button.type = "button";
-    button.setAttribute("aria-label", "Copy code");
+    button.setAttribute("aria-label", "复制代码");
 
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("viewBox", "0 0 24 24");
@@ -53,10 +57,11 @@ export function initReadingCode(article: HTMLElement, signal: AbortSignal) {
     path.setAttribute("d", icons["copy-code"]);
     svg.append(path);
     const status = document.createElement("span");
-    status.setAttribute("aria-live", "polite");
-    status.textContent = "Copy";
+    status.textContent = "复制";
     button.append(svg, status);
-    bar.append(language, button);
+    const announcement = element("span", "sr-only");
+    announcement.setAttribute("role", "status");
+    bar.append(language, button, announcement);
     pre.before(frame);
     frame.append(bar, pre);
     pre.tabIndex = 0;
@@ -71,24 +76,15 @@ export function initReadingCode(article: HTMLElement, signal: AbortSignal) {
       "click",
       async () => {
         clearTimeout(feedback);
-        try {
-          await navigator.clipboard.writeText(code.textContent ?? "");
-          if (signal.aborted) return;
-          path.setAttribute("d", icons["check-done"]);
-          status.textContent = "Copied";
-        } catch {
-          if (signal.aborted) return;
-          pre.focus({ preventScroll: true });
-          const range = document.createRange();
-          range.selectNodeContents(code);
-          const selection = window.getSelection();
-          selection?.removeAllRanges();
-          selection?.addRange(range);
-          status.textContent = "Selected";
-        }
+        const copied = await copyTextToClipboard(code.textContent ?? "");
+        if (signal.aborted) return;
+        path.setAttribute("d", icons[copied ? "check-done" : "copy-code"]);
+        status.textContent = copied ? "已复制" : "复制失败";
+        announcement.textContent = status.textContent;
         feedback = window.setTimeout(() => {
           path.setAttribute("d", icons["copy-code"]);
-          status.textContent = "Copy";
+          status.textContent = "复制";
+          announcement.textContent = "";
         }, 2400);
       },
       { signal }
@@ -102,7 +98,7 @@ export function initReadingCode(article: HTMLElement, signal: AbortSignal) {
     const viewport = element("div", "reading-table-scroll");
     viewport.tabIndex = 0;
     viewport.setAttribute("role", "region");
-    viewport.setAttribute("aria-label", "Table");
+    viewport.setAttribute("aria-label", "表格");
     table.before(viewport);
     viewport.append(table);
   }

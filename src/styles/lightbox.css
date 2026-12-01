@@ -71,7 +71,12 @@
   border-bottom: 1px solid var(--exhibition-line);
 }
 
-.exhibition-lightbox-label h1,
+.exhibition-lightbox-label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.exhibition-lightbox-label h2,
 .exhibition-lightbox-notes p {
   font-family: var(--font-sans);
   font-size: var(--text-meta);

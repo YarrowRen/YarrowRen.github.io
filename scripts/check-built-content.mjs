@@ -199,6 +199,13 @@ assert(tocPages > 0);
 
 const home = readFileSync(join(dist, "index.html"), "utf8");
 const index = readFileSync(join(dist, "posts/index.html"), "utf8");
+assert.match(home, /<html\b[^>]*\blang="zh-CN"/);
+assert.match(home, /id="pixel-journey-root"/);
+assert.doesNotMatch(home, /id="avatar-wrapper"/);
+const about = readFileSync(join(dist, "about/index.html"), "utf8");
+assert.match(about, /id="avatar-wrapper"/);
+assert.match(about, /images\/profile-portrait\.webp/);
+
 const readingSamples = [];
 for (const slug of ["jlpt-n5", "claude-code-memory"]) {
   const detail = readFileSync(join(dist, "posts", slug, "index.html"), "utf8");

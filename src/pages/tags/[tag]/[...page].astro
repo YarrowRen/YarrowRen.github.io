@@ -32,16 +32,16 @@ const { tag } = params;
 const { page, tagName } = Astro.props;
 ---
 
-<Layout title={`Tag: ${tagName} | ${SITE.title}`} noindex={true}>
+<Layout title={`标签 · ${tagName} | ${SITE.title}`} noindex={true}>
   <Header />
   <Main
     editorial
     pageTitle={["#", tagName]}
     titleTransition={tag}
-    pageDesc={`${page.total} ${page.total === 1 ? "article" : "articles"} · Newest activity first`}
+    pageDesc={`共 ${page.total} 篇 · 按最近更新排序`}
   >
     <a href="/tags/" class="editorial-link mb-4"
-      ><Icon name="arrow-left" /> All topics</a
+      ><Icon name="arrow-left" /> 全部标签</a
     >
     <ul class="publication-index-list">
       {page.data.map(data => <Card {...data} />)}

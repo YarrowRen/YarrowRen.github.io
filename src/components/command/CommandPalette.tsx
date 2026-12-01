@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, MouseEvent } from "react";
 import { navigate } from "astro:transitions/client";
 import { icons, type IconName } from "../icons/registry";
+import { copyTextToClipboard } from "@/scripts/clipboard";
 import type { Destination } from "./navigation";
 
 interface ExcerptPart {
@@ -30,30 +31,30 @@ type Item =
   | {
       title: string;
       action: Action;
-      group: "Actions";
+      group: "操作";
       keywords: string;
       icon: IconName;
     };
 
 const actions: Item[] = [
   {
-    title: "Switch theme",
+    title: "切换浅色或深色主题",
     action: "theme",
-    group: "Actions",
+    group: "操作",
     keywords: "dark light appearance 主题",
     icon: "theme-moon",
   },
   {
-    title: "Zen focus mode",
+    title: "切换专注阅读模式",
     action: "zen",
-    group: "Actions",
+    group: "操作",
     keywords: "reading distraction reader 专注",
     icon: "zen-expand",
   },
   {
-    title: "Copy current page link",
+    title: "复制当前页链接",
     action: "copy",
-    group: "Actions",
+    group: "操作",
     keywords: "share url clipboard 链接",
     icon: "copy-code",
   },
@@ -144,7 +145,7 @@ export default function CommandPalette({
                 item => "href" in item && item.href === result.href
               )
           )
-          .map(result => ({ ...result, group: "Articles" }))
+          .map(result => ({ ...result, group: "文章" }))
       : [];
   const items = [
     ...shortcuts,
@@ -180,57 +181,21 @@ export default function CommandPalette({
       setOpen(true);
       return true;
     }
-    function click(event: globalThis.MouseEvent) {
-      const trigger = (event.target as Element).closest(
-        "[data-command-trigger]"
-      );
-      if (
-        !trigger ||
-        event.button !== 0 ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      )
-        return;
-      if (show()) {
-        // Prevent the link before Astro's delegated router processes it.
-        event.preventDefault();
-      }
-    }
-    function keydown(event: globalThis.KeyboardEvent) {
-      const key = event.key.toLowerCase();
-      const target = event.target as HTMLElement | null;
-      const editing =
-        target?.isContentEditable || target?.closest("input, textarea, select");
-      if (event.defaultPrevented || event.repeat || event.isComposing) return;
-      const shortcut =
-        (event.metaKey || event.ctrlKey) &&
-        !event.altKey &&
-        !event.shiftKey &&
-        key === "k";
-      const slash =
-        !editing &&
-        !event.metaKey &&
-        !event.ctrlKey &&
-        !event.altKey &&
-        key === "/";
-      if (!shortcut && !slash) return;
-      event.preventDefault();
-      if (!show() && dialog.current?.open) input.current?.focus();
-    }
     function bindPage() {
       controller?.abort();
       controller = new AbortController();
       const { signal } = controller;
       page.current = signal;
-      const trigger = document.querySelector("[data-command-trigger]");
-      trigger?.setAttribute("aria-haspopup", "dialog");
-      trigger?.setAttribute("aria-controls", "command-palette");
-      document.addEventListener("click", click, { signal, capture: true });
-      document.addEventListener("keydown", keydown, { signal });
+      document.addEventListener(
+        "yarrow:open-command",
+        () => {
+          if (!show() && dialog.current?.open) input.current?.focus();
+        },
+        { signal }
+      );
     }
     bindPage();
+    document.dispatchEvent(new Event("yarrow:command-ready"));
     document.addEventListener("astro:page-load", bindPage, {
       signal: lifecycle.signal,
     });
@@ -286,7 +251,7 @@ export default function CommandPalette({
   function run(item: Item | undefined, origin?: MouseEvent | KeyboardEvent) {
     if (!item) return;
     if ("href" in item) {
-      if (item.group === "Articles")
+      if (item.group === "文章")
         sessionStorage.setItem(
           "backUrl",
           `/search/?${new URLSearchParams({ q: term })}`
@@ -296,11 +261,9 @@ export default function CommandPalette({
       return;
     }
     if (item.action === "copy") {
-      void navigator.clipboard?.writeText(location.href).then(
-        () => setStatus("Link copied"),
-        () => setStatus("Could not copy the link")
+      void copyTextToClipboard(location.href).then(copied =>
+        setStatus(copied ? "链接已复制" : "链接复制失败")
       );
-      if (!navigator.clipboard) setStatus("Could not copy the link");
       return;
     }
     dialog.current?.close();
@@ -353,7 +316,7 @@ export default function CommandPalette({
       <div className="command-frame">
         <div className="command-bar">
           <label htmlFor="command-query" id="command-title" className="sr-only">
-            Search and commands
+            搜索与快捷操作
           </label>
           <Glyph name="cmd-search" />
           <input
@@ -367,7 +330,7 @@ export default function CommandPalette({
             aria-activedescendant={
               open && selected >= 0 ? `command-option-${selected}` : undefined
             }
-            placeholder="Search or jump to…"
+            placeholder="搜索文章或跳转页面…"
             autoComplete="off"
             value={query}
             onChange={event => {
@@ -382,7 +345,7 @@ export default function CommandPalette({
             <button
               className="command-close"
               type="submit"
-              aria-label="Close commands"
+              aria-label="关闭面板"
             >
               <Glyph name="close-cross" />
             </button>
@@ -392,7 +355,7 @@ export default function CommandPalette({
           <ul
             id="command-results"
             role="listbox"
-            aria-label="Search results and commands"
+            aria-label="搜索结果和快捷操作"
           >
             {items.map((item, index) => (
               <li
@@ -430,18 +393,18 @@ export default function CommandPalette({
           <p className="command-status" role="status">
             {status ||
               (looking
-                ? "Searching articles…"
+                ? "正在搜索文章…"
                 : failedQuery && failedQuery === term
-                  ? "Article search is unavailable."
+                  ? "暂时无法搜索文章。"
                   : term && !items.length
-                    ? "No matches."
+                    ? "没有匹配结果。"
                     : "")}
           </p>
         </div>
         <div className="command-footer">
           <span className="command-keys" aria-hidden="true">
             <kbd>↑</kbd>
-            <kbd>↓</kbd> Select <kbd>↵</kbd> Open <kbd>Esc</kbd> Close
+            <kbd>↓</kbd> 选择 <kbd>↵</kbd> 打开 <kbd>Esc</kbd> 关闭
           </span>
           <a
             href={
@@ -449,7 +412,7 @@ export default function CommandPalette({
             }
             onClick={() => dialog.current?.close()}
           >
-            Full search <Glyph name="arrow-up-right" />
+            完整搜索 <Glyph name="arrow-up-right" />
           </a>
         </div>
       </div>

@@ -3,12 +3,28 @@ import manifest from "@/generated/gallery-manifest.json";
 export type GalleryAlbum = (typeof manifest.albums)[number];
 export type GalleryPhoto = GalleryAlbum["photos"][number];
 
+const albumNames: Record<string, string> = {
+  "japan-akihabara": "东京秋叶原",
+  "japan-asakusa": "东京浅草",
+  "japan-kyoto": "京都",
+  "japan-osaka": "大阪",
+  "japan-shinjuku": "东京新宿",
+  "japan-toyosato": "丰乡",
+  "nz-devonport": "德文波特",
+  "nz-queenstown": "皇后镇",
+  "nz-tekapo": "特卡波",
+  "nz-wellington": "惠灵顿",
+};
+
 export function describeAlbum(album: GalleryAlbum) {
   const { metadata, directory } = album;
   const title = metadata.title || directory;
   const [region, place] = title.split(" - ");
-  const name = region === "Tokyo" && place ? `${place}, Tokyo` : place || title;
+  const name =
+    albumNames[album.slug] ??
+    (region === "Tokyo" && place ? `${place}, Tokyo` : place || title);
   const country = album.slug.startsWith("nz-") ? "New Zealand" : "Japan";
+  const countryLabel = country === "Japan" ? "日本" : "新西兰";
   const [latitude, longitude] = (metadata.location || "")
     .split(",")
     .map(Number);
@@ -22,7 +38,7 @@ export function describeAlbum(album: GalleryAlbum) {
   const cover =
     album.photos.find(photo => photo.filename === metadata.cover) ??
     album.photos[0];
-  return { name, country, coordinates, coordinateLabel, cover };
+  return { name, country, coordinates, coordinateLabel, countryLabel, cover };
 }
 
 export function photoRows(photos: GalleryPhoto[]) {

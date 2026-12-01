@@ -22,7 +22,7 @@ const monthFormat = new Intl.DateTimeFormat("en", {
   month: "numeric",
   timeZone: SITE.timezone,
 });
-const months = new Intl.DateTimeFormat("en", {
+const months = new Intl.DateTimeFormat("zh-CN", {
   month: "long",
   timeZone: "UTC",
 });
@@ -33,16 +33,16 @@ const years = Object.entries(
 ).sort(([a], [b]) => Number(b) - Number(a));
 ---
 
-<Layout title={`Archives | ${SITE.title}`}>
+<Layout title={`归档 | ${SITE.title}`}>
   <Header />
   <Main
     editorial
-    pageTitle="Archives"
-    pageDesc={`${posts.length} articles in publication order.`}
+    pageTitle="归档"
+    pageDesc={`共 ${posts.length} 篇文章，按发布时间排列`}
   >
     {
       years.length > 1 && (
-        <nav class="archive-jump editorial-meta" aria-label="Archive years">
+        <nav class="archive-jump editorial-meta" aria-label="按年份跳转">
           {years.map(([year]) => (
             <a href={`#year-${year}`} class="editorial-link">
               {year}
@@ -62,9 +62,7 @@ const years = Object.entries(
             <h2 id={`archive-${year}`} class="numeric">
               {year}
             </h2>
-            <p class="editorial-meta">
-              {entries.length} {entries.length === 1 ? "article" : "articles"}
-            </p>
+            <p class="editorial-meta">{entries.length} 篇</p>
           </header>
           <div class="archive-year-months">
             {Object.entries(
@@ -112,7 +110,7 @@ const years = Object.entries(
     margin-block-start: 2.5rem;
   }
   .archive-year-label h2 {
-    font: 400 clamp(3.15rem, 7vw, 5.8rem) / 0.9 var(--font-display);
+    font: 620 clamp(3.15rem, 6vw, 5rem) / 0.9 var(--font-display);
   }
   .archive-year-label p {
     margin-block-start: 0.6rem;

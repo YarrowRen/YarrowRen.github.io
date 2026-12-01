@@ -14,28 +14,28 @@ const tags = getUniqueTags(await getCollection("blog")).sort(
 const groups = [
   {
     id: "major",
-    title: "10+ articles",
+    title: "10 篇及以上",
     entries: tags.filter(tag => tag.count >= 10),
   },
   {
     id: "developing",
-    title: "4–9 articles",
+    title: "4–9 篇",
     entries: tags.filter(tag => tag.count >= 4 && tag.count < 10),
   },
   {
     id: "references",
-    title: "1–3 articles",
+    title: "1–3 篇",
     entries: tags.filter(tag => tag.count < 4),
   },
 ];
 ---
 
-<Layout title={`Tags | ${SITE.title}`} noindex={true}>
+<Layout title={`标签 | ${SITE.title}`} noindex={true}>
   <Header />
   <Main
     editorial
-    pageTitle="Topics"
-    pageDesc={`${tags.length} topics across the writing archive, grouped by article count.`}
+    pageTitle="标签"
+    pageDesc={`共 ${tags.length} 个标签，按文章数量分组。`}
   >
     {
       groups
@@ -59,7 +59,7 @@ const groups = [
                       data-topic-count={count}
                     >
                       {count}
-                      <span class="sr-only"> articles</span>
+                      <span class="sr-only"> 篇</span>
                     </span>
                     <Icon name="arrow-up-right" />
                   </a>

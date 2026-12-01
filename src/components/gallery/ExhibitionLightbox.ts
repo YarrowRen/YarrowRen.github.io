@@ -1,9 +1,9 @@
 const tones = ["darkroom", "white", "adaptive"] as const;
 export type Tone = (typeof tones)[number];
 const labels = {
-  darkroom: "Darkroom",
-  white: "Gallery White",
-  adaptive: "Adaptive",
+  darkroom: "暗房",
+  white: "白墙",
+  adaptive: "氛围",
 };
 const toneKey = "yarrow-exhibition-tone";
 
@@ -49,7 +49,8 @@ export function createLightbox(
   const zoom = get<HTMLButtonElement>("[data-exhibition-zoom]");
   const zoomIn = get<HTMLElement>("[data-exhibition-zoom-in]");
   const zoomOut = get<HTMLElement>("[data-exhibition-zoom-out]");
-  const original = get<HTMLAnchorElement>("[data-exhibition-original]");
+  const originalSlot = get<HTMLTemplateElement>("[data-exhibition-original]");
+  const original = originalSlot.content.querySelector("a")!;
   const tone = get<HTMLButtonElement>("[data-exhibition-tone]");
   const toneLabel = get<HTMLElement>("[data-exhibition-tone-label]");
   const arrows = dialog.querySelectorAll<HTMLButtonElement>(
@@ -71,7 +72,7 @@ export function createLightbox(
   function setMode() {
     dialog.dataset.tone = mode;
     toneLabel.textContent = labels[mode];
-    tone.setAttribute("aria-label", "Background: " + labels[mode]);
+    tone.setAttribute("aria-label", "背景 · " + labels[mode]);
   }
 
   function cycleMode() {
@@ -104,8 +105,8 @@ export function createLightbox(
     dialog.toggleAttribute("data-exhibition-zoomed", zoomed);
     stage.style.setProperty("--exhibition-scale", String(scale));
     zoom.setAttribute("aria-pressed", String(zoomed));
-    zoom.setAttribute("aria-label", zoomed ? "Fit image" : "Zoom in");
-    zoom.title = zoomed ? "Fit image" : "Zoom in";
+    zoom.setAttribute("aria-label", zoomed ? "适配" : "放大");
+    zoom.title = zoomed ? "适配" : "放大";
     zoomIn.hidden = zoomed;
     zoomOut.hidden = !zoomed;
     if (!zoomed) stage.scrollTo(0, 0);
@@ -137,16 +138,19 @@ export function createLightbox(
     const frame = frames[current];
     image.alt = frame.alt;
     caption.textContent = frame.caption;
-    count.textContent = `FRAME ${frameNumber(current)} / ${String(frames.length).padStart(2, "0")}`;
+    count.textContent = `第 ${frameNumber(current)} / ${String(frames.length).padStart(2, "0")} 张`;
     const color =
       frame.color && /^#[a-f\d]{6}$/i.test(frame.color)
         ? frame.color
         : "#77808b";
     dialog.style.setProperty("--exhibition-color", color);
     stage.dataset.diagram = frame.diagram ?? "";
-    original.hidden = !frame.full;
-    if (frame.full) original.href = frame.full;
-    else original.removeAttribute("href");
+    if (frame.full) {
+      original.href = frame.full;
+      if (!original.isConnected) originalSlot.after(original);
+    } else {
+      original.remove();
+    }
     exif.textContent = frame.exif ?? "";
     exifToggle.hidden = !frame.exif;
     updateExif();
@@ -163,7 +167,7 @@ export function createLightbox(
           tile.dataset.exhibitionJump = String(index);
           tile.setAttribute(
             "aria-label",
-            `Frame ${frameNumber(index)}${frame.caption ? " · " + frame.caption : ""}`
+            `第 ${frameNumber(index)} 张${frame.caption ? " · " + frame.caption : ""}`
           );
           if (frame.thumb) {
             const thumb = document.createElement("img");
@@ -203,6 +207,7 @@ export function createLightbox(
   function cleanup() {
     delete document.body.dataset.lightboxOpen;
     image.removeAttribute("src");
+    original.remove();
     film.replaceChildren();
     pointers.clear();
     origin = undefined;

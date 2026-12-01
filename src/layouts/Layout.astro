@@ -3,14 +3,13 @@ import { ClientRouter } from "astro:transitions";
 import { getCollection } from "astro:content";
 import CommandPalette from "@/components/command/CommandPalette";
 import { sections, type Destination } from "@/components/command/navigation";
+import { describeAlbum } from "@/components/gallery/data";
 import gallery from "@/generated/gallery-manifest.json";
 import postFilter from "@/utils/postFilter";
 import { slugifyStr } from "@/utils/slugify";
-import displayFont from "@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2?url";
-import textFont from "@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2?url";
+import textFont from "@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2?url";
 import { SITE } from "@/config";
 import "@/styles/global.css";
-import 'katex/dist/katex.min.css';
 
 const googleSiteVerification = import.meta.env.PUBLIC_GOOGLE_SITE_VERIFICATION;
 
@@ -52,18 +51,18 @@ for (const post of await getCollection("blog", postFilter)) {
 }
 const destinations: Destination[] = [
   ...sections.filter(({ href }) => href !== "/archives/" || SITE.showArchives)
-    .map(section => ({ ...section, section: "Pages" as const })),
-  { title: "Home", href: "/", section: "Pages" },
-  { title: "Tags index", href: "/tags/", section: "Pages", keywords: "topics 标签" },
-  { title: "Full search", href: "/search/", section: "Pages" },
+    .map(section => ({ ...section, section: "页面" as const })),
+  { title: "首页", href: "/", section: "页面" },
+  { title: "标签索引", href: "/tags/", section: "页面", keywords: "topics 标签" },
+  { title: "完整搜索", href: "/search/", section: "页面" },
   ...gallery.albums.map(album => ({
-    title: album.metadata.title,
+    title: describeAlbum(album).name,
     href: album.href,
-    section: "Albums" as const,
-    keywords: album.directory.includes("NZ - ") ? "New Zealand 新西兰" : "Japan 日本",
+    section: "相册" as const,
+    keywords: `${album.metadata.title || album.directory} ${describeAlbum(album).countryLabel}`,
   })),
   ...[...tags.entries()].sort((a, b) => b[1].count - a[1].count).slice(0, 12)
-    .map(([slug, tag]) => ({ title: tag.title, href: `/tags/${encodeURIComponent(slug)}/`, section: "Tags" as const })),
+    .map(([slug, tag]) => ({ title: tag.title, href: `/tags/${encodeURIComponent(slug)}/`, section: "标签" as const })),
 ];
 
 const structuredData = pubDatetime ? {
@@ -111,13 +110,22 @@ const structuredData = pubDatetime ? {
 ---
 
 <!doctype html>
-<html lang=`${SITE.lang ?? "en"}` class={`${scrollSmooth && "scroll-smooth"}`}>
+<html lang=`${SITE.lang}` class={`${scrollSmooth && "scroll-smooth"}`}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#f8f7f3" />
-    <script is:inline src="/toggle-theme.js"></script>
-    <link rel="preload" href={displayFont} as="font" type="font/woff2" crossorigin />
+    <script is:inline>
+      (() => {
+        let preference;
+        try { preference = localStorage.getItem("theme"); } catch {}
+        const dark = preference === "dark" ||
+          (preference !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+        document.querySelector('meta[name="theme-color"]').content = dark ? "#181c22" : "#f8f7f3";
+      })();
+    </script>
+    <script is:inline defer src="/toggle-theme.js"></script>
     <link rel="preload" href={textFont} as="font" type="font/woff2" crossorigin />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href={canonicalURL} />
@@ -137,8 +145,8 @@ const structuredData = pubDatetime ? {
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalURL} />
     <meta property="og:image" content={socialImageURL} />
-    <meta property="og:image:alt" content={`Cover image for ${title}`} />
-    <meta property="og:locale" content="en_US" />
+    <meta property="og:image:alt" content={`${title}的封面`} />
+    <meta property="og:locale" content="zh_CN" />
 
     <!-- Article Published/Modified time -->
     {
@@ -166,7 +174,7 @@ const structuredData = pubDatetime ? {
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={socialImageURL} />
-    <meta name="twitter:image:alt" content={`Cover image for ${title}`} />
+    <meta name="twitter:image:alt" content={`${title}的封面`} />
 
     <!-- Google JSON-LD Structured data -->
     <script
@@ -224,6 +232,6 @@ const structuredData = pubDatetime ? {
   </head>
   <body>
     <slot />
-    <CommandPalette destinations={destinations} client:idle transition:persist="command-palette" />
+    <CommandPalette destinations={destinations} client:command transition:persist="command-palette" />
   </body>
 </html>

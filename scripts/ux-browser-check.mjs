@@ -22,8 +22,9 @@ import {
 } from "./check-editorial.mjs";
 
 const base = process.env.UX_BASE_URL || "http://127.0.0.1:4323";
+const copyHostname = "yarrow-copy.test";
 const artifactDir =
-  process.env.UX_ARTIFACT_DIR || "artifacts/redesign-v2/phase-4";
+  process.env.UX_ARTIFACT_DIR || "artifacts/redesign-v2/phase-5";
 const viewports = [320, 390, 640, 768, 1024, 1280, 1440, 1920];
 const themes = ["light", "dark"];
 const routes = {
@@ -112,6 +113,8 @@ async function startPreview() {
       "127.0.0.1",
       "--port",
       "4323",
+      "--allowed-hosts",
+      copyHostname,
     ],
     { stdio: ["ignore", "ignore", "inherit"] }
   );
@@ -152,7 +155,12 @@ function track(page) {
     }
   });
   page.on("pageerror", error =>
-    report.pageErrors.push({ check: label, text: error.message })
+    report.pageErrors.push({
+      check: label,
+      page: page.url(),
+      text: error.message,
+      stack: error.stack,
+    })
   );
   page.on("requestfailed", request => {
     if (request.failure()?.errorText !== "net::ERR_ABORTED") {
@@ -342,16 +350,18 @@ async function checkContrast(page, theme) {
         ratios.push({ surface, ink, ratio: Number(ratio.toFixed(3)), minimum });
       }
     }
-    const canvasColor = getComputedStyle(document.body).backgroundColor;
+    const canvasColor = getComputedStyle(
+      document.querySelector(".pixel-hero-stage")
+    ).backgroundColor;
     const bg = luminance(pixel(canvasColor));
     for (const [selector, minimum] of [
-      [".cover-research", dark ? 10 : 7],
-      [".cover-research-zh", dark ? 5.5 : 4.5],
+      [".pixel-hero-copy h1", dark ? 10 : 7],
+      [".pixel-hero-copy p", dark ? 5.5 : 4.5],
     ]) {
       const ink = getComputedStyle(document.querySelector(selector)).color;
       const fg = luminance(pixel(canvasColor, ink));
       ratios.push({
-        surface: "home canvas",
+        surface: "pixel journey surface",
         ink: selector,
         ratio: Number(
           ((Math.max(bg, fg) + 0.05) / (Math.min(bg, fg) + 0.05)).toFixed(3)
@@ -515,6 +525,56 @@ async function captureAvatarProgress(page, theme, width) {
   await capture(page, "avatar-progress-" + theme + "-" + width + ".png");
 }
 
+async function inspectChineseShell(page, name, width) {
+  assert.equal(await page.locator("html").getAttribute("lang"), "zh-CN");
+  const menu = await page.locator(".chapter-nav a").allTextContents();
+  assert.deepEqual(
+    menu.map(label => label.replace(/\s/g, "")),
+    ["01文章", "02画廊", "03归档", "04关于"]
+  );
+  assert.equal(
+    await page
+      .locator("[data-publication] .publication-meta a[href^='/tags/']")
+      .count(),
+    0
+  );
+  const pageTitles = {
+    home: "像素旅途",
+    posts: "文章",
+    "posts-page-2": "文章",
+    archive: "归档",
+    about: "关于",
+    gallery: "画廊",
+    search: "搜索",
+    tags: "标签",
+  };
+  if (pageTitles[name])
+    assert.equal(
+      (await page.locator("main h1").first().textContent()).trim(),
+      pageTitles[name]
+    );
+  if (name === "memory" || name === "jlpt") {
+    const headline = await page.locator(".reading-heading h1").evaluate(el => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const computed = getComputedStyle(el);
+      return {
+        rows: new Set(
+          [...range.getClientRects()].map(rect => Math.round(rect.top / 5))
+        ).size,
+        height: el.getBoundingClientRect().height,
+        font: parseFloat(computed.fontSize),
+        wrap: computed.textWrap,
+      };
+    });
+    assert.notEqual(headline.wrap, "balance");
+    if (width === 1440)
+      assert(headline.height < 1.6 * headline.font, JSON.stringify(headline));
+    return headline;
+  }
+  return true;
+}
+
 async function inspectRoutes() {
   const widths = process.env.UX_WIDTHS?.split(",").map(Number) || viewports;
   const names = process.env.UX_ROUTES?.split(",") || Object.keys(routes);
@@ -538,6 +598,7 @@ async function inspectRoutes() {
               theme
             );
             result.retiredEntries = await checkHiddenEntries(page);
+            result.chineseShell = await inspectChineseShell(page, name, width);
             if (name === "search")
               await page.locator(".pagefind-ui__result").first().waitFor();
             if (name === "slides")
@@ -576,9 +637,17 @@ async function inspectRoutes() {
               if (name === "jp-manga-guide")
                 await scrollToElement(page, "#mandarake");
               await capture(page, `${name}-${theme}-${width}.png`);
-              if (name === "home") {
+              if (name === "about")
                 await captureAvatarProgress(page, theme, width);
-                await captureShell(page, theme, width);
+              if (name === "home") await captureShell(page, theme, width);
+              if (name === "memory") {
+                await page
+                  .locator(".reading-code-frame")
+                  .first()
+                  .evaluate(el =>
+                    el.scrollIntoView({ block: "start", behavior: "instant" })
+                  );
+                await capture(page, `reader-code-${theme}-${width}.png`);
               }
               if (name === "jp-manga-guide") {
                 await scrollToElement(page, mangaPhoto, "center");
@@ -616,6 +685,72 @@ async function runCheck(width, name, work) {
     result.error = error.message;
     process.stderr.write(`${label}: ${error.message}\n`);
   }
+}
+
+async function checkClipboardOnHttp(page) {
+  const insecure = new URL(process.env.UX_COPY_BASE_URL || base);
+  if (["127.0.0.1", "localhost"].includes(insecure.hostname)) {
+    insecure.hostname = copyHostname;
+  }
+  await visit(page, routes.home);
+  const canVerifyClipboard = await page.evaluate(() => window.isSecureContext);
+  if (canVerifyClipboard) {
+    await page.evaluate(() =>
+      navigator.clipboard.writeText("phase-5-http-probe")
+    );
+  }
+  const response = await page.goto(new URL(routes.memory, insecure).href, {
+    waitUntil: "domcontentloaded",
+  });
+  assert.equal(response?.status(), 200);
+  assert.equal(await page.evaluate(() => window.isSecureContext), false);
+  assert.equal(
+    await page.evaluate(() => typeof navigator.clipboard),
+    "undefined"
+  );
+  const copy = page
+    .getByRole("button", { name: "复制代码", exact: true })
+    .first();
+  await copy.waitFor();
+  const code = await page
+    .locator(".reading-code-frame code")
+    .first()
+    .textContent();
+  await page.evaluate(() => {
+    document.addEventListener(
+      "copy",
+      () => {
+        const active = document.activeElement;
+        document.body.dataset.clipboardFrom =
+          active instanceof HTMLTextAreaElement
+            ? active.value.slice(active.selectionStart, active.selectionEnd)
+            : "";
+      },
+      { once: true }
+    );
+  });
+  await copy.click();
+  await copy.getByText("已复制", { exact: true }).waitFor();
+  assert.equal(
+    await page.locator("body").getAttribute("data-clipboard-from"),
+    code
+  );
+  assert.equal(await page.evaluate(() => window.getSelection().toString()), "");
+  assert.equal(await page.locator("textarea[readonly]").count(), 0);
+  assert(await copy.evaluate(button => button === document.activeElement));
+  if (canVerifyClipboard) {
+    await visit(page, routes.home);
+    assert.equal(
+      await page.evaluate(() => navigator.clipboard.readText()),
+      code
+    );
+  }
+  return {
+    protocol: insecure.protocol,
+    secureContext: false,
+    selection: "",
+    clipboardVerified: canVerifyClipboard,
+  };
 }
 
 async function checkInteractions() {
@@ -726,7 +861,9 @@ async function checkInteractions() {
           await page.keyboard.press("Meta+k");
           await dialog.waitFor();
           assert.equal(
-            await dialog.getByText(/^(Persona|.*companion)$/i).count(),
+            await dialog
+              .getByText(/^(Persona|.*companion|角色档案|.*看板娘)$/i)
+              .count(),
             0,
             "Retired command entry"
           );
@@ -775,9 +912,7 @@ async function checkInteractions() {
           );
           await page.keyboard.press("/");
           await input.fill("Wellington");
-          await page
-            .getByRole("option", { name: /Wellington, Albums/ })
-            .waitFor();
+          await page.getByRole("option", { name: /惠灵顿, 相册/ }).waitFor();
           await page.keyboard.press("Enter");
           await page.waitForURL(/\/gallery\/NZ%20-%20Wellington\//);
         }
@@ -794,19 +929,21 @@ async function checkInteractions() {
               ?.getAttribute("aria-haspopup") === "dialog"
         );
         await trigger.click();
-        await input.fill("Copy current page");
-        await page.getByRole("option", { name: /Copy current page/ }).waitFor();
+        await input.fill("复制当前页链接");
+        await page.getByRole("option", { name: /复制当前页链接/ }).waitFor();
         await page.keyboard.press("Enter");
         await page
           .getByRole("status")
-          .filter({ hasText: "Link copied" })
+          .filter({ hasText: "链接已复制" })
           .waitFor();
         assert.equal(
           await page.evaluate(() => navigator.clipboard.readText()),
           new URL("/", base).href
         );
-        await input.fill("Switch theme");
-        await page.getByRole("option", { name: /Switch theme/ }).waitFor();
+        await input.fill("切换浅色或深色主题");
+        await page
+          .getByRole("option", { name: /切换浅色或深色主题/ })
+          .waitFor();
         const theme = await page.locator("html").getAttribute("data-theme");
         await page.keyboard.press("Enter");
         await page.waitForFunction(
@@ -825,7 +962,7 @@ async function checkInteractions() {
         await input.fill('"uxqvjkzxqvjkz"');
         await page
           .locator(".pagefind-ui__message")
-          .filter({ hasText: /no results|0 results/i })
+          .filter({ hasText: /未找到/ })
           .waitFor();
         await page.locator(".pagefind-ui__search-clear").click();
         await page.waitForFunction(
@@ -912,15 +1049,13 @@ async function checkInteractions() {
       await check("publication index topic shortcuts", async () => {
         await visit(page, routes.posts);
         const link = page
-          .getByRole("navigation", { name: "Popular topics" })
+          .getByRole("navigation", { name: "热门主题" })
           .locator("a")
           .first();
         await link.click();
         await page.waitForURL(/\/tags\/[^/]+\//);
         await page.locator("[data-publication=index]").first().waitFor();
-        await page
-          .getByRole("link", { name: "All topics", exact: true })
-          .click();
+        await page.getByRole("link", { name: "全部标签", exact: true }).click();
         await page.waitForURL(/\/tags\/$/);
         await page.locator("[data-topic-group]").first().waitFor();
       });
@@ -933,8 +1068,12 @@ async function checkInteractions() {
         }
       );
 
-      await check("avatar triple-click and Konami sequence", async () => {
-        await visit(page, routes.home);
+      await check("HTTP clipboard copies directly without selecting code", () =>
+        checkClipboardOnHttp(page)
+      );
+
+      await check("about avatar triple-click and Konami sequence", async () => {
+        await visit(page, routes.about);
         const avatar = page.locator("#hero-avatar");
         const initial = await avatar.getAttribute("src");
         const ring = page.locator("#avatar-ring-circle");
@@ -1002,7 +1141,12 @@ async function checkInteractions() {
 await mkdir(artifactDir, { recursive: true });
 try {
   await startPreview();
-  browser = await chromium.launch();
+  browser = await chromium.launch({
+    args: [
+      `--host-resolver-rules=MAP ${copyHostname} 127.0.0.1`,
+      "--no-proxy-server",
+    ],
+  });
   report.chromium = browser.version();
   if (!process.env.UX_ROUTES_ONLY) {
     process.stdout.write(

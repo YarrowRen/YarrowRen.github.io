@@ -13,7 +13,7 @@ export function initReadingImages(article: HTMLElement) {
     button.setAttribute("aria-haspopup", "dialog");
     button.setAttribute(
       "aria-label",
-      image.alt ? `Enlarge image: ${image.alt}` : "Enlarge image"
+      image.alt ? `放大图片 · ${image.alt}` : "放大图片"
     );
     media.before(button);
     button.append(media);

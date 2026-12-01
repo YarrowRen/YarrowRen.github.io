@@ -1,0 +1,246 @@
+---
+import Icon from "@/components/icons/Icon.astro";
+import { SOCIALS } from "@/constants";
+import { SITE } from "@/config";
+---
+
+<div class="profile-portrait">
+  <button
+    id="avatar-wrapper"
+    class="portrait-trigger"
+    type="button"
+    aria-label="Yarrow 的头像"
+    aria-pressed="false"
+  >
+    <span class="portrait-crop">
+      <img
+        id="hero-avatar"
+        src="/images/profile-portrait.webp"
+        alt=""
+        width="432"
+        height="432"
+        fetchpriority="high"
+        decoding="async"
+      />
+    </span>
+    <svg
+      class="portrait-ring"
+      width="104"
+      height="104"
+      viewBox="0 0 104 104"
+      aria-hidden="true"
+    >
+      <circle
+        id="avatar-ring-circle"
+        cx="52"
+        cy="52"
+        r="51"
+        pathLength="1"
+        fill="none"
+        transform="rotate(-90 52 52)"></circle>
+    </svg>
+  </button>
+  <nav class="portrait-socials" aria-label="个人链接和订阅">
+    {
+      SOCIALS.map(social => (
+        <a href={social.href} class="social-icon" aria-label={social.name}>
+          <Icon name={social.icon} />
+        </a>
+      ))
+    }
+    <a href={SITE.socials.bilibili} class="social-icon" aria-label="哔哩哔哩"
+      ><Icon name="social-bilibili" /></a
+    >
+    <a href="/rss.xml" class="social-icon" aria-label="RSS 订阅"
+      ><Icon name="social-rss" /></a
+    >
+  </nav>
+</div>
+
+<style>
+  .profile-portrait {
+    display: grid;
+    justify-items: center;
+    justify-self: center;
+    width: min(100%, 19rem);
+  }
+
+  .portrait-trigger {
+    position: relative;
+    width: min(100%, clamp(9.5rem, 18vw, 13.5rem));
+    aspect-ratio: 1;
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  .portrait-crop {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 50%;
+    perspective: 700px;
+  }
+
+  .portrait-crop img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    user-select: none;
+  }
+
+  .portrait-ring {
+    position: absolute;
+    inset: -5px;
+    width: calc(100% + 10px);
+    height: calc(100% + 10px);
+    fill: none;
+    stroke: var(--accent-signal);
+    stroke-width: 1;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    stroke-linecap: round;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .portrait-trigger[data-avatar-progress] .portrait-ring {
+    visibility: visible;
+  }
+
+  .portrait-ring circle {
+    transition: stroke-dashoffset var(--dur-normal) var(--ease-editorial);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .portrait-ring circle {
+      transition: none;
+    }
+  }
+
+  .portrait-socials {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-block-start: 0.375rem;
+  }
+
+  .portrait-socials svg {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+</style>
+
+<script>
+  document.addEventListener("astro:page-load", () => {
+    const avatar = document.querySelector<HTMLImageElement>("#hero-avatar");
+    const trigger =
+      document.querySelector<HTMLButtonElement>("#avatar-wrapper");
+    const ring = document.querySelector<SVGCircleElement>(
+      "#avatar-ring-circle"
+    );
+    if (!avatar || !trigger || !ring) return;
+
+    const controller = new AbortController();
+    const { signal } = controller;
+    const normal = avatar.getAttribute("src") ?? "/title.png";
+    const sequence = [
+      "ArrowUp",
+      "ArrowUp",
+      "ArrowDown",
+      "ArrowDown",
+      "ArrowLeft",
+      "ArrowRight",
+      "ArrowLeft",
+      "ArrowRight",
+    ];
+    let clicks = 0;
+    let keyIndex = 0;
+    let revealed = false;
+    let timeout = 0;
+    let midpoint = 0;
+    let flip: Animation | undefined;
+
+    const reset = () => {
+      clicks = 0;
+      ring.style.strokeDashoffset = "1";
+      trigger.removeAttribute("data-avatar-progress");
+    };
+
+    document.addEventListener("astro:before-swap", () => controller.abort(), {
+      signal,
+      once: true,
+    });
+    signal.addEventListener(
+      "abort",
+      () => {
+        clearTimeout(timeout);
+        clearTimeout(midpoint);
+        flip?.cancel();
+      },
+      { once: true }
+    );
+
+    trigger.addEventListener(
+      "click",
+      () => {
+        if (flip?.playState === "running") return;
+        clearTimeout(timeout);
+        clicks++;
+        trigger.setAttribute("data-avatar-progress", "");
+        ring.style.strokeDashoffset = String(1 - clicks / 3);
+        if (clicks < 3) {
+          timeout = window.setTimeout(reset, 1000);
+          return;
+        }
+
+        const swap = () => {
+          revealed = !revealed;
+          keyIndex = 0;
+          avatar.src = revealed ? "/avatar-reveal.svg" : normal;
+          trigger.setAttribute("aria-pressed", String(revealed));
+        };
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          swap();
+          reset();
+          return;
+        }
+        flip = avatar.animate(
+          [
+            { transform: "rotateY(0deg)" },
+            { transform: "rotateY(90deg) scale(0.94)" },
+            { transform: "rotateY(0deg)" },
+          ],
+          { duration: 420, easing: "ease-in-out" }
+        );
+        midpoint = window.setTimeout(swap, 210);
+        timeout = window.setTimeout(reset, 420);
+      },
+      { signal }
+    );
+
+    document.addEventListener(
+      "keydown",
+      event => {
+        if (!revealed || event.repeat || event.defaultPrevented) return;
+        const target = event.target;
+        if (
+          target instanceof Element &&
+          target.closest("dialog, input, textarea, [contenteditable]")
+        )
+          return;
+        if (event.key === sequence[keyIndex]) {
+          keyIndex++;
+          if (keyIndex === sequence.length) {
+            keyIndex = 0;
+            window.location.href = "https://nohentai.com";
+          }
+        } else {
+          keyIndex = event.key === sequence[0] ? 1 : 0;
+        }
+      },
+      { signal }
+    );
+  });
+</script>

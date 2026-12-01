@@ -9,9 +9,9 @@ import { SITE } from "@/config";
 const backUrl = SITE.showBackButton ? `${Astro.url.pathname}` : "/";
 ---
 
-<Layout title={`Search | ${SITE.title}`} noindex={true}>
+<Layout title={`搜索 | ${SITE.title}`} noindex={true}>
   <Header />
-  <Main pageTitle="Search" pageDesc="Search any article ...">
+  <Main pageTitle="搜索" pageDesc="按标题或正文查找文章。">
     <div id="pagefind-search" transition:persist data-backurl={backUrl}></div>
   </Main>
   <Footer />
@@ -19,7 +19,8 @@ const backUrl = SITE.showBackButton ? `${Astro.url.pathname}` : "/";
 
 <script>
   async function initSearch() {
-    const pageFindSearch = document.querySelector<HTMLElement>("#pagefind-search");
+    const pageFindSearch =
+      document.querySelector<HTMLElement>("#pagefind-search");
     if (!pageFindSearch) return;
 
     const controller = new AbortController();
@@ -32,8 +33,15 @@ const backUrl = SITE.showBackButton ? `${Astro.url.pathname}` : "/";
       const url = new URL(window.location.href);
       if (term) url.searchParams.set("q", term);
       else url.searchParams.delete("q");
-      history.replaceState(history.state, "", url.pathname + url.search + url.hash);
-      sessionStorage.setItem("backUrl", (pageFindSearch?.dataset.backurl || url.pathname) + url.search);
+      history.replaceState(
+        history.state,
+        "",
+        url.pathname + url.search + url.hash
+      );
+      sessionStorage.setItem(
+        "backUrl",
+        (pageFindSearch?.dataset.backurl || url.pathname) + url.search
+      );
     }
 
     // @ts-expect-error — Missing types for @pagefind/default-ui package.
@@ -43,7 +51,7 @@ const backUrl = SITE.showBackButton ? `${Astro.url.pathname}` : "/";
     if (import.meta.env.DEV) {
       pageFindSearch.innerHTML = `
         <div class="bg-muted/75 rounded p-4 space-y-4 mb-4">
-          <p><strong>DEV mode Warning!</strong> Build the project once to generate the search index.</p>
+          <p><strong>开发模式</strong> 请先构建一次以生成搜索索引。</p>
           <code class="block bg-black text-white px-2 py-1 rounded">npm run build</code>
         </div>
       `;
@@ -65,14 +73,25 @@ const backUrl = SITE.showBackButton ? `${Astro.url.pathname}` : "/";
     if (query) search.triggerSearch(query);
     else syncQuery("");
 
-    const input = pageFindSearch.querySelector<HTMLInputElement>(".pagefind-ui__search-input");
-    input?.addEventListener("input", () => {
-      if (!input.value.trim()) syncQuery("");
-    }, { signal });
-    input?.addEventListener("keydown", event => {
-      if (event.key === "Escape") syncQuery("");
-    }, { signal });
-    pageFindSearch.querySelector(".pagefind-ui__search-clear")
+    const input = pageFindSearch.querySelector<HTMLInputElement>(
+      ".pagefind-ui__search-input"
+    );
+    input?.addEventListener(
+      "input",
+      () => {
+        if (!input.value.trim()) syncQuery("");
+      },
+      { signal }
+    );
+    input?.addEventListener(
+      "keydown",
+      event => {
+        if (event.key === "Escape") syncQuery("");
+      },
+      { signal }
+    );
+    pageFindSearch
+      .querySelector(".pagefind-ui__search-clear")
       ?.addEventListener("click", () => syncQuery(""), { signal });
   }
 
@@ -87,7 +106,7 @@ const backUrl = SITE.showBackButton ? `${Astro.url.pathname}` : "/";
     --pagefind-ui-border: var(--border-strong);
     --pagefind-ui-primary: var(--accent-primary);
     --pagefind-ui-tag: var(--bg-canvas);
-    --pagefind-ui-border-radius: 0.375rem;
+    --pagefind-ui-border-radius: var(--radius-control);
     --pagefind-ui-border-width: 1px;
     --pagefind-ui-image-border-radius: 6px;
     --pagefind-ui-image-box-ratio: 3 / 2;

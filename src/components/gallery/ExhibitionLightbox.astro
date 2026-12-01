@@ -10,32 +10,26 @@ import "@/styles/lightbox.css";
 >
   <header class="exhibition-lightbox-bar">
     <div class="exhibition-lightbox-label">
-      <h1 id="exhibition-lightbox-title" tabindex="-1" autofocus>
-        Image preview
-      </h1>
+      <h2 id="exhibition-lightbox-title">图片预览</h2>
       <p data-exhibition-count aria-live="polite" aria-atomic="true"></p>
     </div>
-    <div
-      class="exhibition-lightbox-tools"
-      role="group"
-      aria-label="Viewing controls"
-    >
+    <div class="exhibition-lightbox-tools" role="group" aria-label="观展控制">
       <button
         type="button"
         data-exhibition-tone
-        aria-label="Background: Darkroom"
-        title="Change background (B)"
+        aria-label="背景 · 暗房"
+        title="切换背景（B）"
       >
         <Icon name="backdrop-split" /><span data-exhibition-tone-label
-          >Darkroom</span
+          >暗房</span
         >
       </button>
       <button
         type="button"
         data-exhibition-exif-toggle
         aria-pressed="true"
-        aria-label="EXIF details"
-        title="EXIF details (Space)"
+        aria-label="拍摄信息"
+        title="拍摄信息 (Space)"
         hidden
       >
         <Icon name="exif-aperture" />
@@ -45,8 +39,8 @@ import "@/styles/lightbox.css";
         data-exhibition-strip-toggle
         aria-pressed="false"
         aria-controls="exhibition-filmstrip"
-        aria-label="Filmstrip"
-        title="Filmstrip"
+        aria-label="胶片带"
+        title="胶片带"
         hidden
       >
         <Icon name="film-strip" />
@@ -55,47 +49,50 @@ import "@/styles/lightbox.css";
         type="button"
         data-exhibition-zoom
         aria-pressed="false"
-        aria-label="Zoom in"
-        title="Zoom in"
+        aria-label="放大"
+        title="放大"
       >
         <span data-exhibition-zoom-in><Icon name="zoom-in" /></span>
         <span data-exhibition-zoom-out hidden><Icon name="zoom-out" /></span>
       </button>
-      <a
-        data-exhibition-original
-        data-astro-prefetch="false"
-        aria-label="Open original image"
-        title="Open original image"
-        target="_blank"
-        rel="noopener"
-        hidden
-      >
-        <Icon name="arrow-up-right" />
-      </a>
+      <template data-exhibition-original>
+        <a
+          data-astro-prefetch="false"
+          aria-label="查看原图"
+          title="查看原图"
+          target="_blank"
+          rel="noopener"
+        >
+          <Icon name="arrow-up-right" />
+        </a>
+      </template>
       <form method="dialog">
-        <button
-          type="submit"
-          aria-label="Close image preview"
-          title="Close (Esc)"><Icon name="close-cross" /></button
+        <button type="submit" aria-label="关闭" title="关闭（Esc）" autofocus
+          ><Icon name="close-cross" /></button
         >
       </form>
     </div>
   </header>
   <div class="exhibition-lightbox-room">
-    <div class="exhibition-lightbox-stage" data-exhibition-stage>
+    <div
+      class="exhibition-lightbox-stage"
+      data-exhibition-stage
+      tabindex="0"
+      aria-label="图片浏览区"
+    >
       <img alt="" draggable="false" decoding="async" />
     </div>
     <button
       class="exhibition-lightbox-prev"
       type="button"
       data-exhibition-step="-1"
-      aria-label="Previous image"><Icon name="chevron-left" /></button
+      aria-label="上一张"><Icon name="chevron-left" /></button
     >
     <button
       class="exhibition-lightbox-next"
       type="button"
       data-exhibition-step="1"
-      aria-label="Next image"><Icon name="chevron-right" /></button
+      aria-label="下一张"><Icon name="chevron-right" /></button
     >
   </div>
   <footer class="exhibition-lightbox-notes">
@@ -105,7 +102,7 @@ import "@/styles/lightbox.css";
   <nav
     id="exhibition-filmstrip"
     class="exhibition-filmstrip"
-    aria-label="Filmstrip"
+    aria-label="胶片带"
     hidden
   >
   </nav>

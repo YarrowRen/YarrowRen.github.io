@@ -13,8 +13,59 @@ import { rm } from "node:fs/promises";
 
 import react from "@astrojs/react";
 import mdx from "@astrojs/mdx";
+import vitesseLight from "@shikijs/themes/vitesse-light";
+import vitesseDark from "@shikijs/themes/vitesse-dark";
 
+function readableCodeTheme(
+  theme: typeof vitesseLight,
+  background: readonly number[]
+) {
+  function luminance(rgb: readonly number[]) {
+    const [red, green, blue] = rgb.map(value => {
+      const channel = value / 255;
+      return channel <= 0.04045
+        ? channel / 12.92
+        : ((channel + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  }
+  const surface = luminance(background);
+  const target = surface > 0.5 ? 0 : 255;
 
+  return {
+    ...theme,
+    tokenColors: theme.tokenColors?.map(rule => {
+      const ink = rule.settings.foreground;
+      if (!ink || !/^#[\da-f]{6}([\da-f]{2})?$/i.test(ink)) return rule;
+      const channels = ink
+        .slice(1)
+        .match(/../g)!
+        .map(value => parseInt(value, 16));
+      const alpha = (channels[3] ?? 255) / 255;
+      let rgb = channels.slice(0, 3).map((value, index) =>
+        Math.round(alpha * value + (1 - alpha) * background[index])
+      );
+      const contrast = () => {
+        const tone = luminance(rgb);
+        return (Math.max(tone, surface) + 0.05) / (Math.min(tone, surface) + 0.05);
+      };
+      if (contrast() >= 4.6) return rule;
+      while (contrast() < 4.6) {
+        rgb = rgb.map(value =>
+          target === 255 ? Math.min(value + 5, target) : Math.max(value - 5, target)
+        );
+      }
+      return {
+        ...rule,
+        settings: {
+          ...rule.settings,
+          foreground:
+            "#" + rgb.map(value => value.toString(16).padStart(2, "0")).join(""),
+        },
+      };
+    }),
+  };
+}
 // https://astro.build/config
 export default defineConfig({
   site: SITE.website,
@@ -49,6 +100,15 @@ export default defineConfig({
       return true;
     },
   }), react(), mdx(), {
+    name: "command-intent",
+    hooks: {
+      "astro:config:setup": ({ addClientDirective }) =>
+        addClientDirective({
+          name: "command",
+          entrypoint: "./src/scripts/command-intent.ts",
+        }),
+    },
+  }, {
     name: "prune-live2d-development-assets",
     hooks: {
       "astro:build:done": async ({ dir }) => {
@@ -92,7 +152,10 @@ export default defineConfig({
     },
     shikiConfig: {
       // For more themes, visit https://shiki.style/themes
-      themes: { light: "vitesse-light", dark: "vitesse-dark" },
+      themes: {
+        light: readableCodeTheme(vitesseLight, [253, 252, 250]),
+        dark: readableCodeTheme(vitesseDark, [32, 37, 45]),
+      },
       langAlias: {
         Bash: "bash",
         Java: "java",

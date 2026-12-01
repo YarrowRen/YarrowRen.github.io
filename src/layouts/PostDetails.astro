@@ -1,6 +1,7 @@
 ---
 import { render, type CollectionEntry } from "astro:content";
 import Layout from "@/layouts/Layout.astro";
+import "katex/dist/katex.min.css";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import Tag from "@/components/Tag.astro";
@@ -42,7 +43,7 @@ const { Content, headings } = await render(post);
 const toc = hideToc ? [] : buildTocTree(headings);
 const hasToc = toc.length > 1 || !!toc[0]?.children.length;
 const stats = estimateReadingTime(post.body ?? "");
-const dateFormat = new Intl.DateTimeFormat("en-GB", {
+const dateFormat = new Intl.DateTimeFormat("zh-CN", {
   dateStyle: "medium",
   timeZone: timezone || SITE.timezone,
 });
@@ -76,7 +77,7 @@ const layoutProps = {
   scrollSmooth: true,
 };
 
-/* ========== Prev/Next Posts ========== */
+/* 相邻文章 */
 
 const allPosts = posts.map(({ data: { title }, id, filePath }) => ({
   slug: getPath(id, filePath, true),
@@ -114,7 +115,7 @@ const nextPost =
       </h1>
       <div class="reading-meta numeric">
         <span
-          ><Icon name="calendar" /><span class="sr-only">Published </span><time
+          ><Icon name="calendar" /><span class="sr-only">发布于 </span><time
             datetime={pubDatetime.toISOString()}
             >{dateFormat.format(pubDatetime)}</time
           ></span
@@ -122,7 +123,7 @@ const nextPost =
         {
           modDatetime && modDatetime > pubDatetime && (
             <span>
-              Updated{" "}
+              更新于{" "}
               <time datetime={modDatetime.toISOString()}>
                 {dateFormat.format(modDatetime)}
               </time>
@@ -130,9 +131,9 @@ const nextPost =
           )
         }
         <span data-reading-minutes={stats.minutes}
-          ><Icon name="clock-read" />{stats.minutes} min read</span
+          ><Icon name="clock-read" />约 {stats.minutes} 分钟阅读</span
         >
-        <span data-reading-words={stats.words}>{wordCount} words</span>
+        <span data-reading-words={stats.words}>{wordCount} 字</span>
       </div>
     </header>
     {hasToc && <ReadingToc headings={toc} />}
@@ -146,16 +147,16 @@ const nextPost =
       </ul>
       <div class="reading-share">
         <ShareLinks />
-        <a href="#reading-top"><Icon name="top-return" /> Back to Top</a>
+        <a href="#reading-top"><Icon name="top-return" /> 返回顶部</a>
       </div>
-      <nav class="reading-neighbors" aria-label="Adjacent articles">
+      <nav class="reading-neighbors" aria-label="相邻文章">
         {
           prevPost && (
             <a href={prevPost.slug} data-reading-prev>
               <Icon name="chevron-left" />
               <div>
                 <>
-                  <span>Previous Post</span>
+                  <span>上一篇</span>
                   <div>{prevPost.title}</div>
                 </>
               </div>
@@ -167,7 +168,7 @@ const nextPost =
             <a href={nextPost.slug} data-reading-next>
               <div>
                 <>
-                  <span>Next Post</span>
+                  <span>下一篇</span>
                   <div>{nextPost.title}</div>
                 </>
               </div>
@@ -184,10 +185,10 @@ const nextPost =
       type="button"
       class="reading-zen-exit"
       data-reading-zen-toggle
-      aria-label="Exit Zen focus mode"
+      aria-label="退出专注模式"
       data-pagefind-ignore
     >
-      <Icon name="zen-collapse" /> Exit focus mode
+      <Icon name="zen-collapse" /> 退出专注模式
     </button>
     <ExhibitionLightbox />
   </main>

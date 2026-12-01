@@ -12,16 +12,14 @@ const isCurrent = (href: string) =>
   (href === "/posts/" && pathname.startsWith("/tags/"));
 ---
 
-<a id="skip-to-content" href="#main-content" class="skip-link"
-  >Skip to content</a
->
+<a id="skip-to-content" href="#main-content" class="skip-link">跳至正文</a>
 <header class="site-header" data-pagefind-ignore>
   <div class="header-inner">
-    <a class="wordmark" href="/" aria-label="Yarrow Ren home">
+    <a class="wordmark" href="/" aria-label="返回首页">
       <Icon name="yarrow-mark" />
       <span>YARROW.REN</span>
     </a>
-    <nav class="chapter-nav" aria-label="Main navigation">
+    <nav class="chapter-nav" aria-label="主导航">
       {
         links.map(({ title, href }, index) => (
           <a
@@ -47,11 +45,11 @@ const isCurrent = (href: string) =>
         class="search-trigger"
         href="/search/"
         data-command-trigger
-        aria-label="Search and commands"
+        aria-label="搜索与快捷操作"
         aria-keyshortcuts="Meta+K Control+K /"
       >
         <Icon name="cmd-search" class="size-[1.125rem]" />
-        <span class="search-label">Search</span>
+        <span class="search-label">搜索</span>
         <kbd class="search-shortcut" aria-hidden="true">⌘K</kbd>
       </a>
       {
@@ -61,7 +59,7 @@ const isCurrent = (href: string) =>
             class="header-tool desktop-tool"
             type="button"
             data-theme-toggle
-            aria-label="Switch to dark theme"
+            aria-label="切换深色主题"
             title="Switch theme"
           >
             <Icon name="theme-moon" class="theme-moon" />
@@ -73,7 +71,7 @@ const isCurrent = (href: string) =>
         id="menu-btn"
         class="header-tool mobile-tool"
         type="button"
-        aria-label="Open navigation"
+        aria-label="打开导航"
         aria-haspopup="dialog"
         aria-expanded="false"
         aria-controls="menu-items"
@@ -87,21 +85,18 @@ const isCurrent = (href: string) =>
 <dialog
   id="menu-items"
   class="nav-drawer"
-  aria-label="Site navigation"
+  aria-label="网站导航"
   data-pagefind-ignore
 >
   <div class="drawer-bar">
     <a href="/" class="wordmark"><Icon name="yarrow-mark" />YARROW.REN</a>
     <form method="dialog">
-      <button
-        class="header-tool"
-        type="submit"
-        aria-label="Close navigation"
-        autofocus><Icon name="close-cross" /></button
+      <button class="header-tool" type="submit" aria-label="关闭导航" autofocus
+        ><Icon name="close-cross" /></button
       >
     </form>
   </div>
-  <nav class="drawer-nav" aria-label="Main navigation">
+  <nav class="drawer-nav" aria-label="主导航">
     {
       links.map(({ title, href }, index) => (
         <a
@@ -124,18 +119,14 @@ const isCurrent = (href: string) =>
     }
   </nav>
   <div class="drawer-tools">
-    <a href="/tags/"><Icon name="tag-hash" />Tags</a>
-    <a href="/search/"><Icon name="cmd-search" />Search page</a>
+    <a href="/tags/"><Icon name="tag-hash" />标签</a>
+    <a href="/search/"><Icon name="cmd-search" />完整搜索</a>
     {
       SITE.lightAndDarkMode && (
-        <button
-          type="button"
-          data-theme-toggle
-          aria-label="Switch to dark theme"
-        >
+        <button type="button" data-theme-toggle aria-label="切换深色主题">
           <Icon name="theme-moon" class="theme-moon" />
           <Icon name="theme-sun" class="theme-sun" />
-          <span data-theme-label>Dark theme</span>
+          <span data-theme-label>切换深色主题</span>
         </button>
       )
     }

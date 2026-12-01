@@ -30,43 +30,43 @@ const studies = [
   ...assets.hdArtwork.filter(image => !poses.includes(image)),
 ];
 const identifiers = [
-  { title: "Turnaround", image: assets.referenceSheets.front },
-  { title: "Expressions", image: assets.expressionSheet },
-  { title: "Pose sheet", image: assets.poseSheet },
+  { title: "三视图", image: assets.referenceSheets.front },
+  { title: "表情", image: assets.expressionSheet },
+  { title: "姿态设定", image: assets.poseSheet },
 ].filter(
   (entry): entry is { title: string; image: CharacterImage } => !!entry.image
 );
 const stages = [
-  { title: "线稿", caption: "Initial linework", file: "签绘图1.png" },
-  { title: "细化", caption: "Refined linework", file: "签绘图2.png" },
-  { title: "构图", caption: "Composition draft", file: "草稿图.png" },
-  { title: "上色", caption: "Color study", file: "上色图.png" },
-  { title: "完成", caption: "Finished illustration", file: "完成图.png" },
+  { title: "线稿", caption: "初稿线条", file: "签绘图1.png" },
+  { title: "细化", caption: "细化线稿", file: "签绘图2.png" },
+  { title: "构图", caption: "构图草稿", file: "草稿图.png" },
+  { title: "上色", caption: "上色方案", file: "上色图.png" },
+  { title: "完成", caption: "完成图", file: "完成图.png" },
 ];
 ---
 
-<Layout title="Character Dossier | Yarrow Ren" noindex={true}>
+<Layout title="角色档案 | Yarrow Ren" noindex={true}>
   <Header />
-  <Main editorial pageTitle="Character Dossier">
+  <Main editorial pageTitle="角色档案">
     <div class="dossier" data-dossier data-exhibition-root>
       <section
         class="editorial-section dossier-intro"
         aria-labelledby="dossier-name"
       >
         <div>
-          <p class="editorial-meta">SPEC-01 / Design v1.0</p>
+          <p class="editorial-meta">设定 01 · 版本 1.0</p>
           <h2 id="dossier-name" class="dossier-name">Yarrow</h2>
           <p class="dossier-summary" lang="zh-Hans">
             白色短发、琥珀色瞳孔、白衬衫与群青蝴蝶结。
           </p>
-          <h3 class="dossier-palette-title">Color DNA</h3>
+          <h3 class="dossier-palette-title">角色配色</h3>
           <Palette />
         </div>
         {
           portrait && (
             <DossierImage
               {...portrait}
-              caption="Yarrow · Portrait"
+              caption="Yarrow 头像"
               ratio="1"
               priority
             />
@@ -76,21 +76,17 @@ const stages = [
 
       <section class="editorial-section" aria-labelledby="model-sheets">
         <header class="editorial-section-heading">
-          <h2 id="model-sheets">Model sheets</h2>
+          <h2 id="model-sheets">角色设定图</h2>
         </header>
         <div class="dossier-duet dossier-models">
           {
             original && (
-              <DossierImage
-                {...original}
-                caption="Original model"
-                ratio="4 / 5"
-              />
+              <DossierImage {...original} caption="原版设定" ratio="4 / 5" />
             )
           }
           {
             chibi && (
-              <DossierImage {...chibi} caption="Chibi model" ratio="4 / 5" />
+              <DossierImage {...chibi} caption="Q 版设定" ratio="4 / 5" />
             )
           }
         </div>
@@ -100,7 +96,7 @@ const stages = [
         identifiers.length > 0 && (
           <section class="editorial-section" aria-labelledby="reference-sheets">
             <header class="editorial-section-heading">
-              <h2 id="reference-sheets">Reference sheets</h2>
+              <h2 id="reference-sheets">参考图</h2>
             </header>
             <div class="dossier-references">
               {identifiers.map(({ title, image }) => (
@@ -117,13 +113,9 @@ const stages = [
         aria-labelledby="drawing-title"
       >
         <header class="editorial-section-heading">
-          <h2 id="drawing-title">Drawing process</h2>
+          <h2 id="drawing-title">绘制过程</h2>
         </header>
-        <div
-          class="dossier-step-list"
-          role="tablist"
-          aria-label="Drawing steps"
-        >
+        <div class="dossier-step-list" role="tablist" aria-label="绘制步骤">
           {
             stages.map(({ title }, index) => (
               <button
@@ -169,15 +161,13 @@ const stages = [
               {...lazyVideo}
               width="1440"
               height="1440"
-              aria-label="Motion study, animated from the finished illustration"
+              aria-label="由完成图生成的动态演示"
               data-video-poster={`${root}/完成图.png`}
             >
               <source src={`${root}/完成图生成视频.mp4`} type="video/mp4" />
-              <a href={`${root}/完成图生成视频.mp4`}>Download motion study</a>
+              <a href={`${root}/完成图生成视频.mp4`}>下载动态演示</a>
             </video>
-            <figcaption>
-              Motion study · From the finished illustration
-            </figcaption>
+            <figcaption>完成图动态演示</figcaption>
           </figure>
         </div>
       </section>
@@ -186,7 +176,7 @@ const stages = [
         studies.length > 0 && (
           <section class="editorial-section" aria-labelledby="dossier-studies">
             <header class="editorial-section-heading">
-              <h2 id="dossier-studies">Costume &amp; production studies</h2>
+              <h2 id="dossier-studies">服装与制作稿</h2>
             </header>
             <div class="dossier-references">
               {studies.map(image => (
@@ -201,7 +191,7 @@ const stages = [
         poses.length > 0 && (
           <section class="editorial-section" aria-labelledby="dossier-poses">
             <header class="editorial-section-heading">
-              <h2 id="dossier-poses">Pose studies</h2>
+              <h2 id="dossier-poses">姿态练习</h2>
             </header>
             <div class="dossier-contact-sheet">
               {poses.map(image => (
@@ -214,21 +204,18 @@ const stages = [
 
       <section class="editorial-section" aria-labelledby="dossier-chibi">
         <header class="editorial-section-heading">
-          <h2 id="dossier-chibi">Chibi studies</h2>
+          <h2 id="dossier-chibi">Q 版练习</h2>
         </header>
         <div class="dossier-duet">
           {
             assets.qVersionSheets.front && (
               <DossierImage
                 {...assets.qVersionSheets.front}
-                caption="Chibi turnaround"
+                caption="Q 版三视图"
               />
             )
           }
-          <DossierImage
-            src={`${root}/Q版表情sheet_3*3.png`}
-            alt="Chibi expressions"
-          />
+          <DossierImage src={`${root}/Q版表情sheet_3*3.png`} alt="Q 版表情" />
         </div>
         {
           assets.qVersionPoses.length > 0 && (
@@ -242,8 +229,7 @@ const stages = [
       </section>
 
       <p class="dossier-credit editorial-meta">
-        Image studies · Gemini 2.5 Flash Image <br />Motion study · Doubao
-        Seedance 1.0 Pro
+        插图 · Gemini 2.5 Flash Image <br />动态演示 · Doubao Seedance 1.0 Pro
       </p>
 
       <ExhibitionLightbox />

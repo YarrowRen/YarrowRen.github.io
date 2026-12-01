@@ -110,7 +110,7 @@ async function checkToc(page, width) {
       ),
       "hidden"
     );
-    const close = list.getByRole("button", { name: "Close contents" });
+    const close = list.getByRole("button", { name: "关闭目录" });
     assert(await close.evaluate(button => button === document.activeElement));
     await page.keyboard.press("Tab");
     assert(
@@ -233,7 +233,7 @@ async function checkZen(page, routes, visit, width) {
   await page.keyboard.press("Control+k");
   await dialog.waitFor();
   assert.equal(
-    await dialog.getByText("Zen focus mode", { exact: true }).count(),
+    await dialog.getByText("切换专注阅读模式", { exact: true }).count(),
     0
   );
   await page.keyboard.press("Escape");
@@ -262,8 +262,8 @@ async function checkZen(page, routes, visit, width) {
         ?.getAttribute("aria-haspopup") === "dialog"
   );
   await page.keyboard.press("Control+k");
-  await page.locator("#command-query").fill("Zen focus");
-  await dialog.getByText("Zen focus mode", { exact: true }).waitFor();
+  await page.locator("#command-query").fill("专注阅读");
+  await dialog.getByText("切换专注阅读模式", { exact: true }).waitFor();
   await page.keyboard.press("Enter");
   await exit.waitFor();
   assert.equal(await page.locator(".site-header").isVisible(), false);
@@ -276,29 +276,24 @@ async function checkZen(page, routes, visit, width) {
 async function checkSpecialArticles(page, routes, visit, width) {
   await visit(page, routes.memory);
   const copy = page
-    .getByRole("button", { name: "Copy code", exact: true })
+    .getByRole("button", { name: "复制代码", exact: true })
     .first();
   const code = await page
     .locator(".reading-code-frame pre > code")
     .first()
     .textContent();
   await copy.click();
-  await copy.getByText("Copied", { exact: true }).waitFor();
+  await copy.getByText("已复制", { exact: true }).waitFor();
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), code);
   await page.evaluate(() => {
     navigator.clipboard.writeText = () =>
       Promise.reject(new DOMException("Fixture", "NotAllowedError"));
   });
   await copy.click();
-  await copy.getByText("Selected", { exact: true }).waitFor();
-  assert(
-    await page.evaluate(() =>
-      getSelection().containsNode(
-        document.querySelector(".reading-code-frame pre > code"),
-        true
-      )
-    )
-  );
+  await copy.getByText("已复制", { exact: true }).waitFor();
+  assert(await copy.evaluate(button => document.activeElement === button));
+  assert.equal(await page.evaluate(() => getSelection().toString()), "");
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), code);
 
   const mermaid = page
     .locator(".reading-image-trigger:has(picture source[id^=mermaid-dark-])")
@@ -308,10 +303,10 @@ async function checkSpecialArticles(page, routes, visit, width) {
   const preview = page.locator(imageDialog);
   await preview.waitFor();
   assert.equal(await preview.locator("img").getAttribute("src"), source);
-  await preview.getByRole("button", { name: "Zoom in" }).click();
+  await preview.getByRole("button", { name: "放大" }).click();
   assert.equal(
     await preview
-      .getByRole("button", { name: "Fit image" })
+      .getByRole("button", { name: "适配" })
       .getAttribute("aria-pressed"),
     "true"
   );

@@ -32,21 +32,6 @@
     background: var(--bg-canvas);
     color: var(--ink-primary);
     font: 400 var(--text-body) / 1.6 var(--font-sans);
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-  }
-
-  body::before {
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    content: "";
-    opacity: var(--paper-opacity);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.83' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)'/%3E%3C/svg%3E");
-    pointer-events: none;
-  }
-
-  body {
-    isolation: isolate;
   }
 
   * {
@@ -59,12 +44,10 @@
   h4,
   h5,
   h6 {
-    text-wrap: balance;
     overflow-wrap: anywhere;
   }
 
   p {
-    text-wrap: pretty;
     overflow-wrap: anywhere;
   }
 
@@ -107,8 +90,9 @@
 .editorial-title {
   font-family: var(--font-display);
   font-size: var(--text-page-title);
-  font-weight: 400;
-  line-height: 1.08;
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.02em;
 }
 
 .social-icon {

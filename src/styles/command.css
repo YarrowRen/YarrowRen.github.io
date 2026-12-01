@@ -6,7 +6,7 @@
   margin: clamp(1rem, 13vh, 8rem) auto auto;
   overflow: auto;
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-frame);
   background: var(--bg-elevated);
   color: var(--ink-primary);
 }

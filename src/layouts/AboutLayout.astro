@@ -1,7 +1,7 @@
 ---
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
-import Main from "./Main.astro";
+import ProfilePortrait from "@/components/ProfilePortrait.astro";
 import Layout from "./Layout.astro";
 import { SITE } from "@/config";
 
@@ -17,17 +17,45 @@ const { frontmatter } = Astro.props;
   description={frontmatter.description}
 >
   <Header />
-  <Main
-    editorial
-    pageTitle="Boyu (Yarrow) Ren"
-    pageDesc={frontmatter.description}
-  >
+  <main id="main-content" data-editorial class="editorial-page">
+    <header class="about-profile">
+      <div>
+        <h1 class="editorial-title">关于</h1>
+        <p class="about-name"><span lang="en">Boyu (Yarrow) Ren</span></p>
+        <p class="about-intro">{frontmatter.description}</p>
+      </div>
+      <ProfilePortrait />
+    </header>
     <div class="about-publication"><slot /></div>
-  </Main>
+  </main>
   <Footer />
 </Layout>
 
 <style is:global>
+  .about-profile {
+    display: grid;
+    gap: 1.35rem clamp(1.5rem, 4vw, 3.5rem);
+    align-items: center;
+    margin-block-end: clamp(1.75rem, 4vw, 3rem);
+  }
+
+  .about-name {
+    margin-block-start: 0.875rem;
+    font-size: clamp(1.2rem, 2.6vw, 1.75rem);
+    font-weight: 650;
+  }
+
+  .about-intro {
+    margin-block-start: 0.5rem;
+    color: var(--ink-secondary);
+  }
+
+  @media (min-width: 760px) {
+    .about-profile {
+      grid-template-columns: minmax(0, 1fr) minmax(11rem, 18rem);
+    }
+  }
+
   .about-publication {
     display: grid;
     gap: 2.75rem clamp(2.5rem, 7vw, 6rem);

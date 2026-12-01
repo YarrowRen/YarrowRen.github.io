@@ -21,7 +21,7 @@ const {
   filePath,
   body,
 } = Astro.props;
-const { title, description, pubDatetime, timezone, tags } = data;
+const { title, description, pubDatetime, timezone } = data;
 const day = new Intl.DateTimeFormat("sv-SE", {
   timeZone: timezone ?? SITE.timezone,
   dateStyle: "short",
@@ -29,7 +29,6 @@ const day = new Intl.DateTimeFormat("sv-SE", {
   .format(pubDatetime)
   .replaceAll("-", ".");
 const { minutes } = estimateReadingTime(body ?? "");
-const primaryTag = tags[0];
 const summary = description.trim();
 const characters = Array.from(summary);
 const excerpt =
@@ -67,14 +66,7 @@ const excerpt =
     }
   </div>
   <div class="publication-meta">
-    {
-      primaryTag && (
-        <a href={`/tags/${encodeURIComponent(slugifyStr(primaryTag))}/`}>
-          {primaryTag}
-        </a>
-      )
-    }
-    <span class="numeric" data-reading-minutes={minutes}>{minutes} min</span>
+    <span class="numeric" data-reading-minutes={minutes}>{minutes} 分钟</span>
   </div>
   <Icon name="arrow-up-right" class="publication-arrow" />
 </li>

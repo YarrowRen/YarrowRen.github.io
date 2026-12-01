@@ -11,8 +11,7 @@ const amber = "#c78b1e";
 const words = new Intl.Segmenter("en", { granularity: "word" });
 const characters = new Intl.Segmenter("en", { granularity: "grapheme" });
 const closingPunctuation = /^[,.;:!?%…，、。！？：；）》」』】”’]$/u;
-const serif =
-  "Instrument Serif, Noto Serif CJK SC, WenQuanYi Zen Hei, DejaVu Serif, serif";
+const sans = "Plus Jakarta Sans, Noto Sans CJK SC, WenQuanYi Zen Hei, DejaVu Sans, sans-serif";
 const mono = "IBM Plex Mono, DejaVu Sans Mono, monospace";
 
 const xml = value =>
@@ -65,7 +64,7 @@ function wrapTitle(title, limit) {
 
 export default function postOgImage(post) {
   const { title, author, pubDatetime, timezone } = post.data;
-  const formattedDate = new Intl.DateTimeFormat("en-GB", {
+  const formattedDate = new Intl.DateTimeFormat("sv-SE", {
     dateStyle: "medium",
     timeZone: timezone ?? SITE.timezone,
   }).format(pubDatetime);
@@ -91,8 +90,8 @@ export default function postOgImage(post) {
       <circle cx="12" cy="20" r="1.25" fill="${cobalt}" stroke="none"/>
     </g>
     <text x="112" y="82" font-family="${mono}" font-size="20" fill="${cobalt}">${xml(SITE.brand)}</text>
-    <text x="1128" y="82" text-anchor="end" font-family="${mono}" font-size="20" fill="${secondary}">WRITINGS</text>
-    <text font-family="${serif}" font-size="${size}" fill="${ink}">
+    <text x="1128" y="82" text-anchor="end" font-family="${mono}" font-size="20" fill="${secondary}">文章</text>
+    <text font-family="${sans}" font-weight="700" font-size="${size}" fill="${ink}">
       ${lines.map((line, index) => `<tspan x="72" y="${baseline + index * lineHeight}">${xml(line)}</tspan>`).join("")}
     </text>
     <text x="113" y="565" font-family="${mono}" font-size="21" fill="${secondary}">${xml(author)}</text>

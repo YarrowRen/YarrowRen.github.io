@@ -6,15 +6,8 @@ export async function inspectEditorial(page, name, width) {
   if (name === "home") {
     const home = await page.evaluate(() => {
       const cover = document.querySelector(".home-cover");
-      const portrait = cover.querySelector(".cover-portrait");
-      const intro = cover.querySelector(".cover-intro");
-      const introBox = intro.getBoundingClientRect();
-      const portraitBox = portrait.getBoundingClientRect();
-      const crop = portrait.querySelector(".portrait-crop");
-      const image = crop.querySelector("img");
-      const ring = portrait.querySelector(".portrait-ring");
-      const cropBox = crop.getBoundingClientRect();
-      const ringBox = ring.getBoundingClientRect();
+      const slot = cover.querySelector("#pixel-journey-root");
+      const bounds = slot.getBoundingClientRect();
       return {
         zones: [...cover.querySelectorAll("[data-home-zone]")].map(
           zone => zone.dataset.homeZone
@@ -27,32 +20,23 @@ export async function inspectEditorial(page, name, width) {
             "[data-home-zone=latest] [data-reading-minutes]"
           ),
         ].map(item => Number(item.dataset.readingMinutes)),
-        columns: getComputedStyle(
-          cover.querySelector(".cover-hero")
-        ).gridTemplateColumns.split(" ").length,
-        clear:
-          innerWidth >= 860
-            ? introBox.right <= portraitBox.left
-            : introBox.bottom <= portraitBox.top,
-        portraitPriority: cover.querySelector("#hero-avatar").fetchPriority,
-        feed: portrait
-          .querySelector("a[href='/rss.xml']")
-          ?.getAttribute("aria-label"),
-        removedCoverElements: cover.querySelectorAll(
-          ".cover-actions, .cover-secondary, .cover-signature, .portrait-register, .portrait-caption, .portrait-frame, .cover-persona"
-        ).length,
-        portraitFit: getComputedStyle(image).objectFit,
-        clip: {
-          radius: getComputedStyle(crop).borderRadius,
-          overflow: getComputedStyle(crop).overflow,
-          square: Math.abs(cropBox.width - cropBox.height) < 1,
-          ringInsets: [
-            cropBox.left - ringBox.left,
-            cropBox.top - ringBox.top,
-            ringBox.right - cropBox.right,
-            ringBox.bottom - cropBox.bottom,
-          ],
+        slot: {
+          height: bounds.height,
+          radius: getComputedStyle(slot).borderRadius,
+          assets: slot.dataset.assetsBase,
+          themeSync: slot.dataset.themeSync,
+          placeholder: slot
+            .querySelector("[data-pixel-placeholder]")
+            .textContent.trim(),
         },
+        removedCoverElements: cover.querySelectorAll(
+          "#hero-avatar, .portrait-socials, .cover-intro, .cover-persona"
+        ).length,
+        gameRequests: performance
+          .getEntriesByType("resource")
+          .filter(entry =>
+            new URL(entry.name).pathname.startsWith("/pixel-journey/")
+          ).length,
         film: [...cover.querySelectorAll(".cover-filmstrip .cover-frame")].map(
           frame => ({
             href: frame.getAttribute("href"),
@@ -72,7 +56,7 @@ export async function inspectEditorial(page, name, width) {
       };
     });
     const zones = [
-      "signature",
+      "journey",
       ...(home.featured ? ["featured"] : []),
       "latest",
       "visual-archive",
@@ -82,16 +66,20 @@ export async function inspectEditorial(page, name, width) {
     assert(
       home.latest.length > 0 && home.latest.every(minutes => minutes >= 1)
     );
-    assert.equal(home.columns, width >= 860 ? 12 : 1);
-    assert(home.clear, "Cover intro overlaps the portrait");
-    assert.equal(home.portraitPriority, "high");
-    assert.equal(home.feed, "RSS feed");
+    const height =
+      width < 768
+        ? Math.min(280, Math.max(220, width * 0.54))
+        : Math.min(380, Math.max(260, width * 0.3));
+    assert(
+      Math.abs(home.slot.height - height) < 1,
+      "Game slot height contract"
+    );
+    assert.equal(home.slot.radius, "10px");
+    assert.equal(home.slot.assets, "/pixel-journey/assets");
+    assert.equal(home.slot.themeSync, "true");
+    assert.match(home.slot.placeholder, /东京 · 大阪 · 奥克兰 · 新西兰南岛/);
     assert.equal(home.removedCoverElements, 0);
-    assert.equal(home.portraitFit, "cover");
-    assert.equal(home.clip.radius, "50%");
-    assert.equal(home.clip.overflow, "hidden");
-    assert(home.clip.square);
-    assert(home.clip.ringInsets.every(inset => Math.abs(inset - 5) < 1));
+    assert.equal(home.gameRequests, 0);
     assert.equal(home.film.length, 4);
     assert.equal(home.originals, 0);
     for (const frame of home.film) {
@@ -109,7 +97,7 @@ export async function inspectEditorial(page, name, width) {
       zones,
       featured: home.featured,
       latest: home.latest.length,
-      portrait: home.clip,
+      slot: home.slot,
       previews: home.film.map(frame => frame.href),
     };
   }
@@ -177,7 +165,7 @@ export async function inspectEditorial(page, name, width) {
     );
     assert(
       (await page
-        .getByRole("navigation", { name: "Popular topics" })
+        .getByRole("navigation", { name: "热门主题" })
         .locator("a")
         .count()) > 0
     );
@@ -193,11 +181,11 @@ export async function inspectEditorial(page, name, width) {
       .locator(".about-chronology h3")
       .allTextContents();
     for (const organization of [
-      "Zuoyebang",
-      "Tencent Lightspeed",
+      "作业帮",
+      "腾讯光子工作室群",
       "Hougarden",
-      "University of Auckland",
-      "Southwest University",
+      "奥克兰大学",
+      "西南大学",
     ])
       assert(history.some(value => value.includes(organization)));
     assert((await page.locator(".about-stack dt").count()) >= 4);
@@ -211,7 +199,46 @@ export async function inspectEditorial(page, name, width) {
         );
       assert.equal(rows[0], rows[1]);
     }
-    return { history };
+    const profile = await page
+      .locator(".profile-portrait")
+      .evaluate(portrait => {
+        const crop = portrait.querySelector(".portrait-crop");
+        const image = portrait.querySelector("#hero-avatar");
+        const cropBox = crop.getBoundingClientRect();
+        const ring = portrait
+          .querySelector(".portrait-ring")
+          .getBoundingClientRect();
+        return {
+          links: [...portrait.querySelectorAll("nav a")].map(link =>
+            link.getAttribute("href")
+          ),
+          fit: getComputedStyle(image).objectFit,
+          radius: getComputedStyle(crop).borderRadius,
+          overflow: getComputedStyle(crop).overflow,
+          square: Math.abs(cropBox.width - cropBox.height) < 1,
+          ringInsets: [
+            cropBox.left - ring.left,
+            cropBox.top - ring.top,
+            ring.right - cropBox.right,
+            ring.bottom - cropBox.bottom,
+          ],
+        };
+      });
+    assert.deepEqual(profile.links, [
+      "https://github.com/YarrowRen",
+      "https://www.linkedin.com/in/boyu-ren/",
+      "mailto:yarrowren@gmail.com",
+      "https://space.bilibili.com/353923033",
+      "/rss.xml",
+    ]);
+    assert.equal(profile.fit, "cover");
+    assert.equal(profile.radius, "50%");
+    assert.equal(profile.overflow, "hidden");
+    assert(
+      profile.square &&
+        profile.ringInsets.every(inset => Math.abs(inset - 5) < 1)
+    );
+    return { history, profile };
   }
 
   if (name === "character") {

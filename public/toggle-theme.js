@@ -22,10 +22,10 @@
       ?.setAttribute("content", metaColors[theme]);
     for (const button of root.querySelectorAll("[data-theme-toggle]")) {
       const next = theme === "light" ? "dark" : "light";
-      button.setAttribute("aria-label", `Switch to ${next} theme`);
+      const nextLabel = next === "dark" ? "切换深色主题" : "切换浅色主题";
+      button.setAttribute("aria-label", nextLabel);
       const label = button.querySelector("[data-theme-label]");
-      if (label)
-        label.textContent = next === "dark" ? "Dark theme" : "Light theme";
+      if (label) label.textContent = nextLabel;
     }
     for (const source of root.querySelectorAll('source[id^="mermaid-dark-"]')) {
       source.media = theme === "dark" ? "all" : "not all";
@@ -36,7 +36,7 @@
       );
   }
 
-  // Run before the CSS and before Astro swaps in the new page.
+  // The head sets the initial color scheme. Sync controls and Mermaid here.
   reflect(document);
   document.addEventListener("astro:before-swap", event => {
     transition?.skipTransition();

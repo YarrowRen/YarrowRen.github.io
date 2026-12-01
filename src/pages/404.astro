@@ -6,20 +6,20 @@ import Icon from "@/components/icons/Icon.astro";
 import { SITE } from "@/config";
 ---
 
-<Layout title={`404 Not Found | ${SITE.title}`} noindex={true}>
+<Layout title={`404 页面未找到 | ${SITE.title}`} noindex={true}>
   <Header />
   <main id="main-content" class="editorial-page missing-page" data-editorial>
     <div class="missing-edition">
       <h1 class="numeric">404</h1>
       <div>
-        <p class="editorial-display">Page not found</p>
-        <p class="missing-copy">The archive has no entry at this address.</p>
+        <p class="editorial-display">页面未找到</p>
+        <p class="missing-copy">这个地址没有对应的页面。</p>
         <div class="missing-actions">
           <a class="editorial-action" data-primary href="/"
-            ><Icon name="arrow-left" /> Home</a
+            ><Icon name="arrow-left" /> 返回首页</a
           >
           <a class="editorial-link" href="/search/"
-            >Search writings <Icon name="cmd-search" /></a
+            >搜索文章 <Icon name="cmd-search" /></a
           >
         </div>
       </div>

@@ -2,9 +2,9 @@ export const SITE = {
   website: "https://yarrow.ren/",
   author: "Boyu(Yarrow) Ren",
   profile: "https://yarrow.ren/about/",
-  desc: "Boyu Ren, NLP Algorithm Engineer at Zuoyebang, focusing on large language models, model training, and multi-agent systems.",
-  title: "Boyu Ren's Blog",
-  brand: "YARROW // ARCHIVAL LAB",
+  desc: "Yarrow 的个人博客，记录大语言模型、模型训练与多智能体系统。",
+  title: "Yarrow 的博客",
+  brand: "YARROW.REN",
   occupation: { role: "NLP Algorithm Engineer", organization: "Zuoyebang" },
   socials: {
     github: "https://github.com/YarrowRen",
@@ -21,10 +21,10 @@ export const SITE = {
   showBackButton: true, // show back button in post detail
   editPost: {
     enabled: true,
-    text: "Suggest Changes",
+    text: "建议修改",
     url: "https://github.com/YarrowRen/YarrowRen.github.io/edit/main/",
   },
   dynamicOgImage: true,
-  lang: "en", // html lang code. Set this empty and default will be "en"
+  lang: "zh-CN",
   timezone: "Asia/Bangkok", // Default global timezone (IANA format) https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
 } as const;

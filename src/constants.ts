@@ -2,7 +2,7 @@ import { SITE } from "@/config";
 
 export const SOCIALS = [
   {
-    name: "Github",
+    name: "GitHub",
     href: SITE.socials.github,
     linkTitle: ` ${SITE.title} on Github`,
     icon: "social-github",
@@ -14,7 +14,7 @@ export const SOCIALS = [
     icon: "social-linkedin",
   },
   {
-    name: "Mail",
+    name: "邮件",
     href: SITE.socials.email,
     linkTitle: `Send an email to ${SITE.title}`,
     icon: "social-mail",
@@ -25,37 +25,37 @@ export const SHARE_LINKS = [
   {
     name: "WhatsApp",
     href: "https://wa.me/?text=",
-    linkTitle: `Share this post via WhatsApp`,
+    linkTitle: `通过 WhatsApp 分享`,
     icon: "social-whatsapp",
   },
   {
     name: "Facebook",
     href: "https://www.facebook.com/sharer.php?u=",
-    linkTitle: `Share this post on Facebook`,
+    linkTitle: `分享到 Facebook`,
     icon: "social-facebook",
   },
   {
     name: "X",
     href: "https://x.com/intent/post?url=",
-    linkTitle: `Share this post on X`,
+    linkTitle: `分享到 X`,
     icon: "social-x",
   },
   {
     name: "Telegram",
     href: "https://t.me/share/url?url=",
-    linkTitle: `Share this post via Telegram`,
+    linkTitle: `通过 Telegram 分享`,
     icon: "social-telegram",
   },
   {
     name: "Pinterest",
     href: "https://pinterest.com/pin/create/button/?url=",
-    linkTitle: `Share this post on Pinterest`,
+    linkTitle: `分享到 Pinterest`,
     icon: "social-pinterest",
   },
   {
-    name: "Mail",
-    href: "mailto:?subject=See%20this%20post&body=",
-    linkTitle: `Share this post via email`,
+    name: "邮件",
+    href: "mailto:?subject=%E5%88%86%E4%BA%AB%E6%96%87%E7%AB%A0&body=",
+    linkTitle: `通过邮件分享`,
     icon: "social-mail",
   },
 ] as const;

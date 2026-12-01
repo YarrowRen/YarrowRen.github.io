@@ -13,50 +13,49 @@ const { headings } = Astro.props;
 <div class="reading-toc" data-pagefind-ignore>
   <aside class="reading-rail" aria-labelledby="reading-rail-label">
     <div class="reading-rail-heading">
-      <h2 id="reading-rail-label">On this page</h2>
+      <h2 id="reading-rail-label">本页目录</h2>
       <span class="reading-percent numeric" data-reading-progress>0%</span>
       <button
         type="button"
         class="reading-zen-button"
         data-reading-zen-toggle
         aria-pressed="false"
-        aria-label="Zen focus mode"
-        title="Zen focus mode"
+        aria-label="专注模式"
+        title="专注模式"
       >
         <Icon name="zen-expand" />
       </button>
     </div>
-    <nav class="reading-rail-scroll" aria-label="Article sections">
+    <nav class="reading-rail-scroll" aria-label="文章章节">
       <div class="reading-rail-track">
         <span class="reading-rail-indicator" aria-hidden="true"></span>
         <TocList {headings} />
       </div>
     </nav>
     <div class="reading-rail-links">
-      <a href="#reading-top"><Icon name="top-return" /> Top</a>
-      <a href="#comments">Comments <Icon name="arrow-up-right" /></a>
+      <a href="#reading-top"><Icon name="top-return" /> 返回顶部</a>
+      <a href="#comments">评论 <Icon name="arrow-up-right" /></a>
     </div>
   </aside>
 
   <details class="reading-section">
     <summary>
       <Icon name="toc-rail" />
-      <span class="reading-section-name" data-reading-current>On this page</span
-      >
+      <span class="reading-section-name" data-reading-current>本页目录</span>
       <span class="reading-percent numeric" data-reading-progress>0%</span>
       <Icon name="chevron-down" class="reading-section-chevron" />
     </summary>
-    <nav class="reading-section-list" aria-label="Article sections">
+    <nav class="reading-section-list" aria-label="文章章节">
       <TocList {headings} />
       <div class="reading-rail-links">
-        <a href="#reading-top"><Icon name="top-return" /> Top</a>
-        <a href="#comments">Comments <Icon name="arrow-up-right" /></a>
+        <a href="#reading-top"><Icon name="top-return" /> 返回顶部</a>
+        <a href="#comments">评论 <Icon name="arrow-up-right" /></a>
         <button
           type="button"
           class="reading-zen-button"
           data-reading-zen-toggle
           aria-pressed="false"
-          aria-label="Zen focus mode"><Icon name="zen-expand" /></button
+          aria-label="专注模式"><Icon name="zen-expand" /></button
         >
       </div>
     </nav>
@@ -87,7 +86,7 @@ const { headings } = Astro.props;
         pathLength="1"
         transform="rotate(-90 10 10)"></circle>
     </svg>
-    <span class="reading-section-name" data-reading-current>On this page</span>
+    <span class="reading-section-name" data-reading-current>本页目录</span>
     <Icon name="toc-rail" />
   </button>
 
@@ -100,29 +99,29 @@ const { headings } = Astro.props;
     <div class="reading-sheet-frame">
       <div class="reading-sheet-handle" aria-hidden="true"></div>
       <div class="reading-sheet-heading">
-        <h2 id="reading-sheet-label">On this page</h2>
+        <h2 id="reading-sheet-label">本页目录</h2>
         <span class="reading-percent numeric" data-reading-progress>0%</span>
         <form method="dialog">
           <button
             type="submit"
             class="reading-icon-button"
-            aria-label="Close contents"
+            aria-label="关闭目录"
             autofocus><Icon name="close-cross" /></button
           >
         </form>
       </div>
-      <nav class="reading-sheet-list" aria-label="Article sections">
+      <nav class="reading-sheet-list" aria-label="文章章节">
         <TocList {headings} />
       </nav>
       <div class="reading-rail-links">
-        <a href="#reading-top"><Icon name="top-return" /> Top</a>
-        <a href="#comments">Comments <Icon name="arrow-up-right" /></a>
+        <a href="#reading-top"><Icon name="top-return" /> 返回顶部</a>
+        <a href="#comments">评论 <Icon name="arrow-up-right" /></a>
         <button
           type="button"
           class="reading-zen-button"
           data-reading-zen-toggle
           aria-pressed="false"
-          aria-label="Zen focus mode"><Icon name="zen-expand" /></button
+          aria-label="专注模式"><Icon name="zen-expand" /></button
         >
       </div>
     </div>
