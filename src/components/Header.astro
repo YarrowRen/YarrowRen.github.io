@@ -54,15 +54,6 @@ const isCurrent = (href: string) =>
         <span class="search-label">Search</span>
         <kbd class="search-shortcut" aria-hidden="true">⌘K</kbd>
       </a>
-      <button
-        class="header-tool desktop-tool"
-        type="button"
-        data-companion-toggle
-        aria-label="Toggle Yarrow companion"
-        title="Yarrow companion"
-      >
-        <Icon name="companion-yarrow" />
-      </button>
       {
         SITE.lightAndDarkMode && (
           <button
@@ -148,13 +139,6 @@ const isCurrent = (href: string) =>
         </button>
       )
     }
-    <button
-      type="button"
-      data-companion-toggle
-      aria-label="Toggle Yarrow companion"
-    >
-      <Icon name="companion-yarrow" />Yarrow companion
-    </button>
   </div>
 </dialog>
 
@@ -191,8 +175,7 @@ const isCurrent = (href: string) =>
     drawer.addEventListener(
       "click",
       event => {
-        if ((event.target as Element).closest("a, [data-companion-toggle]"))
-          drawer.close();
+        if ((event.target as Element).closest("a")) drawer.close();
       },
       { signal }
     );
@@ -294,7 +277,7 @@ const isCurrent = (href: string) =>
   .search-shortcut,
   .chapter-number {
     font: 400 var(--text-micro) / 1 var(--font-mono);
-    color: var(--ink-tertiary);
+    color: var(--ink-secondary);
   }
 
   .search-shortcut {

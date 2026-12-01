@@ -9,7 +9,6 @@ export const sections = [
     href: "/gallery/",
     keywords: "photos photography 摄影 相册",
   },
-  { title: "Persona", href: "/character/", keywords: "character yarrow 角色" },
   { title: "Archive", href: "/archives/", keywords: "timeline archives 归档" },
   { title: "About", href: "/about/", keywords: "bio contact 关于" },
 ] as const;

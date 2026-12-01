@@ -298,9 +298,14 @@
     .reading-page[data-reading="standard"][data-reading-has-toc] {
     display: grid;
     justify-content: center;
-    max-width: calc(1024px + 2 * var(--reading-gutter));
-    grid-template-columns: minmax(0, 720px) 240px;
-    column-gap: 4rem;
+    --rail-width: 15rem;
+    --reading-column-gap: 3rem;
+    max-width: calc(
+      var(--reading-measure) + var(--rail-width) + var(--reading-column-gap) +
+        2 * var(--reading-gutter)
+    );
+    grid-template-columns: minmax(0, var(--reading-measure)) var(--rail-width);
+    column-gap: var(--reading-column-gap);
   }
 
   .reading-page[data-reading="standard"]
@@ -320,19 +325,9 @@
   }
 
   .reading-page[data-reading="standard"] .reading-rail {
-    --rail-bottom-space: 6.5rem;
     display: flex;
     flex-direction: column;
-    max-height: calc(
-      100dvh - var(--header-height) - 2rem - var(--rail-bottom-space)
-    );
-  }
-
-  html:has(#blog-avatar:is([data-state="loading"], [data-visibility="open"]))
-    .reading-page[data-reading="standard"]
-    .reading-rail {
-    /* The widget mounts its interactive panel before the model finishes loading. */
-    --rail-bottom-space: min(27rem, calc(65dvh + 2rem));
+    max-height: calc(100dvh - var(--header-height) - 4rem);
   }
 
   .reading-rail-heading {
@@ -387,14 +382,15 @@
     position: fixed;
     z-index: var(--z-reading-overlay);
     inset-block-end: calc(0.75rem + env(safe-area-inset-bottom, 0px));
-    inset-inline-start: max(1rem, env(safe-area-inset-left, 0px));
-    inset-inline-end: calc(4.75rem + env(safe-area-inset-right, 0px));
+    --pill-gutter: max(
+      1rem,
+      env(safe-area-inset-left, 0px),
+      env(safe-area-inset-right, 0px)
+    );
+    inset-inline: var(--pill-gutter);
     width: max-content;
     margin-inline: auto;
-    max-width: calc(
-      100% - max(1rem, env(safe-area-inset-left, 0px)) - 4.75rem -
-        env(safe-area-inset-right, 0px)
-    );
+    max-width: calc(100% - 2 * var(--pill-gutter));
     height: 44px;
     display: flex;
     align-items: center;
@@ -579,9 +575,28 @@ html[data-reading-zen] .reading-zen-exit {
 
 .reading-image-trigger {
   display: block;
-  max-width: 100%;
-  margin-inline: auto;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: none;
+}
+
+.reading-image-trigger :is(img, picture) {
+  pointer-events: auto;
+}
+
+.reading-image-trigger img {
   cursor: zoom-in;
+}
+
+.reading-image-trigger:focus-visible {
+  outline: none;
+}
+
+.reading-image-trigger:focus-visible img {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 3px;
 }
 
 .reading-image-dialog {

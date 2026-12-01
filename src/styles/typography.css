@@ -107,9 +107,15 @@ html[data-theme="dark"] .astro-code span {
   margin-block: 1.5em;
 }
 
-.prose :where(picture > img[id^="mermaid-"]) {
-  height: auto;
+.prose :where(img) {
+  display: block;
   margin-inline: auto;
+  height: auto;
+}
+
+.prose :where(figure, figcaption) {
+  margin-inline: auto;
+  text-align: center;
 }
 
 .prose :where(h2#table-of-contents + p) {

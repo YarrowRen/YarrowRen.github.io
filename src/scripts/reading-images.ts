@@ -54,7 +54,10 @@ export function initReadingImages(
     button.append(media);
     button.addEventListener(
       "click",
-      () => {
+      event => {
+        // A pointer can reach the image through the full-width button. Keyboard activation has detail 0.
+        if (event.detail && event.target !== image) return;
+        button.focus({ preventScroll: true });
         render(index);
         applyTone(localStorage.getItem(backdropKey) === "black");
         dialog.showModal();

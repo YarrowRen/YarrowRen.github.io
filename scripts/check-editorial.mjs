@@ -10,6 +10,11 @@ export async function inspectEditorial(page, name, width) {
       const intro = cover.querySelector(".cover-intro");
       const introBox = intro.getBoundingClientRect();
       const portraitBox = portrait.getBoundingClientRect();
+      const crop = portrait.querySelector(".portrait-crop");
+      const image = crop.querySelector("img");
+      const ring = portrait.querySelector(".portrait-ring");
+      const cropBox = crop.getBoundingClientRect();
+      const ringBox = ring.getBoundingClientRect();
       return {
         zones: [...cover.querySelectorAll("[data-home-zone]")].map(
           zone => zone.dataset.homeZone
@@ -33,20 +38,21 @@ export async function inspectEditorial(page, name, width) {
         feed: portrait
           .querySelector("a[href='/rss.xml']")
           ?.getAttribute("aria-label"),
-        persona:
-          !!cover.querySelector(
-            "[data-home-zone=persona] a[href='/character/']"
-          ) &&
-          !!cover.querySelector(
-            "[data-home-zone=persona] [data-companion-toggle]"
-          ),
-        personaActionsClear:
-          innerWidth < 768 ||
-          [
-            ...cover.querySelectorAll(".cover-persona-actions :is(a, button)"),
-          ].every(
-            action => action.getBoundingClientRect().right < innerWidth - 372
-          ),
+        removedCoverElements: cover.querySelectorAll(
+          ".cover-actions, .cover-secondary, .cover-signature, .portrait-register, .portrait-caption, .portrait-frame, .cover-persona"
+        ).length,
+        portraitFit: getComputedStyle(image).objectFit,
+        clip: {
+          radius: getComputedStyle(crop).borderRadius,
+          overflow: getComputedStyle(crop).overflow,
+          square: Math.abs(cropBox.width - cropBox.height) < 1,
+          ringInsets: [
+            cropBox.left - ringBox.left,
+            cropBox.top - ringBox.top,
+            ringBox.right - cropBox.right,
+            ringBox.bottom - cropBox.bottom,
+          ],
+        },
         film: [...cover.querySelectorAll(".cover-filmstrip .cover-frame")].map(
           frame => ({
             href: frame.getAttribute("href"),
@@ -70,7 +76,6 @@ export async function inspectEditorial(page, name, width) {
       ...(home.featured ? ["featured"] : []),
       "latest",
       "visual-archive",
-      "persona",
     ];
     assert.deepEqual(home.zones, zones);
     assert.equal(home.featuredRows, home.featured);
@@ -81,11 +86,12 @@ export async function inspectEditorial(page, name, width) {
     assert(home.clear, "Cover intro overlaps the portrait");
     assert.equal(home.portraitPriority, "high");
     assert.equal(home.feed, "RSS feed");
-    assert(home.persona);
-    assert(
-      home.personaActionsClear,
-      "Persona actions overlap the companion area"
-    );
+    assert.equal(home.removedCoverElements, 0);
+    assert.equal(home.portraitFit, "cover");
+    assert.equal(home.clip.radius, "50%");
+    assert.equal(home.clip.overflow, "hidden");
+    assert(home.clip.square);
+    assert(home.clip.ringInsets.every(inset => Math.abs(inset - 5) < 1));
     assert.equal(home.film.length, 4);
     assert.equal(home.originals, 0);
     for (const frame of home.film) {
@@ -103,6 +109,7 @@ export async function inspectEditorial(page, name, width) {
       zones,
       featured: home.featured,
       latest: home.latest.length,
+      portrait: home.clip,
       previews: home.film.map(frame => frame.href),
     };
   }
@@ -237,7 +244,6 @@ export async function captureEditorial(page, name, theme, width, capture) {
     home: [
       ["home-latest", "[data-home-zone=latest]"],
       ["home-visual-archive", "[data-home-zone=visual-archive]"],
-      ["home-persona", "[data-home-zone=persona]"],
     ],
     character: [["character-process", "#drawing-process"]],
   };

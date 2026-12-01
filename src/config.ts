@@ -2,7 +2,7 @@ export const SITE = {
   website: "https://yarrow.ren/",
   author: "Boyu(Yarrow) Ren",
   profile: "https://yarrow.ren/about/",
-  desc: "Boyu Ren - NLP Algorithm Engineer @ Zuoyebang - Focusing on Natural Language Processing, Retrieval-Augmented Generation (RAG), LLMs, and multi-agent systems.",
+  desc: "Boyu Ren, NLP Algorithm Engineer at Zuoyebang, focusing on large language models, model training, and multi-agent systems.",
   title: "Boyu Ren's Blog",
   brand: "YARROW // ARCHIVAL LAB",
   occupation: { role: "NLP Algorithm Engineer", organization: "Zuoyebang" },

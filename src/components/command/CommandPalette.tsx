@@ -24,7 +24,7 @@ interface Pagefind {
     }>;
   }>;
 }
-type Action = "theme" | "companion" | "copy" | "zen";
+type Action = "theme" | "copy" | "zen";
 type Item =
   | { title: string; href: string; group: string; parts?: ExcerptPart[] }
   | {
@@ -42,13 +42,6 @@ const actions: Item[] = [
     group: "Actions",
     keywords: "dark light appearance 主题",
     icon: "theme-moon",
-  },
-  {
-    title: "Toggle Yarrow companion",
-    action: "companion",
-    group: "Actions",
-    keywords: "avatar live2d desk pet 看板娘",
-    icon: "companion-yarrow",
   },
   {
     title: "Zen focus mode",
@@ -322,8 +315,6 @@ export default function CommandPalette({
       );
     } else if (item.action === "zen") {
       document.dispatchEvent(new Event("yarrow:toggle-zen"));
-    } else {
-      document.dispatchEvent(new Event("yarrow:toggle-companion"));
     }
   }
 

@@ -225,7 +225,5 @@ const structuredData = pubDatetime ? {
   <body>
     <slot />
     <CommandPalette destinations={destinations} client:idle transition:persist="command-palette" />
-    <div id="blog-avatar" transition:persist="blog-avatar" data-pagefind-ignore></div>
-    <script is:inline type="module" src="/avatar-widget/blog-loader.js?v=redesign-shell"></script>
   </body>
 </html>

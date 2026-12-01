@@ -5,7 +5,6 @@ import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import Card from "@/components/Card.astro";
 import Icon from "@/components/icons/Icon.astro";
-import Palette from "@/components/character/Palette.astro";
 import getSortedPosts from "@/utils/getSortedPosts";
 import { SITE } from "@/config";
 import { SOCIALS } from "@/constants";
@@ -50,48 +49,28 @@ const previews = [
     >
       <div class="cover-intro">
         <p class="editorial-meta cover-identity">
-          Beijing <span aria-hidden="true">/</span> NLP &amp; Multi-Agent Engineer
+          Beijing <span aria-hidden="true">/</span> LLM · Model Training · MAS
           <span aria-hidden="true">/</span>
           {SITE.occupation.organization}
         </p>
         <h1 id="cover-title">Boyu <span>(Yarrow)</span> Ren</h1>
         <p class="cover-research">
-          Natural language processing, retrieval-augmented generation, and LLM
-          agents.
+          Large language models, model training, and multi-agent systems.
         </p>
         <p class="cover-research-zh" lang="zh-Hans">
-          研究自然语言处理、检索增强生成与多智能体系统。
+          聚焦大语言模型、模型训练与多智能体系统。
         </p>
-        <p class="cover-signature" lang="zh-Hans">
-          机器学习苦手 · 大模型门外汉 · Splatoon 人体描边大师
-        </p>
-        <div class="cover-actions">
-          <a href="/posts/" class="editorial-action" data-primary
-            >Explore Writings <Icon name="arrow-right" /></a
-          >
-          <a href="/gallery/" class="editorial-action"
-            >Enter Gallery <Icon name="arrow-up-right" /></a
-          >
-        </div>
-        <div class="cover-secondary">
-          <a href="/about/" class="editorial-link">About</a>
-          <a href="/character/" class="editorial-link">Persona</a>
-        </div>
       </div>
 
       <div class="cover-portrait">
-        <figure class="portrait-frame">
-          <div class="portrait-register editorial-meta" aria-hidden="true">
-            <Icon name="yarrow-mark" />
-            <span>SPEC-01 / YARROW</span>
-          </div>
-          <button
-            id="avatar-wrapper"
-            class="portrait-trigger"
-            type="button"
-            aria-label="Yarrow portrait"
-            aria-pressed="false"
-          >
+        <button
+          id="avatar-wrapper"
+          class="portrait-trigger"
+          type="button"
+          aria-label="Yarrow portrait"
+          aria-pressed="false"
+        >
+          <span class="portrait-crop">
             <img
               id="hero-avatar"
               src="/title.png"
@@ -101,27 +80,24 @@ const previews = [
               fetchpriority="high"
               decoding="async"
             />
-            <svg
-              class="portrait-ring"
-              width="104"
-              height="104"
-              viewBox="0 0 104 104"
-              aria-hidden="true"
-            >
-              <circle
-                id="avatar-ring-circle"
-                cx="52"
-                cy="52"
-                r="50"
-                pathLength="1"
-                fill="none"
-                transform="rotate(-90 52 52)"></circle>
-            </svg>
-          </button>
-          <figcaption class="portrait-caption editorial-meta">
-            <span>Character portrait</span>
-          </figcaption>
-        </figure>
+          </span>
+          <svg
+            class="portrait-ring"
+            width="104"
+            height="104"
+            viewBox="0 0 104 104"
+            aria-hidden="true"
+          >
+            <circle
+              id="avatar-ring-circle"
+              cx="52"
+              cy="52"
+              r="51"
+              pathLength="1"
+              fill="none"
+              transform="rotate(-90 52 52)"></circle>
+          </svg>
+        </button>
         <nav class="portrait-socials" aria-label="Yarrow’s profiles and feed">
           {
             SOCIALS.map(social => (
@@ -230,31 +206,6 @@ const previews = [
         }
       </ul>
     </section>
-
-    <section
-      class="editorial-section cover-persona"
-      data-home-zone="persona"
-      aria-labelledby="cover-persona-title"
-    >
-      <div>
-        <h2 id="cover-persona-title" class="editorial-display">
-          Yarrow, in character
-        </h2>
-        <p lang="zh-Hans">白衬衫、群青蝴蝶结和琥珀色瞳孔。</p>
-        <div class="cover-persona-actions">
-          <a href="/character/" class="editorial-link"
-            >Character dossier <Icon name="arrow-up-right" /></a
-          >
-          <button
-            class="editorial-action"
-            data-companion-toggle
-            type="button"
-            lang="zh-Hans"><Icon name="companion-yarrow" /> 召唤桌宠</button
-          >
-        </div>
-      </div>
-      <Palette compact />
-    </section>
   </main>
   <Footer />
 </Layout>
@@ -286,7 +237,7 @@ const previews = [
   }
 
   .cover-intro h1 {
-    font: 400 clamp(3rem, 6.6vw, 6.15rem) / 0.98 var(--font-display);
+    font: 400 clamp(2.4rem, 4.8vw, 4.1rem) / 0.98 var(--font-display);
     max-width: 12em;
     margin-block: 0.2em 0.25em;
     text-wrap: balance;
@@ -299,104 +250,55 @@ const previews = [
 
   .cover-research {
     max-width: 36ch;
-    font-size: clamp(1.15rem, 2vw, 1.55rem);
+    font-size: clamp(1.05rem, 1.5vw, 1.35rem);
     line-height: 1.34;
   }
 
-  .cover-research-zh,
-  .cover-signature,
-  .cover-persona p {
-    color: var(--ink-secondary);
-  }
   .cover-research-zh {
     margin-block-start: 0.5rem;
-  }
-  .cover-signature {
-    margin-block-start: 0.875rem;
-  }
-
-  .cover-actions,
-  .cover-secondary {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.6rem 0.875rem;
-  }
-
-  .cover-actions {
-    margin-block-start: 1.4rem;
-  }
-  .cover-secondary {
-    margin-block-start: 0.65rem;
-    font-size: var(--text-meta);
-  }
-
-  .cover-secondary .editorial-link {
-    padding-block: 0.45rem;
+    color: var(--ink-secondary);
   }
 
   .cover-portrait {
-    width: min(100%, 25rem);
-    justify-self: center;
-  }
-
-  .portrait-frame {
     display: grid;
     justify-items: center;
-    gap: clamp(0.45rem, 1.25vw, 0.875rem);
-    padding: clamp(0.65rem, 2vw, 1.25rem);
-    border: 1px solid var(--border-hairline);
-    background: var(--bg-surface);
-  }
-
-  .portrait-register,
-  .portrait-caption {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    font-size: var(--text-micro);
-  }
-
-  .portrait-register {
-    padding-block-end: 0.45rem;
-    border-block-end: 1px solid var(--border-hairline);
-  }
-  .portrait-register svg {
-    width: 1.25rem;
-    height: 1.25rem;
-    color: var(--accent-primary);
-  }
-  .portrait-caption {
-    padding-block-start: 0.45rem;
-    border-block-start: 1px solid var(--border-hairline);
+    justify-self: center;
+    width: min(100%, 19rem);
   }
 
   .portrait-trigger {
     position: relative;
-    width: min(100%, clamp(10.5rem, 33vw, 19rem));
+    width: min(100%, clamp(9.5rem, 18vw, 13.5rem));
     aspect-ratio: 1;
     padding: 0;
+    border-radius: 50%;
+  }
+
+  .portrait-crop {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 50%;
     perspective: 700px;
   }
 
-  .portrait-trigger img {
+  .portrait-crop img {
+    display: block;
     width: 100%;
     height: 100%;
-    border-radius: 50%;
-    object-fit: contain;
+    object-fit: cover;
     user-select: none;
   }
 
   .portrait-ring {
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
+    inset: -5px;
+    width: calc(100% + 10px);
+    height: calc(100% + 10px);
     fill: none;
     stroke: var(--accent-signal);
-    stroke-width: 1.2;
+    stroke-width: 1;
     stroke-dasharray: 1;
     stroke-dashoffset: 1;
     stroke-linecap: round;
@@ -410,6 +312,12 @@ const previews = [
 
   .portrait-ring circle {
     transition: stroke-dashoffset var(--dur-normal) var(--ease-editorial);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .portrait-ring circle {
+      transition: none;
+    }
   }
 
   .portrait-socials {
@@ -487,38 +395,12 @@ const previews = [
     flex: none;
   }
 
-  .cover-persona {
-    display: grid;
-    gap: 1rem 2rem;
-    padding-block: 1.5rem;
-    border-block: 1px solid var(--border-hairline);
-  }
-
-  .cover-persona p {
-    margin-block-start: 0.4rem;
-  }
-  .cover-persona-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 1rem;
-    margin-block-start: 0.875rem;
-  }
-
-  .cover-persona :global(.palette-samples) {
-    width: min(100%, 20rem);
-  }
-
   @media (min-width: 700px) {
     .cover-filmstrip {
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
     .cover-featured:has(> :nth-child(2)) {
       grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-    }
-    .cover-persona {
-      grid-template-columns: minmax(0, 1.2fr) minmax(14rem, 1fr);
-      align-items: center;
     }
   }
 
@@ -533,7 +415,6 @@ const previews = [
     }
     .cover-portrait {
       grid-column: span 5;
-      justify-self: end;
     }
   }
 </style>
@@ -616,7 +497,7 @@ const previews = [
         flip = avatar.animate(
           [
             { transform: "rotateY(0deg)" },
-            { transform: "rotateY(90deg)" },
+            { transform: "rotateY(90deg) scale(0.94)" },
             { transform: "rotateY(0deg)" },
           ],
           { duration: 420, easing: "ease-in-out" }

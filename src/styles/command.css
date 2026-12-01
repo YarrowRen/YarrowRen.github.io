@@ -125,7 +125,7 @@
   font-weight: 600;
 }
 .command-group {
-  color: var(--ink-tertiary);
+  color: var(--ink-secondary);
   font: 400 var(--text-micro) / 1.9 var(--font-mono);
 }
 

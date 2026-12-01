@@ -6,7 +6,7 @@ import Footer from "@/components/Footer.astro";
 import Tag from "@/components/Tag.astro";
 import ReadingToc from "@/components/toc/ReadingToc.astro";
 import { buildTocTree } from "@/components/toc/tree";
-import { estimateReadingTime, type ReadingTime } from "@/utils/readingTime";
+import { estimateReadingTime } from "@/utils/readingTime";
 import EditPost from "@/components/EditPost.astro";
 import ShareLinks from "@/components/ShareLinks.astro";
 import { getPath } from "@/utils/getPath";
@@ -37,12 +37,10 @@ const {
   reading = "standard",
 } = post.data;
 
-const { Content, headings, remarkPluginFrontmatter } = await render(post);
+const { Content, headings } = await render(post);
 const toc = hideToc ? [] : buildTocTree(headings);
 const hasToc = toc.length > 1 || !!toc[0]?.children.length;
-const stats =
-  (remarkPluginFrontmatter.readingTime as ReadingTime | undefined) ??
-  estimateReadingTime(post.body ?? "");
+const stats = estimateReadingTime(post.body ?? "");
 const dateFormat = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "medium",
   timeZone: timezone || SITE.timezone,
@@ -129,7 +127,9 @@ const nextPost =
             </span>
           )
         }
-        <span><Icon name="clock-read" />{stats.minutes} min read</span>
+        <span data-reading-minutes={stats.minutes}
+          ><Icon name="clock-read" />{stats.minutes} min read</span
+        >
         <span data-reading-words={stats.words}>{wordCount} words</span>
       </div>
     </header>
@@ -215,7 +215,8 @@ const nextPost =
         >
         <form method="dialog">
           <button type="submit" aria-label="Close image preview" autofocus
-            ><Icon name="close-cross" /></button>
+            ><Icon name="close-cross" /></button
+          >
         </form>
       </div>
       <div class="reading-image-stage"><img alt="" /></div>

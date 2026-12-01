@@ -582,33 +582,15 @@ Mandarake Nakano（中野）是Mandarake的总店。是世界上最大、最繁�
 
 <style>
 .blog_img_wrapper {
-  text-align: center;
   margin: 2em auto;
 }
-    
-/* 中等屏幕：400px到800px之间使用固定400px */
-@media (min-width: 560px) and (max-width: 800px) {
-  .blog_img {
-    width: 560px;
-  }
-}
-/* 大屏幕：800px以上使用50% */
-@media (min-width: 800px) {
-  .blog_img {
-    width: 70%;
-  }
+
+.blog_img {
+  width: 70%;
 }
 
-/* 中等屏幕：400px到800px之间使用固定400px */
-@media (min-width: 320px) and (max-width: 800px) {
-  .blog_img_logo {
-    width: 320px;
-  }
-}
-/* 大屏幕：800px以上使用50% */
-@media (min-width: 800px) {
-  .blog_img_logo {
-    width: 40%;
-  }
+.blog_img_logo {
+  width: 40%;
+  border: 1px solid var(--border-hairline);
 }
 </style>

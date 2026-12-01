@@ -1,7 +1,7 @@
 (() => {
   const system = matchMedia("(prefers-color-scheme: dark)");
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  const metaColors = { light: "#f8f7f3", dark: "#0d1015" };
+  const metaColors = { light: "#f8f7f3", dark: "#181c22" };
   const storedTheme = () => {
     try {
       const value = localStorage.getItem("theme");
@@ -30,8 +30,6 @@
     for (const source of root.querySelectorAll('source[id^="mermaid-dark-"]')) {
       source.media = theme === "dark" ? "all" : "not all";
     }
-    const avatar = root.getElementById("blog-avatar");
-    if (avatar) avatar.dataset.theme = theme;
     if (notify)
       document.dispatchEvent(
         new CustomEvent("yarrow:theme-change", { detail: { theme } })

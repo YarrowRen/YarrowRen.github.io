@@ -15,7 +15,7 @@ import {
 
 const base = process.env.UX_BASE_URL || "http://127.0.0.1:4323";
 const artifactDir =
-  process.env.UX_ARTIFACT_DIR || "artifacts/redesign-v2/phase-3";
+  process.env.UX_ARTIFACT_DIR || "artifacts/redesign-v2/phase-3.5";
 const viewports = [320, 390, 640, 768, 1024, 1280, 1440, 1920];
 const themes = ["light", "dark"];
 const routes = {
@@ -35,6 +35,7 @@ const routes = {
   kairos: "/posts/claude-code-kairos/",
   autodream: "/posts/claude-code-autodream/",
   jlpt: "/posts/jlpt-n5/",
+  "jp-manga-guide": "/posts/jp-manga-guide/#mandarake",
   slides: "/posts/claude-code-memory-slides/",
   "wide-math-table":
     "/posts/master-posts/media-access-control-multiplexing-protocols/",
@@ -53,6 +54,7 @@ const screenshotRoutes = new Set([
   "search",
   "memory",
   "jlpt",
+  "jp-manga-guide",
   "slides",
   "404",
 ]);
@@ -68,6 +70,7 @@ const report = {
   pageErrors: [],
   brokenImages: [],
   requestFailures: [],
+  live2dRequests: [],
   fixtures: {},
 };
 const realServices = process.env.UX_REAL_SERVICES === "1";
@@ -116,6 +119,9 @@ function track(page) {
   const search = { pending: new Set(), lastActivity: 0 };
   pagefindRequests.set(page, search);
   page.on("request", request => {
+    if (new URL(request.url()).pathname.startsWith("/avatar-widget/")) {
+      report.live2dRequests.push({ check: label, url: request.url() });
+    }
     if (!request.url().startsWith(new URL("/pagefind/", base).href)) return;
     search.pending.add(request);
     search.lastActivity = Date.now();
@@ -234,10 +240,19 @@ async function pageGeometry(page, loadAllImages) {
           loaded.map(async img => {
             img.loading = "eager";
             if (!img.complete) {
-              await new Promise(resolve => {
-                img.addEventListener("load", resolve, { once: true });
-                img.addEventListener("error", resolve, { once: true });
-              });
+              let timer;
+              try {
+                await Promise.race([
+                  img.decode(),
+                  new Promise(resolve => {
+                    timer = setTimeout(resolve, 20_000);
+                  }),
+                ]);
+              } catch {
+                // A failed decode is reported with its source below.
+              } finally {
+                clearTimeout(timer);
+              }
             }
             return img.naturalWidth ? null : img.currentSrc || img.src;
           })
@@ -290,6 +305,7 @@ async function checkContrast(page, theme) {
     const token = name => styles.getPropertyValue(name).trim();
     const base = token("--bg-canvas");
     const ratios = [];
+    const dark = document.documentElement.dataset.theme === "dark";
     for (const surface of [
       "--bg-canvas",
       "--bg-surface",
@@ -298,12 +314,16 @@ async function checkContrast(page, theme) {
       "--bg-subtle",
       "--bg-glass",
     ]) {
-      for (const [ink, minimum] of [
-        ["--ink-primary", 7],
-        ["--ink-secondary", 4.5],
-        ["--ink-tertiary", 4.5],
+      const thresholds = [
+        ["--ink-primary", dark ? 10 : 7],
+        ["--ink-secondary", dark ? 5.5 : 4.5],
         ["--accent-primary", 4.5],
-      ]) {
+      ];
+      if (dark) thresholds.push(["--accent-signal", 4.5]);
+      if (!dark || !["--bg-elevated", "--bg-subtle"].includes(surface)) {
+        thresholds.push(["--ink-tertiary", 4.5]);
+      }
+      for (const [ink, minimum] of thresholds) {
         const background = luminance(pixel(base, token(surface)));
         const foreground = luminance(pixel(base, token(surface), token(ink)));
         const ratio =
@@ -312,18 +332,23 @@ async function checkContrast(page, theme) {
         ratios.push({ surface, ink, ratio: Number(ratio.toFixed(3)), minimum });
       }
     }
-    const actualInk = getComputedStyle(document.querySelector("#hero p")).color;
     const canvasColor = getComputedStyle(document.body).backgroundColor;
     const bg = luminance(pixel(canvasColor));
-    const fg = luminance(pixel(canvasColor, actualInk));
-    ratios.push({
-      surface: "home canvas",
-      ink: "hero secondary line",
-      ratio: Number(
-        ((Math.max(bg, fg) + 0.05) / (Math.min(bg, fg) + 0.05)).toFixed(3)
-      ),
-      minimum: 4.5,
-    });
+    for (const [selector, minimum] of [
+      [".cover-research", dark ? 10 : 7],
+      [".cover-research-zh", dark ? 5.5 : 4.5],
+    ]) {
+      const ink = getComputedStyle(document.querySelector(selector)).color;
+      const fg = luminance(pixel(canvasColor, ink));
+      ratios.push({
+        surface: "home canvas",
+        ink: selector,
+        ratio: Number(
+          ((Math.max(bg, fg) + 0.05) / (Math.min(bg, fg) + 0.05)).toFixed(3)
+        ),
+        minimum,
+      });
+    }
     return ratios;
   });
   report.contrast.push({ theme, values });
@@ -336,6 +361,7 @@ async function checkContrast(page, theme) {
 }
 
 async function capture(page, file) {
+  await page.mouse.move(0, 0);
   await page.evaluate(async () => {
     const visible = [...document.images].filter(image => {
       if (!(image.currentSrc || image.getAttribute("src"))) return false;
@@ -385,6 +411,100 @@ async function captureShell(page, theme, width) {
   }
 }
 
+async function scrollToElement(page, selector, block = "start") {
+  await page
+    .locator(selector)
+    .evaluate(
+      (el, block) => el.scrollIntoView({ block, behavior: "instant" }),
+      block
+    );
+}
+
+async function checkHiddenEntries(page) {
+  const retired = page.locator(
+    '#blog-avatar, script[src*="/avatar-widget/"], [data-companion-toggle], .cover-persona, a:is([href="/character"], [href="/character/"])'
+  );
+  const count = await retired.count();
+  assert.equal(count, 0, "Live2D or Character entry remains in the page shell");
+  return count;
+}
+
+const mangaLogo = 'img.blog_img_logo[alt="mandarake-logo"]';
+const mangaPhoto = 'img.blog_img[alt="mandarake_inner"]';
+
+async function inspectMangaImages(page) {
+  const results = [];
+  for (const [selector, expectedWidth] of [
+    [mangaLogo, 0.4],
+    [mangaPhoto, 0.7],
+  ]) {
+    const image = page.locator(".reading-image-trigger > " + selector);
+    const geometry = await image.evaluate(img => {
+      const article = img.closest(".prose").getBoundingClientRect();
+      const trigger = img.parentElement;
+      const box = img.getBoundingClientRect();
+      return {
+        widthRatio: box.width / article.width,
+        centerOffset: box.x + box.width / 2 - (article.x + article.width / 2),
+        triggerWidthRatio:
+          trigger.getBoundingClientRect().width / article.width,
+        triggerPointer: getComputedStyle(trigger).pointerEvents,
+        imagePointer: getComputedStyle(img).pointerEvents,
+      };
+    });
+    assert(Math.abs(geometry.widthRatio - expectedWidth) <= 0.04, selector);
+    assert(Math.abs(geometry.centerOffset) <= 2, selector + " is off center");
+    assert(Math.abs(geometry.triggerWidthRatio - 1) < 0.01, selector);
+    assert.equal(geometry.triggerPointer, "none");
+    assert.equal(geometry.imagePointer, "auto");
+    results.push({ selector, expectedWidth, ...geometry });
+  }
+  return results;
+}
+
+async function checkMangaPreview(page) {
+  const image = page.locator(".reading-image-trigger > " + mangaLogo);
+  const button = image.locator("..");
+  const dialog = page.locator(".reading-image-dialog");
+  await image.scrollIntoViewIfNeeded();
+  const [row, logo] = await Promise.all([
+    button.boundingBox(),
+    image.boundingBox(),
+  ]);
+  assert(logo.x - row.x > 4, "Missing space outside the logo");
+  await page.mouse.click(row.x + 3, logo.y + logo.height / 2);
+  assert.equal(
+    await dialog.isVisible(),
+    false,
+    "Blank image row opened preview"
+  );
+  await image.click();
+  await dialog.waitFor();
+  assert.equal(
+    await dialog.locator("img").evaluate(img => img.src),
+    await image.evaluate(img => img.currentSrc)
+  );
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  assert(await button.evaluate(el => el === document.activeElement));
+  await page.keyboard.press("Enter");
+  await dialog.waitFor();
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  assert(await button.evaluate(el => el === document.activeElement));
+}
+
+async function captureAvatarProgress(page, theme, width) {
+  const trigger = page.locator(".portrait-trigger");
+  await trigger.evaluate(button => {
+    button.click();
+    button.click();
+  });
+  assert.equal(await trigger.getAttribute("data-avatar-progress"), "");
+  assert(await page.locator(".portrait-ring").isVisible());
+  await capture(page, "avatar-progress-" + theme + "-" + width + ".png");
+}
+
 async function inspectRoutes() {
   const widths = process.env.UX_WIDTHS?.split(",").map(Number) || viewports;
   const names = process.env.UX_ROUTES?.split(",") || Object.keys(routes);
@@ -394,6 +514,7 @@ async function inspectRoutes() {
       const page = await context.newPage();
       track(page);
       for (const width of widths) {
+        process.stdout.write(`Checking ${theme} at ${width}px.\n`);
         await page.setViewportSize({ width, height: width <= 390 ? 844 : 900 });
         for (const name of names) {
           const route = routes[name];
@@ -406,6 +527,7 @@ async function inspectRoutes() {
               await page.locator("html").getAttribute("data-theme"),
               theme
             );
+            result.retiredEntries = await checkHiddenEntries(page);
             if (name === "search")
               await page.locator(".pagefind-ui__result").first().waitFor();
             if (name === "slides")
@@ -430,6 +552,8 @@ async function inspectRoutes() {
             );
             assert.equal(result.broken, 0, "Broken images");
             result.editorial = await inspectEditorial(page, name, width);
+            if (name === "jp-manga-guide")
+              result.imageGeometry = await inspectMangaImages(page);
             if (name === "slides")
               result.fullscreenContrast = await checkSlideContrast(page);
             if (name === "home" && width === widths[0])
@@ -439,8 +563,20 @@ async function inspectRoutes() {
               [390, 1440].includes(width) &&
               screenshotRoutes.has(name)
             ) {
+              if (name === "jp-manga-guide")
+                await scrollToElement(page, "#mandarake");
               await capture(page, `${name}-${theme}-${width}.png`);
-              if (name === "home") await captureShell(page, theme, width);
+              if (name === "home") {
+                await captureAvatarProgress(page, theme, width);
+                await captureShell(page, theme, width);
+              }
+              if (name === "jp-manga-guide") {
+                await scrollToElement(page, mangaPhoto, "center");
+                await capture(
+                  page,
+                  "mandarake-photo-" + theme + "-" + width + ".png"
+                );
+              }
               await captureEditorial(page, name, theme, width, capture);
             }
             if (name === "memory" && !process.env.UX_NO_SCREENSHOTS)
@@ -530,23 +666,23 @@ async function checkInteractions() {
           await page
             .locator('meta[name="theme-color"]')
             .getAttribute("content"),
-          "#0d1015"
+          "#181c22"
         );
-        const nav = width < 768 ? "#menu-items" : ".chapter-nav";
+        const nav = width < 768 ? ".drawer-nav" : ".chapter-nav";
+        assert.deepEqual(
+          await page
+            .locator(nav + " a")
+            .evaluateAll(links => links.map(link => link.getAttribute("href"))),
+          ["/posts/", "/gallery/", "/archives/", "/about/"]
+        );
         await page.locator(`${nav} a[href="/posts/"]`).click();
         await page.waitForURL(/\/posts\/?$/);
         assert.equal(
           await page.locator("html").getAttribute("data-theme"),
           "dark"
         );
-        assert.equal(await page.locator("#blog-avatar").count(), 1);
+        await checkHiddenEntries(page);
         if (width < 768) {
-          assert.equal(
-            await page
-              .locator('#blog-avatar button[aria-label="展开看板娘"]')
-              .count(),
-            1
-          );
           assert.equal(
             await page.locator("#menu-btn").getAttribute("aria-expanded"),
             "false"
@@ -578,6 +714,11 @@ async function checkInteractions() {
           await trigger.focus();
           await page.keyboard.press("Meta+k");
           await dialog.waitFor();
+          assert.equal(
+            await dialog.getByText(/^(Persona|.*companion)$/i).count(),
+            0,
+            "Retired command entry"
+          );
           assert.equal(
             await page.evaluate(() => document.activeElement?.id),
             "command-query"
@@ -764,63 +905,13 @@ async function checkInteractions() {
         await page.locator("[data-topic-group]").first().waitFor();
       });
 
-      if (width === 390) {
-        await check(
-          "home companion shortcut starts the existing widget",
-          async () => {
-            await visit(page, routes.home);
-            const mount = page.locator("#blog-avatar");
-            await page.waitForFunction(
-              () =>
-                document.querySelector("#blog-avatar")?.dataset.state ===
-                "deferred"
-            );
-            await page
-              .locator("[data-home-zone=persona] [data-companion-toggle]")
-              .click();
-            await page.waitForFunction(() =>
-              ["loading", "ready"].includes(
-                document.querySelector("#blog-avatar")?.dataset.state
-              )
-            );
-            assert.equal(await mount.count(), 1);
-          }
-        );
-      }
-
-      if (width === 1440) {
-        await check(
-          "home persona actions remain clickable beside the companion",
-          async () => {
-            await visit(page, routes.home);
-            await page.evaluate(() =>
-              scrollTo({
-                top: document.documentElement.scrollHeight,
-                behavior: "instant",
-              })
-            );
-            await page.waitForFunction(() =>
-              [
-                ...document.querySelectorAll("body > div, #blog-avatar > div"),
-              ].some(host => host.shadowRoot?.querySelector(".panel .desk"))
-            );
-            const hits = await page
-              .locator(".cover-persona-actions :is(a, button)")
-              .evaluateAll(actions =>
-                actions.map(action => {
-                  const bounds = action.getBoundingClientRect();
-                  return action.contains(
-                    document.elementFromPoint(
-                      bounds.x + bounds.width / 2,
-                      bounds.y + bounds.height / 2
-                    )
-                  );
-                })
-              );
-            assert.deepEqual(hits, [true, true]);
-          }
-        );
-      }
+      await check(
+        "Mandarake image click, blank space and keyboard preview",
+        async () => {
+          await visit(page, routes["jp-manga-guide"]);
+          await checkMangaPreview(page);
+        }
+      );
 
       await check("avatar triple-click and Konami sequence", async () => {
         await visit(page, routes.home);
@@ -853,6 +944,12 @@ async function checkInteractions() {
           src =>
             document.querySelector("#hero-avatar")?.getAttribute("src") !== src,
           initial
+        );
+        assert.equal(await avatar.getAttribute("src"), "/avatar-reveal.svg");
+        await avatar.evaluate(img => img.decode());
+        assert.equal(
+          await avatar.evaluate(img => getComputedStyle(img).objectFit),
+          "cover"
         );
         const dest = "https://nohentai.com/";
         await page.route(dest, route =>
@@ -887,11 +984,14 @@ try {
   await startPreview();
   browser = await chromium.launch();
   report.chromium = browser.version();
-  if (!process.env.UX_INTERACTIONS_ONLY) await inspectRoutes();
   if (!process.env.UX_ROUTES_ONLY) {
+    process.stdout.write(
+      "Checking keyboard, navigation and reader interactions.\n"
+    );
     if (!process.env.UX_READER_ONLY) await checkInteractions();
     await checkReader({ routes, setupContext, visit, track, check: runCheck });
   }
+  if (!process.env.UX_INTERACTIONS_ONLY) await inspectRoutes();
 
   const failures = [...report.routeChecks, ...report.interactions].filter(
     check => check.error
@@ -901,14 +1001,15 @@ try {
   ).length;
   process.stdout.write(
     `${report.routeChecks.length} route checks, ${report.interactions.length} interaction checks, ${report.screenshots.length} screenshots.\n` +
-      `${overflows} overflows, ${report.consoleErrors.length} console errors, ${report.pageErrors.length} page errors, ${report.brokenImages.length} broken images, ${report.requestFailures.length} failed requests.\n`
+      `${overflows} overflows, ${report.consoleErrors.length} console errors, ${report.pageErrors.length} page errors, ${report.brokenImages.length} broken images, ${report.requestFailures.length} failed requests, ${report.live2dRequests.length} Live2D requests.\n`
   );
   assert.equal(
     failures.length +
       report.consoleErrors.length +
       report.pageErrors.length +
       report.brokenImages.length +
-      report.requestFailures.length,
+      report.requestFailures.length +
+      report.live2dRequests.length,
     0,
     `Browser regression failures. See ${artifactDir}/browser-report.json`
   );

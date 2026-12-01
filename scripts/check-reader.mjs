@@ -7,39 +7,6 @@ const sheet = ".reading-sheet";
 const summary = `${section} summary`;
 const imageDialog = ".reading-image-dialog";
 
-async function checkCompanionClearance(page) {
-  // The precompiled widget creates a host before transferring it into #blog-avatar.
-  await page.waitForFunction(() =>
-    [...document.querySelectorAll("body > div, #blog-avatar > div")].some(
-      host => host.shadowRoot?.querySelector(".panel .desk")
-    )
-  );
-  const clearance = await page.evaluate(() => {
-    const host = [
-      ...document.querySelectorAll("body > div, #blog-avatar > div"),
-    ].find(element => element.shadowRoot?.querySelector(".panel .desk"));
-    const companion = host.shadowRoot
-      .querySelector(".panel")
-      .getBoundingClientRect();
-    const footer = document
-      .querySelector(".reading-rail .reading-rail-links")
-      .getBoundingClientRect();
-    const link = document.querySelector(".reading-rail a[href='#comments']");
-    const bounds = link.getBoundingClientRect();
-    const hit = document.elementFromPoint(
-      bounds.x + bounds.width / 2,
-      bounds.y + bounds.height / 2
-    );
-    return { gap: companion.top - footer.bottom, hitLink: link.contains(hit) };
-  });
-  assert(
-    clearance.gap >= 0,
-    `Reading rail overlaps the companion by ${-clearance.gap}px`
-  );
-  assert(clearance.hitLink, "Companion intercepted the Comments link");
-  return clearance;
-}
-
 async function goToSection(page, index) {
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   const slug = await page
@@ -122,15 +89,9 @@ async function checkToc(page, width) {
     `${desktop ? rail : mobile ? sheet : section} [data-reading-progress]`
   );
   if (mobile) {
-    const launcher = page.locator(
-      '#blog-avatar button[aria-label="展开看板娘"]'
-    );
-    const [pillBox, avatarBox] = await Promise.all([
-      trigger.boundingBox(),
-      launcher.boundingBox(),
-    ]);
+    const pillBox = await trigger.boundingBox();
     assert.equal(pillBox.height, 44);
-    assert(pillBox.x + pillBox.width < avatarBox.x);
+    assert(Math.abs(pillBox.x + pillBox.width / 2 - width / 2) < 1);
     assert.match(
       await trigger.evaluate(element =>
         element.style.getPropertyValue("--reading-progress")
@@ -210,11 +171,9 @@ async function checkToc(page, width) {
     assert.equal(Math.round(railBox.y), 96);
     assert.equal(railBox.width, 240);
     const railFooter = await list.locator(".reading-rail-links").boundingBox();
-    assert(
-      railFooter.y + railFooter.height <= page.viewportSize().height - 104
-    );
-    assert.equal(articleBox.width, 720);
-    assert.equal(railBox.x - articleBox.x - articleBox.width, 64);
+    assert(railFooter.y + railFooter.height <= page.viewportSize().height - 32);
+    assert.equal(articleBox.width, 864);
+    assert.equal(railBox.x - articleBox.x - articleBox.width, 48);
     assert.equal(
       await list
         .locator(".reading-rail-indicator")
@@ -345,7 +304,7 @@ async function checkSpecialArticles(page, routes, visit, width) {
     .locator(".reading-image-trigger:has(picture source[id^=mermaid-dark-])")
     .first();
   const source = await mermaid.locator("img").evaluate(img => img.currentSrc);
-  await mermaid.click();
+  await mermaid.locator("img").click();
   const preview = page.locator(imageDialog);
   await preview.waitFor();
   assert.equal(await preview.locator("img").getAttribute("src"), source);
@@ -372,7 +331,7 @@ async function checkSpecialArticles(page, routes, visit, width) {
   assert.equal(await page.locator(".reading-toc").count(), 0);
   if (width >= 1280)
     assert(
-      (await page.locator("iframe[title*='Memory']").boundingBox()).width > 720
+      (await page.locator("iframe[title*='Memory']").boundingBox()).width > 864
     );
 
   await visit(page, routes["wide-math-table"]);
@@ -527,17 +486,6 @@ export async function checkReader({
         await visit(page, routes.memory);
         await checkToc(page, width);
       });
-      if (width === 1440) {
-        await check(
-          width,
-          "desktop rail links clear the companion panel",
-          async () => {
-            await visit(page, routes.memory);
-            await goToSection(page, 3);
-            return checkCompanionClearance(page);
-          }
-        );
-      }
       if (width !== 1024) {
         await check(width, "article-only Zen control and command action", () =>
           checkZen(page, routes, visit, width)

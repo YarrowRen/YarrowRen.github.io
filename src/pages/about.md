@@ -1,7 +1,7 @@
 ---
 layout: ../layouts/AboutLayout.astro
 title: About
-description: NLP algorithm engineer focused on retrieval, language models, and multi-agent systems.
+description: NLP algorithm engineer focused on large language models, model training, and multi-agent systems.
 ---
 
 <section class="editorial-section" aria-labelledby="about-chronology">
@@ -38,10 +38,10 @@ description: NLP algorithm engineer focused on retrieval, language models, and m
 <section class="editorial-section about-stack" aria-labelledby="about-stack">
   <h2 class="editorial-display" id="about-stack">Research stack</h2>
   <dl>
-    <div><dt>Language</dt><dd>Natural language processing, LLMs, chatbots</dd></div>
-    <div><dt>Retrieval</dt><dd>Retrieval-augmented generation (RAG)</dd></div>
-    <div><dt>Agents</dt><dd>Multi-agent systems and architecture</dd></div>
-    <div><dt>Applied ML</dt><dd>Multimodal LLMs and enterprise AI platforms</dd></div>
+    <div><dt>LLM</dt><dd>Large language models and multimodal LLMs</dd></div>
+    <div><dt>Model Training</dt><dd>Pretraining, post-training and fine-tuning, and alignment</dd></div>
+    <div><dt>MAS</dt><dd>Multi-agent systems and architecture</dd></div>
+    <div><dt>Applied ML</dt><dd>Enterprise AI platforms and chatbots</dd></div>
   </dl>
   <div class="about-contact" aria-labelledby="about-contact">
     <h3 id="about-contact">Contact</h3>

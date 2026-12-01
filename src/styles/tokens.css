@@ -19,7 +19,7 @@
 
   --container-wide: 82.5rem;
   --container-standard: 67.5rem;
-  --container-reading: 45rem;
+  --container-reading: 54rem;
   --layout-gutter: clamp(1rem, 3vw, 2.5rem);
   --header-height: 4rem;
   --radius-control: 0.375rem;
@@ -62,21 +62,21 @@
 html[data-theme="dark"] {
   /* Optical Obsidian */
   color-scheme: dark;
-  --bg-canvas: #0d1015;
-  --bg-surface: #141820;
-  --bg-elevated: #191e27;
-  --bg-overlay: rgba(20, 24, 32, 0.96);
-  --bg-subtle: #1d232e;
-  --bg-glass: rgba(13, 16, 21, 0.9);
-  --ink-primary: #eceae4;
-  --ink-secondary: #a1a9b5;
-  --ink-tertiary: #8d96a5;
-  --border-hairline: #252c38;
-  --border-strong: #465268;
+  --bg-canvas: #181c22;
+  --bg-surface: #20252d;
+  --bg-elevated: #272d36;
+  --bg-overlay: rgba(32, 37, 45, 0.96);
+  --bg-subtle: #2b313b;
+  --bg-glass: rgba(24, 28, 34, 0.88);
+  --ink-primary: #e2dfd7;
+  --ink-secondary: #a6aeba;
+  --ink-tertiary: #8c95a3;
+  --border-hairline: #343b46;
+  --border-strong: #4e5868;
   --accent-primary: #89adff;
   --accent-primary-soft: rgba(110, 158, 255, 0.14);
   --accent-signal: #eab84a;
-  --on-accent: #0d1015;
+  --on-accent: #181c22;
   --modal-scrim: rgb(2 4 8 / 68%);
   --paper-opacity: 0.03;
 }
@@ -100,17 +100,17 @@ html[data-theme="dark"] {
   }
 
   html[data-theme="dark"] {
-    --bg-canvas: oklch(15.2% 0.01 255);
-    --bg-surface: oklch(19% 0.012 255);
-    --bg-elevated: oklch(22% 0.014 255);
-    --bg-overlay: oklch(19% 0.012 255 / 0.96);
-    --bg-subtle: oklch(23.5% 0.014 255);
-    --bg-glass: oklch(15.2% 0.01 255 / 0.9);
-    --ink-primary: oklch(93.5% 0.006 85);
-    --ink-secondary: oklch(71.5% 0.012 250);
-    --ink-tertiary: oklch(66% 0.019 250);
-    --border-hairline: oklch(26.5% 0.014 255);
-    --border-strong: oklch(40% 0.025 255);
+    --bg-canvas: oklch(21.5% 0.01 250);
+    --bg-surface: oklch(25.2% 0.011 250);
+    --bg-elevated: oklch(28.5% 0.012 250);
+    --bg-overlay: oklch(25.2% 0.011 250 / 0.96);
+    --bg-subtle: oklch(30% 0.012 250);
+    --bg-glass: oklch(21.5% 0.01 250 / 0.88);
+    --ink-primary: oklch(90.5% 0.008 85);
+    --ink-secondary: oklch(74.5% 0.01 250);
+    --ink-tertiary: oklch(64% 0.012 250);
+    --border-hairline: oklch(33.5% 0.013 250);
+    --border-strong: oklch(44% 0.016 250);
     --accent-primary: oklch(76% 0.125 255);
     --accent-primary-soft: oklch(71.5% 0.145 255 / 0.14);
     --accent-signal: oklch(78.5% 0.145 78);

@@ -198,6 +198,35 @@ assert.match(jlpt, /data-reading-words="[1-9]\d{2,}"/);
 assert(tocPages > 0);
 
 const home = readFileSync(join(dist, "index.html"), "utf8");
+const index = readFileSync(join(dist, "posts/index.html"), "utf8");
+const readingSamples = [];
+for (const slug of ["jlpt-n5", "claude-code-memory"]) {
+  const detail = readFileSync(join(dist, "posts", slug, "index.html"), "utf8");
+  const minutes = detail.match(/\bdata-reading-minutes="(\d+)"/)?.[1];
+  assert(Number(minutes) > 0, `Missing reading duration: ${slug}`);
+  for (const [name, list] of [
+    ["home", home],
+    ["posts", index],
+  ]) {
+    const rows = list.matchAll(
+      /<li\b[^>]*data-publication="index"[^>]*>[\s\S]*?<\/li>/g
+    );
+    const row = [...rows].find(([html]) =>
+      html.includes(`href="/posts/${slug}"`)
+    )?.[0];
+    assert(row, `Reading duration sample is missing from ${name}: ${slug}`);
+    assert.equal(
+      row.match(/\bdata-reading-minutes="(\d+)"/)?.[1],
+      minutes,
+      `Reading duration differs on ${name}: ${slug}`
+    );
+  }
+  readingSamples.push(`${slug} ${minutes} min`);
+}
+process.stdout.write(
+  `Verified matching reading durations on homepage, posts, and article pages (${readingSamples.join(", ")}).\n`
+);
+
 assert.match(
   home,
   /<meta property="og:image" content="https:\/\/yarrow\.ren\/og\.png"/

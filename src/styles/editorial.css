@@ -205,7 +205,7 @@
 @media (min-width: 700px) {
   .publication-index,
   .publication-archive {
-    grid-template-columns: 7rem minmax(0, 1fr) minmax(8rem, 15%) 1rem;
+    grid-template-columns: 6.5rem minmax(0, 1fr) minmax(9rem, 14%) 1rem;
     align-items: baseline;
     gap: 1.25rem;
   }
@@ -222,13 +222,6 @@
   .publication-row:not(.publication-featured) .publication-arrow {
     grid-column: 4;
     grid-row: 1;
-  }
-}
-
-@media (min-width: 1050px) {
-  .publication-index,
-  .publication-archive {
-    grid-template-columns: 8rem minmax(0, 1fr) minmax(10rem, 18%) 1rem;
   }
 }
 
