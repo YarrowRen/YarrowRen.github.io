@@ -2,110 +2,307 @@
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
-import fs from "fs";
-import path from "path";
+import Icon from "@/components/icons/Icon.astro";
+import GalleryPicture from "@/components/gallery/GalleryPicture.astro";
+import { describeAlbum } from "@/components/gallery/data";
+import manifest from "@/generated/gallery-manifest.json";
+import "@/styles/gallery.css";
 
-import Main from "@/layouts/Main.astro";
-
-const albumDir = path.resolve("public/assets/gallery");
-
-type Album = {
-  folder: string;
-  title: string;
-  date?: string;
-  location?: string;
-  description?: string;
-  cover: string | null;
-};
-
-let albums: Album[] = [];
-
-if (fs.existsSync(albumDir)) {
-  const folderNames = fs.readdirSync(albumDir).filter((name) => {
-    const fullPath = path.join(albumDir, name);
-    return fs.statSync(fullPath).isDirectory();
-  });
-
-  albums = folderNames.map((folder) => {
-    const folderPath = path.join(albumDir, folder);
-    const metaPath = path.join(folderPath, "meta.json");
-
-    let meta: Partial<Album> = {};
-    if (fs.existsSync(metaPath)) {
-      try {
-        meta = JSON.parse(fs.readFileSync(metaPath, "utf-8"));
-      } catch (e) {
-        process.emitWarning(`读取 meta.json 失败: ${folder}: ${e}`);
-      }
-    }
-
-    const files = fs.readdirSync(folderPath).filter((f) =>
-      /\.(jpe?g|png|webp|gif)$/i.test(f)
-    );
-
-    let coverFile = meta.cover || files.find((f) => f.toLowerCase() === "cover.jpeg");
-
-    const coverImage = coverFile
-      ? `/assets/gallery/${folder}/${coverFile}`
-      : files.length > 0
-        ? `/assets/gallery/${folder}/${files.sort()[0]}`
-        : null;
-
-    return {
-      folder,
-      title: meta.title || folder,
-      date: meta.date,
-      location: meta.location,
-      description: meta.description,
-      cover: coverImage,
-    };
-  });
-
-  // 按日期降序排序（最新优先），无日期的排后
-  albums.sort((a, b) => {
-    if (!a.date) return 1;
-    if (!b.date) return -1;
-    return new Date(b.date).getTime() - new Date(a.date).getTime();
-  });
-}
+const albums = manifest.albums
+  .map(album => ({ ...album, ...describeAlbum(album) }))
+  .sort((a, b) => (b.metadata.date || "").localeCompare(a.metadata.date || ""));
+const frameCount = albums.reduce((sum, album) => sum + album.photos.length, 0);
+const regions = ["All", "Japan", "New Zealand"] as const;
 ---
 
-<Layout noindex={true}>
+<Layout title="Visual Archive" noindex={true}>
   <Header />
+  <main
+    id="main-content"
+    data-editorial
+    class="editorial-page exhibition-page"
+    data-gallery-index
+  >
+    <header class="exhibition-heading">
+      <h1 class="editorial-title">Visual Archive</h1>
+      <p class="editorial-meta">
+        {albums.length} Expeditions <span>·</span>
+        {frameCount} Frames <span>·</span> JP &amp; NZ
+      </p>
+    </header>
 
-  <Main pageTitle="📁 Gallery" pageDesc="A visual archive of places I've explored and captured.">
-    {albums.length === 0 ? (
-      <p class="text-secondary italic">暂无相册，快去旅行吧！🌏</p>
-    ) : (
-      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-        {albums.map(({ folder, title, cover, date }) => (
-          <a
-            href={`/gallery/${folder}`}
-            class="block bg-[var(--bg-surface)] border rounded-md hover:border-accent overflow-hidden"
-          >
-            {cover && (
-              <img
-                src={cover}
-                alt={`封面 - ${title}`}
-                class="w-full h-48 object-cover"
-              />
-            )}
-            <div class="p-4">
-              <h2 class="text-xl font-semibold capitalize text-foreground">{title}</h2>
-              {/* {location && <p class="text-sm text-secondary">{location}</p>} */}
-              {date && <p class="text-sm text-secondary">{date}</p>}
-              {/* {description && (
-                <p class="text-sm text-gray-600 dark:text-gray-300 mt-1 line-clamp-2">
-                  {description}
-                </p>
-              )} */}
-              <p class="text-sm text-secondary mt-2">View &rarr;</p>
-            </div>
-          </a>
-        ))}
+    <div class="exhibition-controls">
+      <div
+        class="exhibition-filters"
+        role="group"
+        aria-label="Filter by region"
+      >
+        {
+          regions.map(region => (
+            <button
+              type="button"
+              data-region-filter={region}
+              aria-pressed={region === "All"}
+            >
+              {region}{" "}
+              <span class="numeric">
+                {region === "All"
+                  ? albums.length
+                  : albums.filter(album => album.country === region).length}
+              </span>
+            </button>
+          ))
+        }
       </div>
-    )}
-  </Main>
+      <div class="exhibition-views" role="group" aria-label="Gallery view">
+        <button
+          type="button"
+          data-gallery-view="exhibition"
+          aria-controls="exhibition-grid"
+          aria-pressed="true"
+        >
+          <Icon name="view-exhibition" /> Exhibition Grid
+        </button>
+        <button
+          type="button"
+          data-gallery-view="index"
+          aria-controls="exhibition-index"
+          aria-pressed="false"
+        >
+          <Icon name="view-index" /> Index List
+        </button>
+      </div>
+    </div>
+    <p class="sr-only" data-filter-status role="status"></p>
 
+    <ul
+      id="exhibition-grid"
+      class="exhibition-grid"
+      aria-label="Photography exhibitions"
+    >
+      {
+        albums.map(
+          (
+            { href, name, country, cover, coordinateLabel, photos, metadata },
+            index
+          ) => (
+            <li data-region={country} data-layout-slot={index % 4}>
+              <a href={href} class="exhibition-plate">
+                {cover && (
+                  <div class="exhibition-plate-media">
+                    <GalleryPicture photo={cover} priority={index === 0} />
+                    <span class="exhibition-plate-coordinates editorial-meta">
+                      {coordinateLabel} · {photos.length} Frames
+                    </span>
+                  </div>
+                )}
+                <div class="exhibition-plate-label">
+                  <div>
+                    <h2>{name}</h2>
+                    <p class="editorial-meta">
+                      {country}
+                      {metadata.date && (
+                        <>
+                          {" "}
+                          <span>·</span>{" "}
+                          <time datetime={metadata.date}>{metadata.date}</time>
+                        </>
+                      )}
+                    </p>
+                  </div>
+                  <Icon name="arrow-up-right" />
+                </div>
+              </a>
+            </li>
+          )
+        )
+      }
+    </ul>
+
+    <div id="exhibition-index" hidden>
+      <table class="exhibition-table" aria-label="Expedition index">
+        <thead>
+          <tr
+            ><th scope="col">No.</th><th scope="col">Expedition</th><th
+              scope="col">Coordinates</th
+            ><th scope="col">Date</th><th scope="col">Frames</th></tr
+          >
+        </thead>
+        <tbody>
+          {
+            albums.map(
+              (
+                {
+                  href,
+                  name,
+                  country,
+                  cover,
+                  coordinateLabel,
+                  photos,
+                  metadata,
+                },
+                index
+              ) => (
+                <tr
+                  data-region={country}
+                  data-preview-webp={cover?.webp.src}
+                  data-preview-avif={cover?.avif.src}
+                  data-preview-lqip={cover?.lqip}
+                >
+                  <td>{String(index + 1).padStart(2, "0")}</td>
+                  <th scope="row">
+                    <a href={href}>
+                      {name} <Icon name="arrow-up-right" />
+                    </a>
+                  </th>
+                  <td>{coordinateLabel || "—"}</td>
+                  <td>
+                    {metadata.date ? (
+                      <time datetime={metadata.date}>{metadata.date}</time>
+                    ) : (
+                      "—"
+                    )}
+                  </td>
+                  <td>{photos.length}</td>
+                </tr>
+              )
+            )
+          }
+        </tbody>
+      </table>
+      <picture class="exhibition-index-preview" aria-hidden="true">
+        <source type="image/avif" />
+        <img
+          alt=""
+          width="240"
+          height="160"
+          decoding="async"
+          fetchpriority="low"
+        />
+      </picture>
+    </div>
+  </main>
   <Footer />
 </Layout>
+
+<script>
+  import { revealGalleryImages } from "@/scripts/gallery";
+
+  document.addEventListener("astro:page-load", () => {
+    const root = document.querySelector<HTMLElement>("[data-gallery-index]");
+    if (!root) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    document.addEventListener("astro:before-swap", () => controller.abort(), {
+      once: true,
+      signal,
+    });
+    revealGalleryImages(root, signal);
+
+    const controls = root.querySelector<HTMLElement>(".exhibition-controls")!;
+    const grid = root.querySelector<HTMLElement>("#exhibition-grid")!;
+    const index = root.querySelector<HTMLElement>("#exhibition-index")!;
+    const filters = controls.querySelectorAll<HTMLButtonElement>(
+      "[data-region-filter]"
+    );
+    const views = controls.querySelectorAll<HTMLButtonElement>(
+      "[data-gallery-view]"
+    );
+    const status = root.querySelector<HTMLElement>("[data-filter-status]")!;
+    const preview = root.querySelector<HTMLPictureElement>(
+      ".exhibition-index-preview"
+    )!;
+    const desktop = matchMedia(
+      "(min-width: 1024px) and (hover: hover), (min-width: 1024px) and (any-pointer: fine)"
+    );
+    let region = "All";
+    let view = "exhibition";
+
+    function apply() {
+      let count = 0;
+      for (const plate of grid.querySelectorAll<HTMLElement>("[data-region]")) {
+        plate.hidden = region !== "All" && plate.dataset.region !== region;
+        if (!plate.hidden) plate.dataset.layoutSlot = String(count++ % 4);
+      }
+      for (const row of index.querySelectorAll<HTMLElement>("[data-region]")) {
+        row.hidden = region !== "All" && row.dataset.region !== region;
+      }
+      grid.hidden = view !== "exhibition";
+      index.hidden = view !== "index";
+      filters.forEach(button =>
+        button.setAttribute(
+          "aria-pressed",
+          String(button.dataset.regionFilter === region)
+        )
+      );
+      views.forEach(button =>
+        button.setAttribute(
+          "aria-pressed",
+          String(button.dataset.galleryView === view)
+        )
+      );
+      status.textContent = `${count} ${count === 1 ? "expedition" : "expeditions"}`;
+      preview.removeAttribute("data-active");
+    }
+
+    function showPreview(row: HTMLElement | null) {
+      if (!desktop.matches || !row?.dataset.previewWebp) {
+        preview.removeAttribute("data-active");
+        return;
+      }
+      const img = preview.querySelector("img")!;
+      preview.style.setProperty(
+        "--gallery-lqip",
+        `url("${row.dataset.previewLqip}")`
+      );
+      preview.querySelector("source")!.srcset = row.dataset.previewAvif ?? "";
+      img.src = row.dataset.previewWebp;
+      const top =
+        row.getBoundingClientRect().top - index.getBoundingClientRect().top;
+      preview.style.setProperty(
+        "--preview-top",
+        `${Math.max(0, Math.min(top - 35, index.offsetHeight - preview.offsetHeight))}px`
+      );
+      preview.setAttribute("data-active", "");
+    }
+
+    controls.addEventListener(
+      "click",
+      event => {
+        const button = (event.target as Element).closest("button");
+        if (button?.dataset.regionFilter) region = button.dataset.regionFilter;
+        if (button?.dataset.galleryView) view = button.dataset.galleryView;
+        if (button) apply();
+      },
+      { signal }
+    );
+    index.addEventListener(
+      "pointerover",
+      event => {
+        if (event.pointerType !== "touch")
+          showPreview((event.target as Element).closest("tbody tr"));
+      },
+      { signal }
+    );
+    index.addEventListener(
+      "pointerleave",
+      () => showPreview(index.querySelector("tbody tr:focus-within")),
+      { signal }
+    );
+    index.addEventListener(
+      "focusin",
+      event => showPreview((event.target as Element).closest("tbody tr")),
+      { signal }
+    );
+    index.addEventListener(
+      "focusout",
+      event =>
+        showPreview(
+          event.relatedTarget instanceof Element
+            ? event.relatedTarget.closest("tbody tr")
+            : null
+        ),
+      { signal }
+    );
+  });
+</script>

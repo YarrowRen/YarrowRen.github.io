@@ -3,7 +3,7 @@ import Layout from "@/layouts/Layout.astro";
 import Main from "@/layouts/Main.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
-import Icon from "@/components/icons/Icon.astro";
+import ExhibitionLightbox from "@/components/gallery/ExhibitionLightbox.astro";
 import Palette from "@/components/character/Palette.astro";
 import DossierImage from "@/components/character/DossierImage.astro";
 import {
@@ -48,7 +48,7 @@ const stages = [
 <Layout title="Character Dossier | Yarrow Ren" noindex={true}>
   <Header />
   <Main editorial pageTitle="Character Dossier">
-    <div class="dossier" data-dossier>
+    <div class="dossier" data-dossier data-exhibition-root>
       <section
         class="editorial-section dossier-intro"
         aria-labelledby="dossier-name"
@@ -246,31 +246,7 @@ const stages = [
         Seedance 1.0 Pro
       </p>
 
-      <dialog
-        id="image-modal"
-        class="dossier-dialog"
-        closedby="any"
-        aria-labelledby="modal-caption"
-      >
-        <div class="dossier-dialog-bar">
-          <p id="modal-caption" aria-live="polite"></p>
-          <span class="editorial-meta numeric" data-preview-count></span>
-          <button
-            type="button"
-            data-preview-step="-1"
-            aria-label="Previous plate"><Icon name="arrow-left" /></button
-          >
-          <button type="button" data-preview-step="1" aria-label="Next plate"
-            ><Icon name="arrow-right" /></button
-          >
-          <form method="dialog">
-            <button type="submit" aria-label="Close image preview" autofocus
-              ><Icon name="close-cross" /></button
-            >
-          </form>
-        </div>
-        <img id="modal-image" alt="" />
-      </dialog>
+      <ExhibitionLightbox />
     </div>
   </Main>
   <Footer />

@@ -1,0 +1,36 @@
+---
+import type { GalleryPhoto } from "./data";
+
+interface Props {
+  photo: GalleryPhoto;
+  alt?: string;
+  priority?: boolean;
+  medium?: boolean;
+  class?: string;
+}
+const {
+  photo,
+  alt = "",
+  priority = false,
+  medium = false,
+  class: className,
+} = Astro.props;
+const image = medium ? photo.medium : photo.webp;
+---
+
+<picture
+  class:list={["gallery-picture", className]}
+  data-gallery-media
+  style={`--gallery-lqip: url("${photo.lqip}"); --gallery-color: ${photo.dominantColor}`}
+>
+  {!medium && <source type="image/avif" srcset={photo.avif.src} />}
+  <img
+    src={image.src}
+    {alt}
+    width={image.width}
+    height={image.height}
+    loading={priority ? undefined : "lazy"}
+    fetchpriority={priority ? "high" : undefined}
+    decoding="async"
+  />
+</picture>

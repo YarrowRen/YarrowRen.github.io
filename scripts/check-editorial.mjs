@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-const dossierPreview = "#image-modal";
+const dossierPreview = ".exhibition-lightbox";
 
 export async function inspectEditorial(page, name, width) {
   if (name === "home") {
@@ -264,7 +264,7 @@ export async function captureEditorial(page, name, theme, width, capture) {
 
 export async function checkDossier(page) {
   const preview = page.locator(dossierPreview);
-  const image = page.locator("#modal-image");
+  const image = page.locator("[data-exhibition-stage] img");
   const portrait = page.locator(".dossier-intro .character-image");
   await portrait.focus();
   await page.keyboard.press("Enter");

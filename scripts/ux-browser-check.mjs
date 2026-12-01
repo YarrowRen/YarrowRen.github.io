@@ -5,6 +5,14 @@ import { request as httpRequest } from "node:http";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
+import {
+  captureGallery,
+  checkGalleryIndex,
+  checkGalleryLightbox,
+  checkGalleryRoom,
+  installLayoutShiftObserver,
+  measureGallery,
+} from "./check-gallery.mjs";
 import { captureReader, checkReader } from "./check-reader.mjs";
 import {
   captureEditorial,
@@ -15,7 +23,7 @@ import {
 
 const base = process.env.UX_BASE_URL || "http://127.0.0.1:4323";
 const artifactDir =
-  process.env.UX_ARTIFACT_DIR || "artifacts/redesign-v2/phase-3.5";
+  process.env.UX_ARTIFACT_DIR || "artifacts/redesign-v2/phase-4";
 const viewports = [320, 390, 640, 768, 1024, 1280, 1440, 1920];
 const themes = ["light", "dark"];
 const routes = {
@@ -27,6 +35,7 @@ const routes = {
   archive: "/archives/",
   about: "/about/",
   gallery: "/gallery/",
+  asakusa: "/gallery/Japan%20-%20Asakusa/",
   wellington: "/gallery/NZ%20-%20Wellington/",
   character: "/character/",
   search: "/search/?q=Claude",
@@ -50,6 +59,7 @@ const screenshotRoutes = new Set([
   "about",
   "gallery",
   "wellington",
+  "asakusa",
   "character",
   "search",
   "memory",
@@ -465,7 +475,7 @@ async function inspectMangaImages(page) {
 async function checkMangaPreview(page) {
   const image = page.locator(".reading-image-trigger > " + mangaLogo);
   const button = image.locator("..");
-  const dialog = page.locator(".reading-image-dialog");
+  const dialog = page.locator(".exhibition-lightbox");
   await image.scrollIntoViewIfNeeded();
   const [row, logo] = await Promise.all([
     button.boundingBox(),
@@ -578,6 +588,7 @@ async function inspectRoutes() {
                 );
               }
               await captureEditorial(page, name, theme, width, capture);
+              await captureGallery(page, name, theme, width, capture);
             }
             if (name === "memory" && !process.env.UX_NO_SCREENSHOTS)
               await captureReader(page, theme, width, capture);
@@ -855,28 +866,37 @@ async function checkInteractions() {
         }
       );
 
-      await check("gallery lightbox and background", async () => {
-        await visit(page, routes.wellington);
-        const gallery = page.locator("#gallery-container a").first();
-        await gallery.click();
-        const outer = page.locator(".lg-container.lg-show .lg-outer");
-        await outer.waitFor();
-        const toggle = page.locator(".lg-bg-toggle");
-        await toggle.click();
-        assert.equal(
-          await page.evaluate(() =>
-            localStorage.getItem("lightgallery-background-mode")
-          ),
-          "black"
-        );
-        await page.locator(".lg-next").click();
-        await page
-          .locator(".lg-current[data-lg-slide-id], .lg-current .lg-image")
-          .first()
-          .waitFor();
-        await page.keyboard.press("Escape");
-        await outer.waitFor({ state: "hidden" });
-        await pageGeometry(page, false);
+      await check("gallery filter and index preview", async () => {
+        await visit(page, routes.gallery);
+        await checkGalleryIndex(page, width);
+      });
+
+      await check("album composition and on-demand map", async () => {
+        await context.route("https://maps.google.com/maps?**", route => {
+          report.fixtures["Google Maps"] =
+            (report.fixtures["Google Maps"] || 0) + 1;
+          return route.fulfill({
+            contentType: "text/html",
+            body: "<title>Interactive map fixture</title>",
+          });
+        });
+        await visit(page, routes.asakusa);
+        return checkGalleryRoom(page, width);
+      });
+
+      await check(
+        "exhibition lightbox tones, filmstrip, EXIF, zoom and gestures",
+        () => checkGalleryLightbox(page, routes, visit, width)
+      );
+
+      await check("cold gallery transfer and CLS", async () => {
+        await installLayoutShiftObserver(page);
+        const results = {};
+        for (const name of ["gallery", "asakusa", "wellington"]) {
+          await visit(page, routes[name]);
+          results[name] = await measureGallery(page);
+        }
+        return results;
       });
 
       await check("slides iframe and controls", async () => {

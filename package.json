@@ -37,7 +37,6 @@
     "dagre": "^0.8.5",
     "dayjs": "^1.11.13",
     "js-yaml": "^4.1.0",
-    "lightgallery": "^2.8.3",
     "lodash.kebabcase": "^4.1.1",
     "playwright": "^1.59.1",
     "react": "^19.1.0",

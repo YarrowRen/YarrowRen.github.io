@@ -1,5 +1,3 @@
-import { bindReadingDialog } from "./reading-dialog";
-
 export function initDossier(dossier: HTMLElement, signal: AbortSignal) {
   const steps = [...dossier.querySelectorAll<HTMLButtonElement>("[data-step]")];
   const panels = [
@@ -75,68 +73,4 @@ export function initDossier(dossier: HTMLElement, signal: AbortSignal) {
       once: true,
     });
   }
-
-  const dialog = dossier.querySelector<HTMLDialogElement>("#image-modal");
-  const image = dialog?.querySelector<HTMLImageElement>("#modal-image");
-  const caption = dialog?.querySelector<HTMLElement>("#modal-caption");
-  const counter = dialog?.querySelector<HTMLElement>("[data-preview-count]");
-  const plates = [
-    ...dossier.querySelectorAll<HTMLAnchorElement>("[data-dossier-image]"),
-  ];
-  if (!dialog || !image || !caption || !counter || !plates.length) return;
-
-  let current = 0;
-  const show = (index: number) => {
-    current = (index + plates.length) % plates.length;
-    const plate = plates[current];
-    image.src = plate.href;
-    image.alt = plate.querySelector("img")?.alt ?? "";
-    caption.textContent = plate.dataset.caption ?? image.alt;
-    counter.textContent = `${current + 1} / ${plates.length}`;
-  };
-
-  bindReadingDialog(dialog, signal);
-  dossier.addEventListener(
-    "click",
-    event => {
-      const plate =
-        event.target instanceof Element
-          ? event.target.closest<HTMLAnchorElement>("[data-dossier-image]")
-          : null;
-      if (
-        !plate ||
-        event.button ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      )
-        return;
-      event.preventDefault();
-      plate.focus({ preventScroll: true });
-      show(plates.indexOf(plate));
-      dialog.showModal();
-    },
-    { signal }
-  );
-  dialog.addEventListener(
-    "click",
-    event => {
-      const button =
-        event.target instanceof Element
-          ? event.target.closest<HTMLButtonElement>("[data-preview-step]")
-          : null;
-      if (button) show(current + Number(button.dataset.previewStep));
-    },
-    { signal }
-  );
-  dialog.addEventListener(
-    "keydown",
-    event => {
-      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-      event.preventDefault();
-      show(current + (event.key === "ArrowLeft" ? -1 : 1));
-    },
-    { signal }
-  );
 }

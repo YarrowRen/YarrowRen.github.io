@@ -145,8 +145,7 @@
 }
 
 .reading-icon-button,
-.reading-zen-button,
-.reading-image-controls button {
+.reading-zen-button {
   display: inline-grid;
   place-items: center;
   min-width: 2.25rem;
@@ -156,8 +155,7 @@
 }
 
 .reading-icon-button:hover,
-.reading-zen-button:hover,
-.reading-image-controls button:hover {
+.reading-zen-button:hover {
   background: var(--bg-subtle);
   color: var(--ink-primary);
 }
@@ -470,13 +468,12 @@
   min-height: 2.25rem;
 }
 
-.reading-sheet::backdrop,
-.reading-image-dialog::backdrop {
+.reading-sheet::backdrop {
   background: var(--modal-scrim);
   overscroll-behavior: contain;
 }
 
-html:has(.reading-sheet[open], .reading-image-dialog[open]) {
+html:has(.reading-sheet[open]) {
   overflow: hidden;
 }
 
@@ -597,66 +594,6 @@ html[data-reading-zen] .reading-zen-exit {
 .reading-image-trigger:focus-visible img {
   outline: 2px solid var(--accent-primary);
   outline-offset: 3px;
-}
-
-.reading-image-dialog {
-  position: fixed;
-  inset: 0;
-  margin: auto;
-  padding: 0;
-  max-width: min(96vw, 90rem);
-  max-height: 92dvh;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-control);
-  background: var(--bg-surface);
-  color: var(--ink-primary);
-  overflow: hidden;
-}
-
-.reading-image-dialog[open] {
-  display: flex;
-  flex-direction: column;
-  min-width: min(18rem, 96vw);
-}
-
-.reading-image-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.25rem;
-  padding: 0.25rem;
-  border-block-end: 1px solid var(--border-hairline);
-  font-size: var(--text-meta);
-}
-
-.reading-image-controls button[aria-pressed="true"] {
-  color: var(--accent-primary);
-  background: var(--bg-subtle);
-}
-
-.reading-image-stage {
-  display: grid;
-  min-height: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  background: var(--lightbox-paper);
-}
-
-.reading-image-dialog[data-image-dark] .reading-image-stage {
-  background: #0d1015;
-}
-
-.reading-image-stage img {
-  margin: auto;
-  max-width: calc(96vw - 2px);
-  max-height: 76dvh;
-  object-fit: contain;
-}
-
-.reading-image-dialog[data-image-zoom] .reading-image-stage img {
-  max-width: none;
-  max-height: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

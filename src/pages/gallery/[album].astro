@@ -2,197 +2,194 @@
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
-import fs from "fs";
-import path from "path";
-import sharp from "sharp";
+import Icon from "@/components/icons/Icon.astro";
+import ExhibitionLightbox from "@/components/gallery/ExhibitionLightbox.astro";
+import GalleryPicture from "@/components/gallery/GalleryPicture.astro";
+import {
+  describeAlbum,
+  exposure,
+  photoRows,
+  type GalleryAlbum,
+} from "@/components/gallery/data";
+import manifest from "@/generated/gallery-manifest.json";
+import "@/styles/gallery.css";
 
-const { album } = Astro.params;
-const albumPath = `/assets/gallery/${album}`;
-const absoluteDir = path.resolve("public" + albumPath);
-
-// 读取相册图片，并在构建期获取尺寸以防止布局跳动
-interface ImageMeta { src: string; width: number; height: number }
-let images: ImageMeta[] = [];
-
-if (fs.existsSync(absoluteDir)) {
-  const files = fs
-    .readdirSync(absoluteDir)
-    .filter((file) => /\.(jpg|jpeg|png|webp)$/i.test(file));
-
-  images = await Promise.all(
-    files.map(async (file) => {
-      const src = `${albumPath}/${file}`;
-      const { width, height } = await sharp(path.join(absoluteDir, file)).metadata();
-      return { src, width: width ?? 800, height: height ?? 600 };
-    })
-  );
-}
-
-// 读取 meta.json
-let meta: { title?: string; date?: string; description?: string; location?: string } = {};
-const metaPath = path.join(absoluteDir, "meta.json");
-if (fs.existsSync(metaPath)) {
-  try {
-    meta = JSON.parse(fs.readFileSync(metaPath, "utf-8"));
-  } catch (e) {
-    process.emitWarning(`读取 meta.json 失败: ${album}: ${e}`);
-  }
-}
-
-// 提取经纬度
-let latitude = null;
-let longitude = null;
-
-if (meta.location && meta.location.includes(",")) {
-  [latitude, longitude] = meta.location.split(",").map(Number);
-}
-
-// 动态路径生成
-export async function getStaticPaths() {
-  const baseDir = path.resolve("public/assets/gallery");
-  const albums = fs.existsSync(baseDir)
-    ? fs.readdirSync(baseDir).filter((name) =>
-        fs.statSync(path.join(baseDir, name)).isDirectory()
-      )
-    : [];
-
-  return albums.map((name) => ({
-    params: { album: name },
+export function getStaticPaths() {
+  return manifest.albums.map(album => ({
+    params: { album: album.directory },
+    props: { album },
   }));
 }
+
+interface Props {
+  album: GalleryAlbum;
+}
+const { album } = Astro.props;
+const { name, country, coordinateLabel, coordinates, cover } =
+  describeAlbum(album);
+const { photos, metadata } = album;
+const rows = photoRows(photos);
+const frameIndexes = new Map(photos.map((photo, index) => [photo, index]));
+const maps =
+  coordinates &&
+  `https://maps.google.com/maps?q=${coordinates.latitude},${coordinates.longitude}&z=14&output=embed`;
 ---
 
-<Layout noindex={true}>
+<Layout title={name} noindex={true}>
   <Header />
-
-  <main id="main-content" class="max-w-6xl mx-auto p-4">
-    <h1 class="editorial-title mb-2">📸 {meta.title || album}</h1>
-    {meta.date && <p class="text-secondary">{meta.date}</p>}
-    {meta.description && <p class="mt-2">{meta.description}</p>}
-
-    {latitude && longitude && (
-      <div class="mt-6 mb-8">
-        <iframe
-          src={`https://maps.google.com/maps?q=${latitude},${longitude}&z=14&output=embed`}
-          width="100%"
-          height="250"
-          style="border:0;"
-          allowfullscreen=""
-          loading="lazy"
-          referrerpolicy="no-referrer-when-downgrade"
-        ></iframe>
+  <main
+    id="main-content"
+    data-editorial
+    data-gallery-room
+    data-exhibition-root
+    class="editorial-page exhibition-page"
+  >
+    <header class="exhibition-opening">
+      <a href="/gallery/" class="editorial-link exhibition-return"
+        ><Icon name="arrow-left" /> Visual Archive</a
+      >
+      <div class="exhibition-opening-text">
+        <div>
+          <h1 class="editorial-title">{name}</h1>
+          {metadata.description && <p>{metadata.description}</p>}
+        </div>
+        <div class="editorial-meta exhibition-opening-meta">
+          <span>{country}</span>
+          {
+            metadata.date && (
+              <time datetime={metadata.date}>{metadata.date}</time>
+            )
+          }
+        </div>
       </div>
-    )}
-
-    <div class="columns-1 sm:columns-2 lg:columns-3 gap-4" id="gallery-container">
-      {images.map((img, index) => (
-        <a href={img.src} class="mb-4 break-inside-avoid block">
-          <img
-            src={img.src}
-            width={img.width}
-            height={img.height}
-            alt={`Image ${index}`}
-            class="rounded-md gallery-image"
-            loading="lazy"
-          />
-        </a>
-      ))}
-    </div>
+      {
+        cover && (
+          <a
+            href={cover.medium.src}
+            data-astro-prefetch="false"
+            data-astro-reload
+            class="exhibition-opening-image"
+            data-exhibition-open
+            data-exhibition-index={frameIndexes.get(cover)}
+            aria-haspopup="dialog"
+            aria-label={`Enlarge cover of ${name}`}
+          >
+            <GalleryPicture photo={cover} priority medium />
+          </a>
+        )
+      }
+    </header>
+    {
+      coordinates && (
+        <section class="exhibition-location" aria-label="Location">
+          <div class="exhibition-location-row">
+            <p>
+              <>
+                <Icon name="map-pin" />
+                <span>{coordinateLabel}</span>
+              </>
+            </p>
+            <button
+              type="button"
+              data-exhibition-map={maps}
+              data-map-title={`Interactive map of ${name}`}
+              aria-expanded="false"
+              aria-controls="exhibition-map"
+            >
+              Open Interactive Map <Icon name="chevron-down" />
+            </button>
+          </div>
+          <div id="exhibition-map" hidden />
+        </section>
+      )
+    }
+    <section
+      class="exhibition-sequence"
+      aria-labelledby="exhibition-sequence-title"
+    >
+      <h2 id="exhibition-sequence-title">
+        Photographs <span class="editorial-meta">{photos.length} Frames</span>
+      </h2>
+      {
+        rows.map(row => (
+          <div
+            class="exhibition-photo-row"
+            style={`--photo-tracks: ${row.map(photo => `minmax(0, ${photo.aspectRatio}fr)`).join(" ")}; --row-ratio: ${row.reduce((sum, photo) => sum + photo.aspectRatio, 0)}`}
+          >
+            {row.map(photo => {
+              const index = frameIndexes.get(photo)!;
+              const label = `Frame ${String(index + 1).padStart(2, "0")}`;
+              return (
+                <a
+                  href={photo.medium.src}
+                  data-astro-prefetch="false"
+                  data-astro-reload
+                  class="exhibition-photo"
+                  style={`--photo-ratio: ${photo.aspectRatio}`}
+                  data-photo-index={index}
+                  data-exhibition-open
+                  data-exhibition-frame
+                  data-medium={photo.medium.src}
+                  data-full={photo.full}
+                  data-thumb={photo.webp.src}
+                  data-dominant={photo.dominantColor}
+                  data-exif={exposure(photo.exif) || undefined}
+                  aria-haspopup="dialog"
+                  aria-label={`Enlarge ${label}`}
+                >
+                  <GalleryPicture {photo} alt={`${name} · ${label}`} />
+                </a>
+              );
+            })}
+          </div>
+        ))
+      }
+    </section>
+    <ExhibitionLightbox />
   </main>
-
   <Footer />
-
-  <script>
-    import lightGallery from 'lightgallery';
-    import lgZoom from 'lightgallery/plugins/zoom';
-    import 'lightgallery/css/lightgallery.css';
-    import 'lightgallery/css/lg-zoom.css';
-
-    const lightboxBgStorageKey = 'lightgallery-background-mode';
-
-    function getLightboxBgMode() {
-      return localStorage.getItem(lightboxBgStorageKey) === 'black' ? 'black' : 'white';
-    }
-
-    function applyLightboxBgMode(root: HTMLElement, mode: 'black' | 'white') {
-      root.classList.toggle('lg-bg-white', mode === 'white');
-      root.classList.toggle('lg-bg-black', mode !== 'white');
-    }
-
-    function attachLightboxBgToggle(instance: ReturnType<typeof lightGallery>, signal: AbortSignal) {
-      const onAfterOpen = () => {
-        const container = instance.$container.get();
-        const toolbar = instance.$toolbar.get();
-        if (!container || !toolbar) return;
-
-        applyLightboxBgMode(container, getLightboxBgMode());
-
-        let toggleButton = toolbar.querySelector<HTMLButtonElement>('.lg-bg-toggle');
-        if (!toggleButton) {
-          toggleButton = document.createElement('button');
-          toggleButton.type = 'button';
-          toggleButton.className = 'lg-bg-toggle lg-icon';
-          toolbar.appendChild(toggleButton);
-
-          toggleButton.addEventListener('click', () => {
-            const nextMode = container.classList.contains('lg-bg-white') ? 'black' : 'white';
-            localStorage.setItem(lightboxBgStorageKey, nextMode);
-            applyLightboxBgMode(container, nextMode);
-            toggleButton?.setAttribute(
-              'aria-label',
-              nextMode === 'white' ? '切换为黑色背景' : '切换为白色背景'
-            );
-            toggleButton?.setAttribute(
-              'title',
-              nextMode === 'white' ? '切换为黑色背景' : '切换为白色背景'
-            );
-          }, { signal });
-        }
-
-        const mode = container.classList.contains('lg-bg-white') ? 'white' : 'black';
-        toggleButton.setAttribute(
-          'aria-label',
-          mode === 'white' ? '切换为黑色背景' : '切换为白色背景'
-        );
-        toggleButton.setAttribute(
-          'title',
-          mode === 'white' ? '切换为黑色背景' : '切换为白色背景'
-        );
-      };
-      instance.LGel.get().addEventListener('lgAfterOpen', onAfterOpen, { signal });
-    }
-
-    function initGallery() {
-      const container = document.getElementById('gallery-container');
-      if (!container) return;
-      const controller = new AbortController();
-      const { signal } = controller;
-      const lgInstance = lightGallery(container, {
-        selector: 'a',
-        plugins: [lgZoom],
-        speed: 400,
-        zoom: true,
-        showZoomInOutIcons: true,
-        actualSize: false,
-        download: false,
-        licenseKey: '0000-0000-000-0000',
-      });
-      attachLightboxBgToggle(lgInstance, signal);
-      document.addEventListener('astro:before-swap', () => {
-        controller.abort();
-        lgInstance.destroy();
-      }, { signal, once: true });
-    }
-
-    document.addEventListener('astro:page-load', initGallery);
-  </script>
-
-  <style is:global>
-    /* Gallery Images Styling */
-    .gallery-image {
-      width: 100%;
-      height: auto;
-      display: block;
-    }
-  </style>
 </Layout>
+
+<script>
+  import { revealGalleryImages } from "@/scripts/gallery";
+
+  document.addEventListener("astro:page-load", () => {
+    const root = document.querySelector<HTMLElement>("[data-gallery-room]");
+    if (!root) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    document.addEventListener("astro:before-swap", () => controller.abort(), {
+      once: true,
+      signal,
+    });
+    revealGalleryImages(root, signal);
+
+    const button = root.querySelector<HTMLButtonElement>(
+      "[data-exhibition-map]"
+    );
+    const panel = root.querySelector<HTMLElement>("#exhibition-map");
+    if (!button || !panel) return;
+    button.addEventListener(
+      "click",
+      () => {
+        const opening = panel.hidden;
+        if (opening && !panel.childElementCount) {
+          const iframe = document.createElement("iframe");
+          iframe.title = button.dataset.mapTitle ?? "Interactive Map";
+          iframe.referrerPolicy = "no-referrer-when-downgrade";
+          iframe.allowFullscreen = true;
+          iframe.src = button.dataset.exhibitionMap!;
+          panel.append(iframe);
+        }
+        panel.hidden = !opening;
+        button.setAttribute("aria-expanded", String(opening));
+        const label = button.firstChild;
+        if (label)
+          label.textContent = opening
+            ? "Close Interactive Map "
+            : "Open Interactive Map ";
+      },
+      { signal }
+    );
+  });
+</script>

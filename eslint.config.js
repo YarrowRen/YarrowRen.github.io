@@ -24,7 +24,6 @@ export default [
       "public/avatar-widget/widget.js",
       "public/avatar-widget/chunks/**",
       "public/avatar-widget/live2d/live2dcubismcore.min.js",
-      "public/lightbox2/lightbox.min.js",
       "public/slides/powerpoint-report/mermaid.min.js",
     ],
   },

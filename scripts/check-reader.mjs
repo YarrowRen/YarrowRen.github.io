@@ -5,7 +5,7 @@ const section = ".reading-section";
 const pill = ".reading-pill";
 const sheet = ".reading-sheet";
 const summary = `${section} summary`;
-const imageDialog = ".reading-image-dialog";
+const imageDialog = ".exhibition-lightbox";
 
 async function goToSection(page, index) {
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
@@ -308,7 +308,7 @@ async function checkSpecialArticles(page, routes, visit, width) {
   const preview = page.locator(imageDialog);
   await preview.waitFor();
   assert.equal(await preview.locator("img").getAttribute("src"), source);
-  await preview.getByRole("button", { name: "Actual size" }).click();
+  await preview.getByRole("button", { name: "Zoom in" }).click();
   assert.equal(
     await preview
       .getByRole("button", { name: "Fit image" })

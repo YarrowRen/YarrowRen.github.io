@@ -155,67 +155,6 @@ html[data-theme-fade] body {
   }
 }
 
-.lg-backdrop {
-  transition:
-    background-color 180ms ease,
-    opacity var(--lg-backdrop-duration, 300ms) ease;
-}
-
-.lg-bg-white .lg-backdrop {
-  background-color: var(--lightbox-paper);
-}
-
-.lg-bg-white .lg-toolbar,
-.lg-bg-white .lg-sub-html,
-.lg-bg-white .lg-next,
-.lg-bg-white .lg-prev,
-.lg-bg-white .lg-counter {
-  color: var(--lightbox-ui);
-}
-
-.lg-bg-white.lg-media-overlap .lg-toolbar {
-  background: var(--lightbox-paper);
-}
-
-.lg-bg-white .lg-next,
-.lg-bg-white .lg-prev {
-  background-color: var(--lightbox-paper);
-}
-
-.lg-bg-white .lg-toolbar .lg-icon:hover,
-.lg-bg-white .lg-next:hover:not(.disabled),
-.lg-bg-white .lg-prev:hover:not(.disabled) {
-  color: var(--lightbox-ink);
-}
-
-.lg-toolbar .lg-bg-toggle::after {
-  content: "◐";
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family:
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    sans-serif !important;
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1;
-}
-
-.lg-toolbar .lg-bg-toggle {
-  float: right;
-  position: relative;
-  display: block;
-  width: 50px;
-  height: 47px;
-  padding: 10px 0;
-  line-height: 27px;
-}
-
 /* Table of Contents Styling */
 article details > summary {
   font-weight: 600;
