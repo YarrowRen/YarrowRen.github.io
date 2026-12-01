@@ -58,7 +58,7 @@ const { noMarginTop = false } = Astro.props;
     align-items: start;
     justify-content: space-between;
     gap: 1rem 2rem;
-    max-inline-size: var(--container-wide);
+    max-inline-size: min(var(--container-wide), var(--layout-frame));
     margin-inline: auto;
     padding: 1.1rem var(--layout-gutter)
       max(1.5rem, env(safe-area-inset-bottom));

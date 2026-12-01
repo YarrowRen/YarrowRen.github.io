@@ -156,13 +156,18 @@ async function checkToc(page, width) {
       await list.evaluate(el => Math.round(el.getBoundingClientRect().height)),
       44
     );
-    await trigger.focus();
+    await trigger.evaluate(element => element.focus({ preventScroll: true }));
     await page.keyboard.press("Enter");
     await list.locator(".reading-section-list").waitFor();
+    await list
+      .locator("[data-toc-target]")
+      .first()
+      .evaluate(element => element.focus({ preventScroll: true }));
+    const offset = await page.evaluate(() => scrollY);
     await page.keyboard.press("Escape");
     assert.equal(await list.getAttribute("open"), null);
     assert(await trigger.evaluate(el => el === document.activeElement));
-    const offset = await page.evaluate(() => scrollY);
+    assert.equal(await page.evaluate(() => scrollY), offset);
     await openSectionBar(page);
     assert.equal(await page.evaluate(() => scrollY), offset);
   } else {

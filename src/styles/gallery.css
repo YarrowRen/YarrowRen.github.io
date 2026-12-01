@@ -1,5 +1,4 @@
 .exhibition-page {
-  max-width: var(--container-wide);
   padding-block-start: clamp(1.5rem, 4vw, 3.75rem);
 }
 

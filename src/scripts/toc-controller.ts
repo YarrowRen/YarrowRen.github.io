@@ -82,7 +82,7 @@ export function initReadingToc(
         return;
       if (section?.open) {
         section.open = false;
-        summary?.focus();
+        summary?.focus({ preventScroll: true });
       } else if (root.hasAttribute("data-reading-zen")) {
         toggleZen();
       }

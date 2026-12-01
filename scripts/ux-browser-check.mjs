@@ -25,7 +25,18 @@ const base = process.env.UX_BASE_URL || "http://127.0.0.1:4323";
 const copyHostname = "yarrow-copy.test";
 const artifactDir =
   process.env.UX_ARTIFACT_DIR || "artifacts/redesign-v2/phase-5";
-const viewports = [320, 390, 640, 768, 1024, 1280, 1440, 1920];
+const laptopViewport = { width: 1288, height: 640 };
+const viewports = [
+  320,
+  390,
+  640,
+  768,
+  1024,
+  1280,
+  laptopViewport.width,
+  1440,
+  1920,
+];
 const themes = ["light", "dark"];
 const routes = {
   home: "/",
@@ -68,6 +79,16 @@ const screenshotRoutes = new Set([
   "jp-manga-guide",
   "slides",
   "404",
+]);
+const laptopScreenshots = new Set([
+  "home",
+  "posts",
+  "tags",
+  "archive",
+  "about",
+  "gallery",
+  "asakusa",
+  "memory",
 ]);
 const report = {
   base,
@@ -568,11 +589,60 @@ async function inspectChineseShell(page, name, width) {
       };
     });
     assert.notEqual(headline.wrap, "balance");
-    if (width === 1440)
+    if (width === 1440 || width === laptopViewport.width)
       assert(headline.height < 1.6 * headline.font, JSON.stringify(headline));
     return headline;
   }
   return true;
+}
+
+async function inspectLaptopLayout(page, name) {
+  const layout = await page.locator("#main-content").evaluate(main => {
+    const body = main.getBoundingClientRect();
+    const { paddingLeft, paddingRight } = getComputedStyle(main);
+    const article = main
+      .querySelector(".reading-body")
+      ?.getBoundingClientRect();
+    const rail = main.querySelector(".reading-rail")?.getBoundingClientRect();
+    return {
+      outerWidth: body.width,
+      left: body.left + parseFloat(paddingLeft),
+      right:
+        document.documentElement.clientWidth -
+        body.right +
+        parseFloat(paddingRight),
+      firstArticleBottom: main
+        .querySelector(
+          ":is([data-home-zone=featured], [data-home-zone=latest]) [data-publication]"
+        )
+        ?.getBoundingClientRect().bottom,
+      railWidth: rail?.width,
+      railGap: rail && article ? rail.left - article.right : undefined,
+    };
+  });
+  assert(layout.left >= 85 && layout.right >= 85, "Laptop content gutters");
+  assert(Math.abs(layout.left - layout.right) < 1, "Centered laptop layout");
+  if (
+    [
+      "posts",
+      "posts-page-2",
+      "tags",
+      "tag-claude-code",
+      "archive",
+      "about",
+    ].includes(name)
+  )
+    assert.equal(layout.outerWidth, 1080, "Standard editorial measure");
+  if (name === "home")
+    assert(
+      layout.firstArticleBottom <= laptopViewport.height,
+      "First article visible"
+    );
+  if (name === "memory") {
+    assert.equal(layout.railWidth, 240);
+    assert.equal(layout.railGap, 48);
+  }
+  return layout;
 }
 
 async function inspectRoutes() {
@@ -584,8 +654,14 @@ async function inspectRoutes() {
       const page = await context.newPage();
       track(page);
       for (const width of widths) {
-        process.stdout.write(`Checking ${theme} at ${width}px.\n`);
-        await page.setViewportSize({ width, height: width <= 390 ? 844 : 900 });
+        const laptop = width === laptopViewport.width;
+        const height = laptop
+          ? laptopViewport.height
+          : width <= 390
+            ? 844
+            : 900;
+        process.stdout.write(`Checking ${theme} at ${width}×${height}px.\n`);
+        await page.setViewportSize({ width, height });
         for (const name of names) {
           const route = routes[name];
           label = `${theme} ${width} ${route}`;
@@ -623,6 +699,8 @@ async function inspectRoutes() {
             );
             assert.equal(result.broken, 0, "Broken images");
             result.editorial = await inspectEditorial(page, name, width);
+            if (laptop)
+              result.laptopLayout = await inspectLaptopLayout(page, name);
             if (name === "jp-manga-guide")
               result.imageGeometry = await inspectMangaImages(page);
             if (name === "slides")
@@ -659,6 +737,12 @@ async function inspectRoutes() {
               await captureEditorial(page, name, theme, width, capture);
               await captureGallery(page, name, theme, width, capture);
             }
+            if (
+              laptop &&
+              laptopScreenshots.has(name) &&
+              !process.env.UX_NO_SCREENSHOTS
+            )
+              await capture(page, `${name}-${theme}-${width}.png`);
             if (name === "memory" && !process.env.UX_NO_SCREENSHOTS)
               await captureReader(page, theme, width, capture);
           } catch (error) {

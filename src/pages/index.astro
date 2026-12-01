@@ -264,6 +264,20 @@ const previews = [
     inset: 0;
   }
 
+  @media (min-width: 64rem) and (max-height: 48rem) {
+    .home-cover {
+      padding-block-start: 2rem;
+    }
+
+    .home-cover > .editorial-section + .editorial-section {
+      margin-block-start: 2.25rem;
+    }
+
+    .pixel-hero-stage {
+      block-size: clamp(260px, min(30vw, 50svh), 380px);
+    }
+  }
+
   @media (max-width: 767px) {
     .pixel-hero-stage {
       block-size: clamp(220px, 54vw, 280px);

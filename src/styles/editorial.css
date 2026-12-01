@@ -1,6 +1,17 @@
+.editorial-page,
+.editorial-breadcrumb {
+  max-width: min(
+    var(--editorial-measure, var(--container-wide)),
+    var(--layout-frame)
+  );
+}
+
+.editorial-standard {
+  --editorial-measure: var(--container-standard);
+}
+
 .editorial-page {
   width: 100%;
-  max-width: var(--container-wide);
   margin-inline: auto;
   padding: clamp(1.75rem, 4vw, 3.5rem) var(--layout-gutter)
     clamp(3rem, 7vw, 6rem);
@@ -260,7 +271,6 @@
 
 .editorial-breadcrumb {
   width: 100%;
-  max-width: var(--container-wide);
   margin: 1rem auto 0;
   padding-inline: var(--layout-gutter);
   font-family: var(--font-mono);

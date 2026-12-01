@@ -2,7 +2,10 @@
   --reading-measure: var(--container-reading);
   --reading-gutter: var(--layout-gutter);
   width: 100%;
-  max-width: calc(var(--reading-measure) + 2 * var(--reading-gutter));
+  max-width: min(
+    var(--layout-frame),
+    calc(var(--reading-measure) + 2 * var(--reading-gutter))
+  );
   margin-inline: auto;
   padding: clamp(2rem, 5vw, 4.5rem) var(--reading-gutter) 5rem;
 }
@@ -298,9 +301,12 @@
     justify-content: center;
     --rail-width: 15rem;
     --reading-column-gap: 3rem;
-    max-width: calc(
-      var(--reading-measure) + var(--rail-width) + var(--reading-column-gap) +
-        2 * var(--reading-gutter)
+    max-width: min(
+      var(--layout-frame),
+      calc(
+        var(--reading-measure) + var(--rail-width) + var(--reading-column-gap) +
+          2 * var(--reading-gutter)
+      )
     );
     grid-template-columns: minmax(0, var(--reading-measure)) var(--rail-width);
     column-gap: var(--reading-column-gap);

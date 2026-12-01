@@ -1,8 +1,9 @@
 ---
 interface Props {
   editorial?: boolean;
+  wide?: boolean;
 }
-const { editorial = false } = Astro.props;
+const { editorial = false, wide = false } = Astro.props;
 
 const parts = Astro.url.pathname.split("/").filter(Boolean);
 const labels: Record<string, string> = {
@@ -26,9 +27,12 @@ const crumbs = parts.map((part, index) => ({
 ---
 
 <nav
-  class={editorial
-    ? "editorial-breadcrumb"
-    : "mx-auto mt-8 mb-1 w-full max-w-[var(--container-standard)] px-4"}
+  class:list={[
+    editorial
+      ? "editorial-breadcrumb"
+      : "mx-auto mt-8 mb-1 w-full max-w-[var(--container-standard)] px-4",
+    { "editorial-standard": editorial && !wide },
+  ]}
   aria-label="页面路径"
 >
   <ol class="text-sm text-secondary [&>li]:inline">

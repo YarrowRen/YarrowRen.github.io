@@ -15,21 +15,26 @@ interface ArrayTitleProp {
 
 export type Props = (StringTitleProp | ArrayTitleProp) & {
   editorial?: boolean;
+  wide?: boolean;
 };
 
 const { props } = Astro;
+const standard = props.editorial && !props.wide;
 
 const backUrl = SITE.showBackButton ? Astro.url.pathname : "/";
 ---
 
-<Breadcrumb editorial={props.editorial} />
+<Breadcrumb editorial={props.editorial} wide={props.wide} />
 <main
   data-backUrl={backUrl}
   id="main-content"
   data-editorial={props.editorial ? "" : undefined}
-  class={props.editorial
-    ? "editorial-page"
-    : "mx-auto w-full max-w-[var(--container-standard)] px-4 pb-4"}
+  class:list={[
+    props.editorial
+      ? "editorial-page"
+      : "mx-auto w-full max-w-[var(--container-standard)] px-4 pb-4",
+    { "editorial-standard": standard },
+  ]}
 >
   <div class={props.editorial ? "editorial-heading" : undefined}>
     {

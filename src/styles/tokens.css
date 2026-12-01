@@ -19,6 +19,9 @@
   --container-standard: 67.5rem;
   --container-reading: 54rem;
   --layout-gutter: clamp(1rem, 3vw, 2.5rem);
+  /* Grow the outer margin between tablet and wide desktop widths. */
+  --layout-outer-gutter: clamp(0rem, calc((100vw - 64rem) / 5), 3.75rem);
+  --layout-frame: calc(100% - 2 * var(--layout-outer-gutter));
   --header-height: 4rem;
   --radius-control: 0.5rem;
   --radius-frame: 0.625rem;

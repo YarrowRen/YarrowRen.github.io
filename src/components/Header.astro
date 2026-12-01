@@ -213,7 +213,7 @@ const isCurrent = (href: string) =>
   }
 
   .header-inner {
-    max-inline-size: var(--container-wide);
+    max-inline-size: min(var(--container-wide), var(--layout-frame));
     margin-inline: auto;
   }
 
