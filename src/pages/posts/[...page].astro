@@ -8,28 +8,92 @@ import Footer from "@/components/Footer.astro";
 import Card from "@/components/Card.astro";
 import Pagination from "@/components/Pagination.astro";
 import getSortedPosts from "@/utils/getSortedPosts";
+import getUniqueTags from "@/utils/getUniqueTags";
 import { SITE } from "@/config";
 
 export const getStaticPaths = (async ({ paginate }) => {
   const posts = await getCollection("blog", ({ data }) => !data.draft);
-  return paginate(getSortedPosts(posts), { pageSize: SITE.postPerPage });
+  const topTags = getUniqueTags(posts)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 6);
+  return paginate(getSortedPosts(posts), {
+    pageSize: SITE.postPerPage,
+    props: { topTags },
+  });
 }) satisfies GetStaticPaths;
 
-const { page } = Astro.props;
+const { page, topTags } = Astro.props;
 ---
 
 <Layout title={`Posts | ${SITE.title}`} noindex={true}>
   <Header />
-
-  <Main pageTitle="Posts" pageDesc="All the articles I've posted.">
-
-    <Pagination {page} />
-    <ul>
-      {page.data.map(data => <Card {...data} />)}
+  <Main
+    editorial
+    pageTitle="Writings"
+    pageDesc="Notes on language models, retrieval, agents, and the systems around them."
+  >
+    {
+      topTags.length > 0 && (
+        <nav class="topic-shortcuts" aria-label="Popular topics">
+          <h2 class="editorial-meta">Popular topics</h2>
+          <ul>
+            {topTags.map(({ tag, tagName, count }) => (
+              <li>
+                <a href={`/tags/${encodeURIComponent(tag)}/`}>
+                  {tagName} <span class="numeric">{count}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )
+    }
+    <div class="index-meta editorial-meta" data-index-total={page.total}>
+      <span class="numeric"
+        >{page.total} articles · {page.start + 1}–{page.end + 1}</span
+      >
+      <span>Newest activity first</span>
+    </div>
+    <ul class="publication-index-list">
+      {page.data.map(data => <Card {...data} variant="index" />)}
     </ul>
+    <div class="index-pagination"><Pagination {page} /></div>
   </Main>
-
-  <Pagination {page} />
-
   <Footer noMarginTop={page.lastPage > 1} />
 </Layout>
+
+<style>
+  .topic-shortcuts {
+    margin-block-end: clamp(1.75rem, 4vw, 3rem);
+  }
+  .topic-shortcuts ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-block-start: 0.65rem;
+  }
+  .topic-shortcuts a {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.65rem;
+    padding: 0.4rem 0.65rem;
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-control);
+    color: var(--accent-primary);
+  }
+  .topic-shortcuts a:hover {
+    border-color: var(--accent-primary);
+  }
+  .topic-shortcuts span {
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    color: var(--ink-secondary);
+  }
+  .index-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.4rem 1rem;
+    margin-block-end: 0.65rem;
+  }
+</style>

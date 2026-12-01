@@ -1,28 +1,121 @@
 ---
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
-import Breadcrumb from "@/components/Breadcrumb.astro";
+import Main from "./Main.astro";
 import Layout from "./Layout.astro";
 import { SITE } from "@/config";
 
-export interface Props {
-  frontmatter: {
-    title: string;
-    description?: string;
-  };
+interface Props {
+  frontmatter: { title: string; description?: string };
 }
 
 const { frontmatter } = Astro.props;
 ---
 
-<Layout title={`${frontmatter.title} | ${SITE.title}`}>
+<Layout
+  title={`${frontmatter.title} | ${SITE.title}`}
+  description={frontmatter.description}
+>
   <Header />
-  <Breadcrumb />
-  <main id="main-content">
-    <section id="about" class="prose mb-28 max-w-[var(--container-standard)] prose-img:border-0">
-      <h1 class="editorial-title">{frontmatter.title}</h1>
-      <slot />
-    </section>
-  </main>
+  <Main
+    editorial
+    pageTitle="Boyu (Yarrow) Ren"
+    pageDesc={frontmatter.description}
+  >
+    <div class="about-publication"><slot /></div>
+  </Main>
   <Footer />
 </Layout>
+
+<style is:global>
+  .about-publication {
+    display: grid;
+    gap: 2.75rem clamp(2.5rem, 7vw, 6rem);
+    padding-block-start: 1.5rem;
+    border-block-start: 1px solid var(--border-hairline);
+  }
+
+  .about-publication > .editorial-section {
+    min-width: 0;
+    margin-block-start: 0;
+  }
+  .about-publication > .editorial-section + .editorial-section {
+    margin-block-start: 0;
+  }
+
+  .about-publication .editorial-display {
+    margin-block-end: 1.25rem;
+  }
+  .about-chronology {
+    border-inline-start: 1px solid var(--border-strong);
+    margin-inline-start: 0.25rem;
+    padding-inline-start: 1.2rem;
+  }
+  .about-chronology li {
+    position: relative;
+    padding-block: 0.75rem;
+  }
+  .about-chronology li + li {
+    border-block-start: 1px solid var(--border-hairline);
+  }
+  .about-chronology li::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 1.1rem;
+    inset-inline-start: calc(-1.2rem - 4.5px);
+    width: 8px;
+    height: 8px;
+    border: 1px solid var(--accent-primary);
+    border-radius: 50%;
+    background: var(--bg-canvas);
+  }
+
+  .about-chronology h3 {
+    font-weight: 600;
+    font-size: var(--text-h3);
+    text-wrap: pretty;
+  }
+  .about-chronology li > p:last-child {
+    color: var(--ink-secondary);
+  }
+  .about-stack dl {
+    border-block-end: 1px solid var(--border-hairline);
+  }
+  .about-stack dl > div {
+    display: grid;
+    grid-template-columns: minmax(5.5rem, 0.65fr) minmax(0, 1.35fr);
+    gap: 0.25rem 0.75rem;
+    padding-block: 0.7rem;
+    border-block-start: 1px solid var(--border-hairline);
+    font-size: var(--text-meta);
+  }
+  .about-stack dt {
+    font-weight: 600;
+  }
+  .about-stack dd,
+  .about-contact p {
+    color: var(--ink-secondary);
+    overflow-wrap: anywhere;
+  }
+  .about-contact {
+    margin-block-start: 2rem;
+  }
+  .about-contact h3 {
+    font-weight: 600;
+  }
+  .about-contact p {
+    margin-block-start: 0.4rem;
+  }
+  .about-contact ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    margin-block-start: 1rem;
+  }
+
+  @media (min-width: 760px) {
+    .about-publication {
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    }
+  }
+</style>

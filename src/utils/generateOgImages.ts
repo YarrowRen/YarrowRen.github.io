@@ -10,7 +10,7 @@ function svgBufferToPngBuffer(svg: string) {
 }
 
 export async function generateOgImageForPost(post: CollectionEntry<"blog">) {
-  const svg = await postOgImage(post);
+  const svg = postOgImage(post);
   return svgBufferToPngBuffer(svg);
 }
 

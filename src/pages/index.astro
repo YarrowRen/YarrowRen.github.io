@@ -3,242 +3,651 @@ import { getCollection } from "astro:content";
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
-import LinkButton from "@/components/LinkButton.astro";
 import Card from "@/components/Card.astro";
-import Hr from "@/components/Hr.astro";
-import getSortedPosts from "@/utils/getSortedPosts";
 import Icon from "@/components/icons/Icon.astro";
+import Palette from "@/components/character/Palette.astro";
+import getSortedPosts from "@/utils/getSortedPosts";
 import { SITE } from "@/config";
+import { SOCIALS } from "@/constants";
+import manifest from "@/generated/gallery-manifest.json";
 
-const posts = await getCollection("blog");
-
-const sortedPosts = getSortedPosts(posts);
-const featuredPosts = sortedPosts.filter(({ data }) => data.featured);
-const recentPosts = sortedPosts.filter(({ data }) => !data.featured);
+const posts = getSortedPosts(await getCollection("blog"));
+const featured = posts.filter(({ data }) => data.featured);
+const latest = posts
+  .filter(({ data }) => !data.featured)
+  .slice(0, SITE.postPerIndex);
+const previews = [
+  { slug: "japan-kyoto", title: "Kyoto" },
+  { slug: "nz-queenstown", title: "Queenstown" },
+  { slug: "nz-tekapo", title: "Tekapo" },
+  { slug: "japan-akihabara", title: "Akihabara" },
+].flatMap(({ slug, title }) => {
+  const album = manifest.albums.find(entry => entry.slug === slug);
+  if (!album) return [];
+  const cover =
+    album.photos.find(photo => photo.filename === album.metadata.cover) ??
+    album.photos[0];
+  return cover
+    ? [{ title, cover, href: album.href, date: album.metadata.date }]
+    : [];
+});
 ---
 
 <Layout>
   <Header />
-  <main id="main-content" data-layout="index" class="mx-auto w-full min-w-0 max-w-[960px]">
-    <section id="hero" class="py-8 border-b">
-      <div class="flex flex-col gap-8 sm:flex-row sm:items-center">
-        <!-- 左侧 20%：头像 + 社交 -->
-        <div class="w-full sm:w-[25%] flex flex-col items-center sm:items-start text-center sm:text-left shrink-0">
-          <div id="avatar-wrapper" class="relative mb-4" style="width:96px;height:96px;">
-            <div style="width:96px;height:96px;border-radius:50%;overflow:hidden;position:relative;z-index:1;">
-              <img id="hero-avatar" src="/title.png" alt="avatar" class="w-24 h-24 rounded-full border shadow cursor-pointer select-none" />
-            </div>
-            <svg id="avatar-ring-svg" width="104" height="104" viewBox="0 0 104 104"
-              style="position:absolute;top:-4px;left:-4px;pointer-events:none;z-index:2;">
-              <circle cx="52" cy="52" r="48"
-                fill="none"
-                stroke-width="3"
-                stroke-linecap="round"
-                transform="rotate(-90 52 52)"
-                id="avatar-ring-circle"
-                style="stroke:var(--accent-signal);stroke-dasharray:301.6;stroke-dashoffset:301.6;transition:stroke-dashoffset 0.25s ease;" />
-            </svg>
-          </div>
-          <div class="flex gap-0.5 justify-center sm:-ms-3 sm:justify-start">
-            <a href={SITE.socials.github} target="_blank" aria-label="GitHub" class="social-icon">
-              <Icon name="social-github" class="size-5" />
-            </a>
-            <a href={SITE.socials.linkedin} target="_blank" aria-label="LinkedIn" class="social-icon">
-              <Icon name="social-linkedin" class="size-5" />
-            </a>
-            <a href={SITE.socials.email} aria-label="Email" class="social-icon">
-              <Icon name="social-mail" class="size-5" />
-            </a>
-            <a href={SITE.socials.bilibili} aria-label="Bilibili" class="social-icon">
-              <Icon name="social-bilibili" class="size-5" />
-            </a>
-          </div>
+  <main
+    id="main-content"
+    data-layout="index"
+    data-editorial
+    class="editorial-page home-cover"
+    data-featured-count={featured.length}
+  >
+    <section
+      id="hero"
+      class="editorial-section cover-hero"
+      data-home-zone="signature"
+      aria-labelledby="cover-title"
+    >
+      <div class="cover-intro">
+        <p class="editorial-meta cover-identity">
+          Beijing <span aria-hidden="true">/</span> NLP &amp; Multi-Agent Engineer
+          <span aria-hidden="true">/</span>
+          {SITE.occupation.organization}
+        </p>
+        <h1 id="cover-title">Boyu <span>(Yarrow)</span> Ren</h1>
+        <p class="cover-research">
+          Natural language processing, retrieval-augmented generation, and LLM
+          agents.
+        </p>
+        <p class="cover-research-zh" lang="zh-Hans">
+          研究自然语言处理、检索增强生成与多智能体系统。
+        </p>
+        <p class="cover-signature" lang="zh-Hans">
+          机器学习苦手 · 大模型门外汉 · Splatoon 人体描边大师
+        </p>
+        <div class="cover-actions">
+          <a href="/posts/" class="editorial-action" data-primary
+            >Explore Writings <Icon name="arrow-right" /></a
+          >
+          <a href="/gallery/" class="editorial-action"
+            >Enter Gallery <Icon name="arrow-up-right" /></a
+          >
         </div>
-    
-        <!-- 右侧 80%：简介信息 -->
-        <div class="w-full min-w-0 sm:w-auto sm:flex-1">
-          <h1 class="editorial-title hero-title mb-2">Boyu(Yarrow) Ren</h1>
-          <p class="text-secondary text-sm mb-1">机器学习苦手 ｜ 大模型门外汉 ｜ 人工智能一生之敌 ｜ API调用专家</p>
-          <p class="text-sm italic mt-2">
-            🤖 NLP算法工程师<br />
-            <!-- 🤖 新西兰 - 奥克兰大学 - AI硕士<br />
-            💻 重庆 - 西南大学 - CS学士<br /> -->
-            🎮 Splatoon - 搞笑选手 & 人体描边大师
-          </p>
-          <div class="mt-4 flex gap-4 flex-wrap">
-            <LinkButton href="/about">About</LinkButton>
-            <LinkButton href="/posts">Posts</LinkButton>
-            <LinkButton href="/character">Character</LinkButton>
-          </div>
+        <div class="cover-secondary">
+          <a href="/about/" class="editorial-link">About</a>
+          <a href="/character/" class="editorial-link">Persona</a>
         </div>
       </div>
+
+      <div class="cover-portrait">
+        <figure class="portrait-frame">
+          <div class="portrait-register editorial-meta" aria-hidden="true">
+            <Icon name="yarrow-mark" />
+            <span>SPEC-01 / YARROW</span>
+          </div>
+          <button
+            id="avatar-wrapper"
+            class="portrait-trigger"
+            type="button"
+            aria-label="Yarrow portrait"
+            aria-pressed="false"
+          >
+            <img
+              id="hero-avatar"
+              src="/title.png"
+              alt=""
+              width="1254"
+              height="1254"
+              fetchpriority="high"
+              decoding="async"
+            />
+            <svg
+              class="portrait-ring"
+              width="104"
+              height="104"
+              viewBox="0 0 104 104"
+              aria-hidden="true"
+            >
+              <circle
+                id="avatar-ring-circle"
+                cx="52"
+                cy="52"
+                r="50"
+                pathLength="1"
+                fill="none"
+                transform="rotate(-90 52 52)"></circle>
+            </svg>
+          </button>
+          <figcaption class="portrait-caption editorial-meta">
+            <span>Character portrait</span>
+          </figcaption>
+        </figure>
+        <nav class="portrait-socials" aria-label="Yarrow’s profiles and feed">
+          {
+            SOCIALS.map(social => (
+              <a
+                href={social.href}
+                class="social-icon"
+                aria-label={social.name}
+              >
+                <Icon name={social.icon} />
+              </a>
+            ))
+          }
+          <a
+            href={SITE.socials.bilibili}
+            class="social-icon"
+            aria-label="Bilibili"><Icon name="social-bilibili" /></a
+          >
+          <a href="/rss.xml" class="social-icon" aria-label="RSS feed"
+            ><Icon name="social-rss" /></a
+          >
+        </nav>
+      </div>
     </section>
-    
-
-    <Hr />
 
     {
-      featuredPosts.length > 0 && (
-        <>
-          <section id="featured" class="pt-12 pb-6">
-            <h2 class="text-2xl font-semibold tracking-wide">Featured</h2>
-            <ul>
-              {featuredPosts.map(data => (
-                <Card variant="h3" {...data} />
-              ))}
-            </ul>
-          </section>
-          {recentPosts.length > 0 && <Hr />}
-        </>
-      )
-    }
-
-    {
-      recentPosts.length > 0 && (
-        <section id="recent-posts" class="pt-12 pb-6">
-          <h2 class="text-2xl font-semibold tracking-wide">Recent Posts</h2>
-          <ul>
-            {recentPosts.map(
-              (data, index) =>
-                index < SITE.postPerIndex && <Card variant="h3" {...data} />
-            )}
+      featured.length > 0 && (
+        <section
+          class="editorial-section"
+          data-home-zone="featured"
+          aria-labelledby="featured-title"
+        >
+          <header class="editorial-section-heading">
+            <h2 id="featured-title">Featured Research</h2>
+          </header>
+          <ul class="cover-featured publication-index-list">
+            {featured.map((post, index) => (
+              <Card
+                {...post}
+                variant="featured"
+                heading="h3"
+                number={index + 1}
+              />
+            ))}
           </ul>
         </section>
       )
     }
 
-    <div class="my-8 text-center">
-      <LinkButton href="/posts/">
-        All Posts
-        <Icon name="arrow-right" class="inline-block" />
-      </LinkButton>
-    </div>
+    <section
+      class="editorial-section"
+      data-home-zone="latest"
+      aria-labelledby="latest-title"
+    >
+      <header class="editorial-section-heading">
+        <h2 id="latest-title">Latest Notes</h2>
+        <a class="editorial-link" href="/posts/"
+          >All writings <Icon name="arrow-up-right" /></a
+        >
+      </header>
+      <ul class="publication-index-list">
+        {latest.map(post => <Card {...post} variant="index" heading="h3" />)}
+      </ul>
+    </section>
+
+    <section
+      class="editorial-section"
+      data-home-zone="visual-archive"
+      aria-labelledby="visual-archive-title"
+    >
+      <header class="editorial-section-heading">
+        <h2 id="visual-archive-title">Visual Archive</h2>
+        <a class="editorial-link" href="/gallery/"
+          >View archive <Icon name="arrow-up-right" /></a
+        >
+      </header>
+      <ul class="cover-filmstrip" aria-label="Selected travel albums">
+        {
+          previews.map(({ title, href, cover, date }) => (
+            <li>
+              <a href={href} class="cover-frame">
+                <picture
+                  style={`background: ${cover.dominantColor} url('${cover.lqip}') center / cover`}
+                >
+                  <source srcset={cover.avif.src} type="image/avif" />
+                  <img
+                    src={cover.webp.src}
+                    width={cover.webp.width}
+                    height={cover.webp.height}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </picture>
+                <div class="filmstrip-caption">
+                  <h3>{title}</h3>
+                  {date && (
+                    <time datetime={date} class="editorial-meta numeric">
+                      {date.slice(0, 7).replace("-", ".")}
+                    </time>
+                  )}
+                  <Icon name="arrow-up-right" />
+                </div>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section
+      class="editorial-section cover-persona"
+      data-home-zone="persona"
+      aria-labelledby="cover-persona-title"
+    >
+      <div>
+        <h2 id="cover-persona-title" class="editorial-display">
+          Yarrow, in character
+        </h2>
+        <p lang="zh-Hans">白衬衫、群青蝴蝶结和琥珀色瞳孔。</p>
+        <div class="cover-persona-actions">
+          <a href="/character/" class="editorial-link"
+            >Character dossier <Icon name="arrow-up-right" /></a
+          >
+          <button
+            class="editorial-action"
+            data-companion-toggle
+            type="button"
+            lang="zh-Hans"><Icon name="companion-yarrow" /> 召唤桌宠</button
+          >
+        </div>
+      </div>
+      <Palette compact />
+    </section>
   </main>
   <Footer />
 </Layout>
 
 <style>
-  .hero-title { font-size: var(--text-hero); }
+  .home-cover {
+    padding-block-start: clamp(1.5rem, 5vw, 4.5rem);
+  }
 
-  @keyframes avatar-pulse {
-    0%   { transform: scale(1); }
-    50%  { transform: scale(1.12); }
-    100% { transform: scale(1); }
+  .cover-hero {
+    display: grid;
+    gap: clamp(1.5rem, 4.2vw, 4rem);
+    padding-block-end: clamp(1.5rem, 4.2vw, 3.5rem);
+    border-block-end: 1px solid var(--border-hairline);
+    align-items: center;
   }
-  @keyframes avatar-flip {
-    0%   { transform: scale(1) rotateY(0deg); }
-    50%  { transform: scale(0.85) rotateY(90deg); opacity: 0.4; }
-    100% { transform: scale(1) rotateY(0deg); opacity: 1; }
+
+  .cover-intro,
+  .cover-portrait {
+    min-width: 0;
   }
-  #hero-avatar.pulse {
-    animation: avatar-pulse 0.2s ease;
+  .cover-identity {
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
   }
-  #hero-avatar.flip {
-    animation: avatar-flip 0.45s ease;
+  .cover-identity span {
+    color: var(--accent-primary);
+    margin-inline: 0.2em;
+  }
+
+  .cover-intro h1 {
+    font: 400 clamp(3rem, 6.6vw, 6.15rem) / 0.98 var(--font-display);
+    max-width: 12em;
+    margin-block: 0.2em 0.25em;
+    text-wrap: balance;
+  }
+
+  .cover-intro h1 span {
+    font-style: italic;
+    margin-inline-end: 0.035em;
+  }
+
+  .cover-research {
+    max-width: 36ch;
+    font-size: clamp(1.15rem, 2vw, 1.55rem);
+    line-height: 1.34;
+  }
+
+  .cover-research-zh,
+  .cover-signature,
+  .cover-persona p {
+    color: var(--ink-secondary);
+  }
+  .cover-research-zh {
+    margin-block-start: 0.5rem;
+  }
+  .cover-signature {
+    margin-block-start: 0.875rem;
+  }
+
+  .cover-actions,
+  .cover-secondary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 0.875rem;
+  }
+
+  .cover-actions {
+    margin-block-start: 1.4rem;
+  }
+  .cover-secondary {
+    margin-block-start: 0.65rem;
+    font-size: var(--text-meta);
+  }
+
+  .cover-secondary .editorial-link {
+    padding-block: 0.45rem;
+  }
+
+  .cover-portrait {
+    width: min(100%, 25rem);
+    justify-self: center;
+  }
+
+  .portrait-frame {
+    display: grid;
+    justify-items: center;
+    gap: clamp(0.45rem, 1.25vw, 0.875rem);
+    padding: clamp(0.65rem, 2vw, 1.25rem);
+    border: 1px solid var(--border-hairline);
+    background: var(--bg-surface);
+  }
+
+  .portrait-register,
+  .portrait-caption {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: var(--text-micro);
+  }
+
+  .portrait-register {
+    padding-block-end: 0.45rem;
+    border-block-end: 1px solid var(--border-hairline);
+  }
+  .portrait-register svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    color: var(--accent-primary);
+  }
+  .portrait-caption {
+    padding-block-start: 0.45rem;
+    border-block-start: 1px solid var(--border-hairline);
+  }
+
+  .portrait-trigger {
+    position: relative;
+    width: min(100%, clamp(10.5rem, 33vw, 19rem));
+    aspect-ratio: 1;
+    padding: 0;
+    perspective: 700px;
+  }
+
+  .portrait-trigger img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: contain;
+    user-select: none;
+  }
+
+  .portrait-ring {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: var(--accent-signal);
+    stroke-width: 1.2;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    stroke-linecap: round;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .portrait-trigger[data-avatar-progress] .portrait-ring {
+    visibility: visible;
+  }
+
+  .portrait-ring circle {
+    transition: stroke-dashoffset var(--dur-normal) var(--ease-editorial);
+  }
+
+  .portrait-socials {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-block-start: 0.375rem;
+  }
+
+  .portrait-socials svg {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+
+  .cover-featured {
+    display: grid;
+    gap: 0 2rem;
+  }
+
+  .cover-filmstrip {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: clamp(10rem, 58vw, 16rem);
+    gap: 0.75rem;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: x proximity;
+    padding: 0.5rem 0.25rem 0.65rem;
+    border-block: 1px solid var(--border-hairline);
+  }
+
+  .cover-filmstrip > li {
+    min-width: 0;
+    scroll-snap-align: start;
+  }
+  .cover-frame {
+    display: block;
+  }
+  .cover-frame:is(:hover, :focus-visible) h3 {
+    color: var(--accent-primary);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+
+  .cover-frame picture,
+  .cover-frame img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+  }
+
+  .cover-frame img {
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .filmstrip-caption {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.5rem;
+    padding-block: 0.4rem;
+  }
+
+  .filmstrip-caption h3 {
+    font-weight: 500;
+  }
+  .filmstrip-caption time {
+    margin-inline-start: auto;
+  }
+  .filmstrip-caption svg {
+    width: 0.85rem;
+    height: 0.85rem;
+    color: var(--ink-secondary);
+    flex: none;
+  }
+
+  .cover-persona {
+    display: grid;
+    gap: 1rem 2rem;
+    padding-block: 1.5rem;
+    border-block: 1px solid var(--border-hairline);
+  }
+
+  .cover-persona p {
+    margin-block-start: 0.4rem;
+  }
+  .cover-persona-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    margin-block-start: 0.875rem;
+  }
+
+  .cover-persona :global(.palette-samples) {
+    width: min(100%, 20rem);
+  }
+
+  @media (min-width: 700px) {
+    .cover-filmstrip {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .cover-featured:has(> :nth-child(2)) {
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    }
+    .cover-persona {
+      grid-template-columns: minmax(0, 1.2fr) minmax(14rem, 1fr);
+      align-items: center;
+    }
+  }
+
+  @media (min-width: 860px) {
+    .cover-hero {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: clamp(0.65rem, 1.6vw, 1.5rem);
+    }
+    .cover-intro {
+      grid-column: span 7;
+      padding-inline-end: clamp(0.5rem, 2vw, 2rem);
+    }
+    .cover-portrait {
+      grid-column: span 5;
+      justify-self: end;
+    }
   }
 </style>
 
 <script>
   document.addEventListener("astro:page-load", () => {
-    const indexLayout = (document.querySelector("#main-content") as HTMLElement)
-      ?.dataset?.layout;
-    if (indexLayout) {
-      sessionStorage.setItem("backUrl", "/");
-    }
+    const avatar = document.querySelector<HTMLImageElement>("#hero-avatar");
+    const trigger =
+      document.querySelector<HTMLButtonElement>("#avatar-wrapper");
+    const ring = document.querySelector<SVGCircleElement>(
+      "#avatar-ring-circle"
+    );
+    if (!avatar || !trigger || !ring) return;
 
-    // Easter egg: triple-click avatar to toggle easter egg image
-    const avatar = document.getElementById("hero-avatar") as HTMLImageElement | null;
-    const ringCircle = document.getElementById("avatar-ring-circle") as SVGCircleElement | null;
-    if (!avatar || !ringCircle) return;
-
+    sessionStorage.setItem("backUrl", "/");
     const controller = new AbortController();
     const { signal } = controller;
-    const timers = new Set<ReturnType<typeof setTimeout>>();
-    function later(callback: () => void, delay: number) {
-      const timer = setTimeout(() => {
-        timers.delete(timer);
-        callback();
-      }, delay);
-      timers.add(timer);
-      return timer;
-    }
-    function cancel(timer: ReturnType<typeof setTimeout>) {
-      clearTimeout(timer);
-      timers.delete(timer);
-    }
-    document.addEventListener("astro:before-swap", () => {
-      controller.abort();
-      timers.forEach(timer => clearTimeout(timer));
-    }, { signal, once: true });
-
-    const normalSrc = "/title.png";
-    const easterSrc = "/avatar-reveal.svg";
-    let clickCount = 0;
-    let clickTimer: ReturnType<typeof setTimeout> | null = null;
-    let easterActive = false;
-
-    const circumference = 301.6;
-
-    function setRing(step: number) {
-      // step 0=hidden, 1=1/3, 2=2/3, 3=full
-      ringCircle!.style.strokeDashoffset = String(circumference * (1 - step / 3));
-    }
-
-    function resetRing() {
-      ringCircle!.style.strokeDashoffset = String(circumference);
-    }
-
-    avatar.addEventListener("click", () => {
-      clickCount++;
-      if (clickTimer) cancel(clickTimer);
-      clickTimer = later(() => {
-        clickCount = 0;
-        resetRing();
-      }, 1000);
-
-      // pulse feedback + update ring progress
-      avatar.classList.remove("pulse");
-      void avatar.offsetWidth; // reflow to restart animation
-      avatar.classList.add("pulse");
-      later(() => avatar.classList.remove("pulse"), 200);
-
-      setRing(clickCount);
-
-      if (clickCount >= 3) {
-        clickCount = 0;
-        if (clickTimer) cancel(clickTimer);
-
-        // flip transition: swap src at mid-point, then clear ring
-        avatar.classList.add("flip");
-        later(() => {
-          avatar.src = easterActive ? normalSrc : easterSrc;
-          easterActive = !easterActive;
-        }, 225);
-        later(() => {
-          avatar.classList.remove("flip");
-          resetRing();
-        }, 450);
-      }
-    }, { signal });
-
-    // Konami code: only active when easter egg is on
-    const konamiCode = [
-      "ArrowUp","ArrowUp","ArrowDown","ArrowDown",
-      "ArrowLeft","ArrowRight","ArrowLeft","ArrowRight"
+    const normal = avatar.getAttribute("src") ?? "/title.png";
+    const sequence = [
+      "ArrowUp",
+      "ArrowUp",
+      "ArrowDown",
+      "ArrowDown",
+      "ArrowLeft",
+      "ArrowRight",
+      "ArrowLeft",
+      "ArrowRight",
     ];
-    let konamiIndex = 0;
+    let clicks = 0;
+    let keyIndex = 0;
+    let revealed = false;
+    let timeout = 0;
+    let midpoint = 0;
+    let flip: Animation | undefined;
 
-    document.addEventListener("keydown", (e) => {
-      if (!easterActive) { konamiIndex = 0; return; }
-      if (e.key === konamiCode[konamiIndex]) {
-        konamiIndex++;
-        if (konamiIndex === konamiCode.length) {
-          konamiIndex = 0;
-          window.location.href = "https://nohentai.com";
+    const reset = () => {
+      clicks = 0;
+      ring.style.strokeDashoffset = "1";
+      trigger.removeAttribute("data-avatar-progress");
+    };
+
+    document.addEventListener("astro:before-swap", () => controller.abort(), {
+      signal,
+      once: true,
+    });
+    signal.addEventListener(
+      "abort",
+      () => {
+        clearTimeout(timeout);
+        clearTimeout(midpoint);
+        flip?.cancel();
+      },
+      { once: true }
+    );
+
+    trigger.addEventListener(
+      "click",
+      () => {
+        if (flip?.playState === "running") return;
+        clearTimeout(timeout);
+        clicks++;
+        trigger.setAttribute("data-avatar-progress", "");
+        ring.style.strokeDashoffset = String(1 - clicks / 3);
+        if (clicks < 3) {
+          timeout = window.setTimeout(reset, 1000);
+          return;
         }
-      } else {
-        konamiIndex = e.key === konamiCode[0] ? 1 : 0;
-      }
-    }, { signal });
+
+        const swap = () => {
+          revealed = !revealed;
+          keyIndex = 0;
+          avatar.src = revealed ? "/avatar-reveal.svg" : normal;
+          trigger.setAttribute("aria-pressed", String(revealed));
+        };
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          swap();
+          reset();
+          return;
+        }
+        flip = avatar.animate(
+          [
+            { transform: "rotateY(0deg)" },
+            { transform: "rotateY(90deg)" },
+            { transform: "rotateY(0deg)" },
+          ],
+          { duration: 420, easing: "ease-in-out" }
+        );
+        midpoint = window.setTimeout(swap, 210);
+        timeout = window.setTimeout(reset, 420);
+      },
+      { signal }
+    );
+
+    document.addEventListener(
+      "keydown",
+      event => {
+        if (!revealed || event.repeat || event.defaultPrevented) return;
+        const target = event.target;
+        if (
+          target instanceof Element &&
+          target.closest("dialog, input, textarea, [contenteditable]")
+        )
+          return;
+        if (event.key === sequence[keyIndex]) {
+          keyIndex++;
+          if (keyIndex === sequence.length) {
+            keyIndex = 0;
+            window.location.href = "https://nohentai.com";
+          }
+        } else {
+          keyIndex = event.key === sequence[0] ? 1 : 0;
+        }
+      },
+      { signal }
+    );
   });
 </script>

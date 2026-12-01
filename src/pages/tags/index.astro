@@ -2,23 +2,107 @@
 import { getCollection } from "astro:content";
 import Main from "@/layouts/Main.astro";
 import Layout from "@/layouts/Layout.astro";
-import Tag from "@/components/Tag.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
+import Icon from "@/components/icons/Icon.astro";
 import getUniqueTags from "@/utils/getUniqueTags";
 import { SITE } from "@/config";
 
-const posts = await getCollection("blog");
-
-let tags = getUniqueTags(posts);
+const tags = getUniqueTags(await getCollection("blog")).sort(
+  (a, b) => b.count - a.count
+);
+const groups = [
+  {
+    id: "major",
+    title: "10+ articles",
+    entries: tags.filter(tag => tag.count >= 10),
+  },
+  {
+    id: "developing",
+    title: "4–9 articles",
+    entries: tags.filter(tag => tag.count >= 4 && tag.count < 10),
+  },
+  {
+    id: "references",
+    title: "1–3 articles",
+    entries: tags.filter(tag => tag.count < 4),
+  },
+];
 ---
 
 <Layout title={`Tags | ${SITE.title}`} noindex={true}>
   <Header />
-  <Main pageTitle="Tags" pageDesc="All the tags used in posts.">
-    <ul>
-      {tags.map(({ tag, tagName }) => <Tag {tag} {tagName} size="lg" />)}
-    </ul>
+  <Main
+    editorial
+    pageTitle="Topics"
+    pageDesc={`${tags.length} topics across the writing archive, grouped by article count.`}
+  >
+    {
+      groups
+        .filter(group => group.entries.length)
+        .map(({ id, title, entries }) => (
+          <section
+            class="editorial-section topic-group"
+            data-topic-group={id}
+            aria-labelledby={`topics-${id}`}
+          >
+            <header class="editorial-section-heading">
+              <h2 id={`topics-${id}`}>{title}</h2>
+            </header>
+            <ul>
+              {entries.map(({ tag, tagName, count }) => (
+                <li>
+                  <a href={`/tags/${encodeURIComponent(tag)}/`}>
+                    <span>{tagName}</span>
+                    <span
+                      class="topic-count editorial-meta numeric"
+                      data-topic-count={count}
+                    >
+                      {count}
+                      <span class="sr-only"> articles</span>
+                    </span>
+                    <Icon name="arrow-up-right" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
+    }
   </Main>
   <Footer />
 </Layout>
+
+<style>
+  .topic-group + .topic-group {
+    margin-block-start: 2.5rem;
+  }
+  .topic-group ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    column-gap: clamp(1rem, 3vw, 2rem);
+    border-block-end: 1px solid var(--border-hairline);
+  }
+  .topic-group a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 1rem;
+    align-items: baseline;
+    gap: 0.5rem;
+    padding-block: 0.7rem;
+    border-block-start: 1px solid var(--border-hairline);
+    overflow-wrap: anywhere;
+  }
+  .topic-group a:hover,
+  .topic-group a:focus-visible {
+    color: var(--accent-primary);
+  }
+  .topic-group a svg {
+    align-self: center;
+    width: 1rem;
+    height: 1rem;
+  }
+  .topic-group[data-topic-group="major"] a {
+    font-size: var(--text-h3);
+    font-weight: 600;
+  }
+</style>

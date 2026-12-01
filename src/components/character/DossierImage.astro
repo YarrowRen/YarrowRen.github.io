@@ -1,0 +1,39 @@
+---
+import Icon from "@/components/icons/Icon.astro";
+
+interface Props {
+  src: string;
+  alt: string;
+  caption?: string;
+  priority?: boolean;
+  ratio?: string;
+}
+
+const {
+  src,
+  alt,
+  caption = alt,
+  priority = false,
+  ratio = "4 / 3",
+} = Astro.props;
+---
+
+<figure class="dossier-plate" style={`--plate-ratio: ${ratio}`}>
+  <a
+    class="character-image"
+    href={src}
+    data-dossier-image
+    data-caption={caption}
+    aria-label={`Enlarge ${caption}`}
+    aria-haspopup="dialog"
+  >
+    <img
+      {src}
+      {alt}
+      loading={priority ? undefined : "lazy"}
+      fetchpriority={priority ? "high" : undefined}
+      decoding="async"
+    />
+  </a>
+  <figcaption><span>{caption}</span><Icon name="arrow-up-right" /></figcaption>
+</figure>

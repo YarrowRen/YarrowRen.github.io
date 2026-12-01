@@ -1,584 +1,298 @@
 ---
 import Layout from "@/layouts/Layout.astro";
+import Main from "@/layouts/Main.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
-import Main from "@/layouts/Main.astro";
-import { getCharacterAssets } from "@/utils/characterAssets";
+import Icon from "@/components/icons/Icon.astro";
+import Palette from "@/components/character/Palette.astro";
+import DossierImage from "@/components/character/DossierImage.astro";
+import {
+  getCharacterAssets,
+  type CharacterImage,
+} from "@/utils/characterAssets";
+import "@/styles/character.css";
 
-const characterAssets = getCharacterAssets();
+const assets = getCharacterAssets();
+const lazyVideo = { loading: "lazy" };
+const root = "/assets/character";
+const original = assets.mainArtwork.find(image =>
+  image.src.endsWith("/主设定图.png")
+);
+const chibi = assets.mainArtwork.find(image =>
+  image.src.endsWith("/Q版主设定图.png")
+);
+const portrait = assets.mainArtwork.find(image => image.src.includes("头像"));
+const poses = assets.hdArtwork.filter(image =>
+  /站立|跪坐|蹲姿/.test(image.src)
+);
+const studies = [
+  ...assets.costumeDesigns,
+  ...assets.hdArtwork.filter(image => !poses.includes(image)),
+];
+const identifiers = [
+  { title: "Turnaround", image: assets.referenceSheets.front },
+  { title: "Expressions", image: assets.expressionSheet },
+  { title: "Pose sheet", image: assets.poseSheet },
+].filter(
+  (entry): entry is { title: string; image: CharacterImage } => !!entry.image
+);
+const stages = [
+  { title: "线稿", caption: "Initial linework", file: "签绘图1.png" },
+  { title: "细化", caption: "Refined linework", file: "签绘图2.png" },
+  { title: "构图", caption: "Composition draft", file: "草稿图.png" },
+  { title: "上色", caption: "Color study", file: "上色图.png" },
+  { title: "完成", caption: "Finished illustration", file: "完成图.png" },
+];
 ---
 
-<Layout title="Character - Yarrow Ren" noindex={true}>
+<Layout title="Character Dossier | Yarrow Ren" noindex={true}>
   <Header />
-  <Main pageTitle="⭐ Character" pageDesc={`All created by
-&nbsp;&nbsp;- gemini-2.5-flash-image-preview (aka Nano-Banana🍌)  
-&nbsp;&nbsp;- Doubao-Seedance-1.0-pro🌋`}>
-    
-    <!-- 角色基本信息区域 -->
-    <section class="mb-12">
-      <div class="bg-[var(--bg-surface)] border p-6 mb-8">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
-          <div>
-            <h2 class="text-3xl font-bold mb-4 text-foreground">Yarrow</h2>
-            <div class="space-y-3 text-foreground">
-              <p><strong>设定：</strong>白色短发、黄色眼睛、白色衬衫、蓝色蝴蝶结</p>
-              <p><strong>设定版本：</strong>v1.0</p>
-            </div>
-          </div>
-          <div class="flex justify-center">
-            {characterAssets.mainArtwork.find(img => img.src.includes("头像")) ? (
-              <div class="character-image bg-white dark:bg-white rounded-md overflow-hidden cursor-pointer w-48 h-48"
-                   data-src={characterAssets.mainArtwork.find(img => img.src.includes("头像"))!.src} 
-                   data-alt="头像" 
-                   data-caption="Yarrow 角色头像">
-                <img src={characterAssets.mainArtwork.find(img => img.src.includes("头像"))!.src} alt="头像" class="w-full h-full object-cover" loading="lazy" />
-              </div>
-            ) : (
-              <div class="w-48 h-48 bg-white dark:bg-white rounded-md flex items-center justify-center">
-                <span class="text-secondary">头像位置</span>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 主设定图区域 -->
-    <section class="mb-12">
-      <h3 class="text-2xl font-semibold mb-6 text-foreground border-b pb-2">
-        🎨 主设定图
-      </h3>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-8" id="main-artwork">
-        <!-- 原版主设定图 -->
+  <Main editorial pageTitle="Character Dossier">
+    <div class="dossier" data-dossier>
+      <section
+        class="editorial-section dossier-intro"
+        aria-labelledby="dossier-name"
+      >
         <div>
-          <h4 class="text-xl font-medium mb-4 text-foreground text-center">原版设定</h4>
-          <div class="character-image bg-white dark:bg-white rounded-md overflow-hidden cursor-pointer h-96"
-               data-src="/assets/character/主设定图.png" 
-               data-alt="主设定图" 
-               data-caption="Yarrow 主设定图">
-            <img src="/assets/character/主设定图.png" alt="主设定图" class="w-full h-full object-contain" loading="lazy" />
-          </div>
+          <p class="editorial-meta">SPEC-01 / Design v1.0</p>
+          <h2 id="dossier-name" class="dossier-name">Yarrow</h2>
+          <p class="dossier-summary" lang="zh-Hans">
+            白色短发、琥珀色瞳孔、白衬衫与群青蝴蝶结。
+          </p>
+          <h3 class="dossier-palette-title">Color DNA</h3>
+          <Palette />
+          <button
+            type="button"
+            class="editorial-action dossier-companion"
+            data-companion-toggle
+            ><Icon name="companion-yarrow" /> Summon companion</button
+          >
         </div>
+        {
+          portrait && (
+            <DossierImage
+              {...portrait}
+              caption="Yarrow · Portrait"
+              ratio="1"
+              priority
+            />
+          )
+        }
+      </section>
 
-        <!-- Q版主设定图 -->
-        <div>
-          <h4 class="text-xl font-medium mb-4 text-foreground text-center">Q版设定</h4>
-          <div class="character-image bg-white dark:bg-white rounded-md overflow-hidden cursor-pointer h-96"
-               data-src="/assets/character/Q版主设定图.png" 
-               data-alt="Q版主设定图" 
-               data-caption="Yarrow Q版主设定图">
-            <img src="/assets/character/Q版主设定图.png" alt="Q版主设定图" class="w-full h-full object-contain" loading="lazy" />
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 参考资料区域 -->
-    <section class="mb-12">
-      <h3 class="text-2xl font-semibold mb-6 text-foreground border-b pb-2">
-        📋 参考资料
-      </h3>
-      
-      <div class="grid grid-cols-1 md:grid-cols-10 gap-8">
-        <!-- 三视图设定 -->
-        <div class="md:col-span-3">
-          <h4 class="text-xl font-medium mb-4 text-foreground text-center">三视图设定</h4>
-          {characterAssets.referenceSheets.front ? (
-            <div class="character-image bg-white dark:bg-white rounded-md overflow-hidden cursor-pointer h-80"
-                 data-src={characterAssets.referenceSheets.front.src} 
-                 data-alt={characterAssets.referenceSheets.front.alt} 
-                 data-caption="角色三视图设定">
-              <img src={characterAssets.referenceSheets.front.src} alt={characterAssets.referenceSheets.front.alt} class="w-full h-full object-contain" loading="lazy" />
-            </div>
-          ) : (
-            <div class="character-image-placeholder bg-white dark:bg-white rounded-md h-80 flex items-center justify-center">
-              <span class="text-secondary">三视图设定</span>
-            </div>
-          )}
-        </div>
-
-        <!-- 表情表 -->
-        <div class="md:col-span-4">
-          <h4 class="text-xl font-medium mb-4 text-foreground text-center">表情表</h4>
-          {characterAssets.expressionSheet ? (
-            <div class="character-image bg-white dark:bg-white rounded-md overflow-hidden cursor-pointer h-80"
-                 data-src={characterAssets.expressionSheet.src} 
-                 data-alt={characterAssets.expressionSheet.alt} 
-                 data-caption="表情表">
-              <img src={characterAssets.expressionSheet.src} alt={characterAssets.expressionSheet.alt} class="w-full h-full object-contain" loading="lazy" />
-            </div>
-          ) : (
-            <div class="character-image-placeholder bg-white dark:bg-white rounded-md h-80 flex items-center justify-center">
-              <span class="text-secondary">表情表</span>
-            </div>
-          )}
-        </div>
-
-        <!-- 姿势表 -->
-        <div class="md:col-span-3">
-          <h4 class="text-xl font-medium mb-4 text-foreground text-center">姿势表</h4>
-          {characterAssets.poseSheet ? (
-            <div class="character-image bg-white dark:bg-white rounded-md overflow-hidden cursor-pointer h-80"
-                 data-src={characterAssets.poseSheet.src} 
-                 data-alt={characterAssets.poseSheet.alt} 
-                 data-caption="姿势表">
-              <img src={characterAssets.poseSheet.src} alt={characterAssets.poseSheet.alt} class="w-full h-full object-contain" loading="lazy" />
-            </div>
-          ) : (
-            <div class="character-image-placeholder bg-white dark:bg-white rounded-md h-80 flex items-center justify-center">
-              <span class="text-secondary">姿势表</span>
-            </div>
-          )}
-        </div>
-      </div>
-    </section>
-
-
-    <!-- 设计作品集区域 -->
-    <section class="mb-12">
-      <h3 class="text-2xl font-semibold mb-6 text-foreground border-b pb-2">
-        🎨 设计作品集
-      </h3>
-      
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
-        <!-- 服装设计 -->
-        <div>
-          <h4 class="text-xl font-medium mb-4 text-foreground text-center">服装设计</h4>
-          {characterAssets.costumeDesigns.length > 0 ? (
-            <div class="flex justify-center">
-              {characterAssets.costumeDesigns.map(image => (
-                <div class="character-image bg-white dark:bg-white rounded-md overflow-hidden cursor-pointer w-full h-80"
-                     data-src={image.src} 
-                     data-alt={image.alt} 
-                     data-caption={image.caption || image.alt}>
-                  <img src={image.src} alt={image.alt} class="w-full h-full object-contain" loading="lazy" />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div class="character-image-placeholder bg-white dark:bg-white rounded-md h-80 flex items-center justify-center">
-              <span class="text-secondary">暂无服装设计</span>
-            </div>
-          )}
-        </div>
-
-        <!-- 3D模型作品 -->
-        <div>
-          <h4 class="text-xl font-medium mb-4 text-foreground text-center">3D模型作品</h4>
-          {characterAssets.hdArtwork.filter(img => img.src.includes("3D模型")).length > 0 ? (
-            <div class="flex justify-center">
-              {characterAssets.hdArtwork.filter(img => img.src.includes("3D模型")).map(image => (
-                <div class="character-image bg-white dark:bg-white rounded-md overflow-hidden cursor-pointer w-full h-80"
-                     data-src={image.src} 
-                     data-alt={image.alt} 
-                     data-caption={image.caption || image.alt}>
-                  <img src={image.src} alt={image.alt} class="w-full h-full object-contain" loading="lazy" />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div class="character-image-placeholder bg-white dark:bg-white rounded-md h-80 flex items-center justify-center">
-              <span class="text-secondary">暂无3D模型</span>
-            </div>
-          )}
-        </div>
-
-        <!-- 线稿作品 -->
-        <div>
-          <h4 class="text-xl font-medium mb-4 text-foreground text-center">线稿作品</h4>
-          {characterAssets.hdArtwork.filter(img => img.src.includes("线稿")).length > 0 ? (
-            <div class="flex justify-center">
-              {characterAssets.hdArtwork.filter(img => img.src.includes("线稿")).map(image => (
-                <div class="character-image bg-white dark:bg-white rounded-md overflow-hidden cursor-pointer w-full h-80"
-                     data-src={image.src} 
-                     data-alt={image.alt} 
-                     data-caption={image.caption || image.alt}>
-                  <img src={image.src} alt={image.alt} class="w-full h-full object-contain" loading="lazy" />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div class="character-image-placeholder bg-white dark:bg-white rounded-md h-80 flex items-center justify-center">
-              <span class="text-secondary">暂无线稿作品</span>
-            </div>
-          )}
-        </div>
-      </div>
-    </section>
-
-    <!-- 绘图过程展示区域 -->
-    <section class="mb-12">
-      <h3 class="text-2xl font-semibold mb-6 text-foreground border-b pb-2">
-        🎨 绘图过程
-      </h3>
-      
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <!-- 左侧轮播图区域 -->
-        <div class="bg-[var(--bg-surface)] rounded-md p-6">
-          <h4 class="text-xl font-medium mb-4 text-foreground text-center">绘制步骤</h4>
-          <div class="relative">
-            <div id="drawing-carousel" class="h-96 rounded-md">
-              <div id="carousel-inner">
-                <div class="carousel-slide">
-                  <img src="/assets/character/签绘图1.png" alt="签绘图1">
-                  <div class="absolute bottom-4 left-4 right-4 text-center">
-                    <span class="bg-black bg-opacity-70 text-white px-3 py-1 rounded-full text-sm">第一步：线稿绘制</span>
-                  </div>
-                </div>
-                <div class="carousel-slide">
-                  <img src="/assets/character/签绘图2.png" alt="签绘图2">
-                  <div class="absolute bottom-4 left-4 right-4 text-center">
-                    <span class="bg-black bg-opacity-70 text-white px-3 py-1 rounded-full text-sm">第二步：线稿细化</span>
-                  </div>
-                </div>
-                <div class="carousel-slide">
-                  <img src="/assets/character/草稿图.png" alt="草稿图">
-                  <div class="absolute bottom-4 left-4 right-4 text-center">
-                    <span class="bg-black bg-opacity-70 text-white px-3 py-1 rounded-full text-sm">第三步：草稿构图</span>
-                  </div>
-                </div>
-                <div class="carousel-slide">
-                  <img src="/assets/character/上色图.png" alt="上色图">
-                  <div class="absolute bottom-4 left-4 right-4 text-center">
-                    <span class="bg-black bg-opacity-70 text-white px-3 py-1 rounded-full text-sm">第四步：色彩填充</span>
-                  </div>
-                </div>
-                <div class="carousel-slide">
-                  <img src="/assets/character/完成图.png" alt="完成图">
-                  <div class="absolute bottom-4 left-4 right-4 text-center">
-                    <span class="bg-black bg-opacity-70 text-white px-3 py-1 rounded-full text-sm">第五步：最终完成</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-            
-            <!-- 轮播图控制按钮 -->
-            <button id="carousel-prev" class="absolute left-4 top-1/2 -translate-y-1/2 text-white text-2xl hover:text-gray-300 bg-black/60 rounded-md w-11 h-11 flex items-center justify-center">‹</button>
-            <button id="carousel-next" class="absolute right-4 top-1/2 -translate-y-1/2 text-white text-2xl hover:text-gray-300 bg-black/60 rounded-md w-11 h-11 flex items-center justify-center">›</button>
-            
-            <!-- 轮播图指示器 -->
-            <div class="flex justify-center mt-4 space-x-2">
-              <button class="carousel-indicator w-3 h-3 bg-gray-400 rounded-full hover:bg-gray-600 active" data-slide="0"></button>
-              <button class="carousel-indicator w-3 h-3 bg-gray-400 rounded-full hover:bg-gray-600" data-slide="1"></button>
-              <button class="carousel-indicator w-3 h-3 bg-gray-400 rounded-full hover:bg-gray-600" data-slide="2"></button>
-              <button class="carousel-indicator w-3 h-3 bg-gray-400 rounded-full hover:bg-gray-600" data-slide="3"></button>
-              <button class="carousel-indicator w-3 h-3 bg-gray-400 rounded-full hover:bg-gray-600" data-slide="4"></button>
-            </div>
-          </div>
-        </div>
-
-        <!-- 右侧视频区域 -->
-        <div class="bg-[var(--bg-surface)] rounded-md p-6">
-          <h4 class="text-xl font-medium mb-4 text-foreground text-center">🖼️ -&gt; ▶️</h4>
-          <div class="h-96 rounded-md overflow-hidden">
-            <video controls class="w-full h-full object-contain">
-              <source src="/assets/character/完成图生成视频.mp4" type="video/mp4">
-              您的浏览器不支持视频播放。
-            </video>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 角色姿势作品区域 -->
-    <section class="mb-12">
-      <h3 class="text-2xl font-semibold mb-6 text-foreground border-b pb-2">
-        🖼️ 角色姿势作品
-      </h3>
-      
-      <!-- 角色姿势作品 -->
-      <div class="mb-8">
-        <div class="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-7 gap-2">
-          {characterAssets.hdArtwork.filter(img => 
-            img.src.includes("站立") || img.src.includes("跪坐") || img.src.includes("蹲姿")
-          ).map(image => (
-            <div class="character-image bg-white dark:bg-white rounded-md overflow-hidden cursor-pointer h-64"
-                 data-src={image.src} 
-                 data-alt={image.alt} 
-                 data-caption={image.caption || image.alt}>
-              <img src={image.src} alt={image.alt} class="w-full h-full object-contain" loading="lazy" />
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-
-    <!-- Q版设定区域 -->
-    <section class="mb-12">
-      <h3 class="text-2xl font-semibold mb-6 text-foreground border-b pb-2">
-        🌟 Q版设定
-      </h3>
-      
-      <div class="mb-8">
-        <div class="grid grid-cols-1 md:grid-cols-5 gap-8">
-          <!-- Q版三视图 -->
-          <div class="md:col-span-3">
-            <h4 class="text-xl font-medium mb-4 text-foreground">Q版三视图</h4>
-            {characterAssets.qVersionSheets.front ? (
-              <div class="character-image bg-white dark:bg-white rounded-md overflow-hidden cursor-pointer h-80"
-                   data-src={characterAssets.qVersionSheets.front.src} 
-                   data-alt={characterAssets.qVersionSheets.front.alt} 
-                   data-caption="Q版三视图">
-                <img src={characterAssets.qVersionSheets.front.src} alt={characterAssets.qVersionSheets.front.alt} class="w-full h-full object-contain" loading="lazy" />
-              </div>
-            ) : (
-              <div class="character-image-placeholder bg-white dark:bg-white rounded-md h-80 flex items-center justify-center">
-                <span class="text-secondary">Q版三视图</span>
-              </div>
-            )}
-          </div>
-
-          <!-- Q版表情包 -->
-          <div class="md:col-span-2">
-            <h4 class="text-xl font-medium mb-4 text-foreground">Q版表情包</h4>
-            <div class="character-image bg-white dark:bg-white rounded-md overflow-hidden cursor-pointer h-80"
-                 data-src="/assets/character/Q版表情sheet_3*3.png" 
-                 data-alt="Q版表情包" 
-                 data-caption="Q版表情包">
-              <img src="/assets/character/Q版表情sheet_3*3.png" alt="Q版表情包" class="w-full h-full object-contain" loading="lazy" />
-            </div>
-          </div>
-        </div>
-      </div>
-
-
-      <div>
-        <h4 class="text-xl font-medium mb-4 text-foreground">Q版单独姿势</h4>
-        <div class="grid grid-cols-3 gap-4" id="q-version-poses">
-          {characterAssets.qVersionPoses.filter(img => 
-            !img.src.includes("表情sheet") && 
-            !img.src.includes("Pose-sheet") &&
-            !img.src.includes("PoseSheet")
-          ).length > 0 ? 
-            characterAssets.qVersionPoses.filter(img => 
-              !img.src.includes("表情sheet") && 
-              !img.src.includes("Pose-sheet") &&
-              !img.src.includes("PoseSheet")
-            ).map(image => (
-              <div class="character-image bg-white dark:bg-white rounded-md overflow-hidden cursor-pointer h-48"
-                   data-src={image.src} 
-                   data-alt={image.alt} 
-                   data-caption={image.caption || image.alt}>
-                <img src={image.src} alt={image.alt} class="w-full h-full object-contain" loading="lazy" />
-              </div>
-            ))
-            :
-            <div class="col-span-3 character-image-placeholder bg-white dark:bg-white rounded-md h-48 flex items-center justify-center">
-              <span class="text-secondary">暂无Q版单独姿势</span>
-            </div>
+      <section class="editorial-section" aria-labelledby="model-sheets">
+        <header class="editorial-section-heading">
+          <h2 id="model-sheets">Model sheets</h2>
+        </header>
+        <div class="dossier-duet dossier-models">
+          {
+            original && (
+              <DossierImage
+                {...original}
+                caption="Original model"
+                ratio="4 / 5"
+              />
+            )
+          }
+          {
+            chibi && (
+              <DossierImage {...chibi} caption="Chibi model" ratio="4 / 5" />
+            )
           }
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- 图片预览模态框 -->
-    <div id="image-modal" class="fixed inset-0 z-50 hidden bg-black bg-opacity-90 flex items-center justify-center p-4">
-      <div class="relative w-full h-full flex items-center justify-center">
-        <button id="close-modal" class="absolute top-4 right-4 z-10 text-white text-2xl hover:text-gray-300 bg-black/60 rounded-md w-11 h-11 flex items-center justify-center">✕</button>
-        <img id="modal-image" src="" alt="" class="max-w-[90vw] max-h-[90vh] w-auto h-auto object-contain rounded-md">
-        <div id="modal-caption" class="absolute bottom-4 left-4 right-4 text-white text-center bg-black bg-opacity-50 p-2 rounded"></div>
-        <button id="prev-image" class="absolute left-4 top-1/2 -translate-y-1/2 text-white text-3xl hover:text-gray-300 bg-black/60 rounded-md w-12 h-12 flex items-center justify-center">‹</button>
-        <button id="next-image" class="absolute right-4 top-1/2 -translate-y-1/2 text-white text-3xl hover:text-gray-300 bg-black/60 rounded-md w-12 h-12 flex items-center justify-center">›</button>
-      </div>
+      {
+        identifiers.length > 0 && (
+          <section class="editorial-section" aria-labelledby="reference-sheets">
+            <header class="editorial-section-heading">
+              <h2 id="reference-sheets">Reference sheets</h2>
+            </header>
+            <div class="dossier-references">
+              {identifiers.map(({ title, image }) => (
+                <DossierImage {...image} caption={title} />
+              ))}
+            </div>
+          </section>
+        )
+      }
+
+      <section
+        class="editorial-section"
+        id="drawing-process"
+        aria-labelledby="drawing-title"
+      >
+        <header class="editorial-section-heading">
+          <h2 id="drawing-title">Drawing process</h2>
+        </header>
+        <div
+          class="dossier-step-list"
+          role="tablist"
+          aria-label="Drawing steps"
+        >
+          {
+            stages.map(({ title }, index) => (
+              <button
+                type="button"
+                role="tab"
+                id={`step-tab-${index}`}
+                aria-selected={index === 0 ? "true" : "false"}
+                tabindex={index === 0 ? 0 : -1}
+                data-step={index}
+              >
+                <span class="editorial-meta numeric">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <span lang="zh-Hans">{title}</span>
+              </button>
+            ))
+          }
+        </div>
+        <div class="dossier-duet dossier-process">
+          <div class="dossier-stage">
+            {
+              stages.map(({ caption, file }, index) => (
+                <div
+                  role="tabpanel"
+                  data-step-panel={index}
+                  aria-labelledby={`step-tab-${index}`}
+                  hidden={index !== 0}
+                >
+                  <DossierImage
+                    src={`${root}/${file}`}
+                    alt={caption}
+                    ratio="1"
+                  />
+                </div>
+              ))
+            }
+          </div>
+          <figure class="dossier-plate">
+            <video
+              controls
+              playsinline
+              preload="none"
+              {...lazyVideo}
+              width="1440"
+              height="1440"
+              aria-label="Motion study, animated from the finished illustration"
+              data-video-poster={`${root}/完成图.png`}
+            >
+              <source src={`${root}/完成图生成视频.mp4`} type="video/mp4" />
+              <a href={`${root}/完成图生成视频.mp4`}>Download motion study</a>
+            </video>
+            <figcaption>
+              Motion study · From the finished illustration
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      {
+        studies.length > 0 && (
+          <section class="editorial-section" aria-labelledby="dossier-studies">
+            <header class="editorial-section-heading">
+              <h2 id="dossier-studies">Costume &amp; production studies</h2>
+            </header>
+            <div class="dossier-references">
+              {studies.map(image => (
+                <DossierImage {...image} />
+              ))}
+            </div>
+          </section>
+        )
+      }
+
+      {
+        poses.length > 0 && (
+          <section class="editorial-section" aria-labelledby="dossier-poses">
+            <header class="editorial-section-heading">
+              <h2 id="dossier-poses">Pose studies</h2>
+            </header>
+            <div class="dossier-contact-sheet">
+              {poses.map(image => (
+                <DossierImage {...image} ratio="4 / 5" />
+              ))}
+            </div>
+          </section>
+        )
+      }
+
+      <section class="editorial-section" aria-labelledby="dossier-chibi">
+        <header class="editorial-section-heading">
+          <h2 id="dossier-chibi">Chibi studies</h2>
+        </header>
+        <div class="dossier-duet">
+          {
+            assets.qVersionSheets.front && (
+              <DossierImage
+                {...assets.qVersionSheets.front}
+                caption="Chibi turnaround"
+              />
+            )
+          }
+          <DossierImage
+            src={`${root}/Q版表情sheet_3*3.png`}
+            alt="Chibi expressions"
+          />
+        </div>
+        {
+          assets.qVersionPoses.length > 0 && (
+            <div class="dossier-contact-sheet dossier-chibi-poses">
+              {assets.qVersionPoses.map(image => (
+                <DossierImage {...image} ratio="1" />
+              ))}
+            </div>
+          )
+        }
+      </section>
+
+      <p class="dossier-credit editorial-meta">
+        Image studies · Gemini 2.5 Flash Image <br />Motion study · Doubao
+        Seedance 1.0 Pro
+      </p>
+
+      <dialog
+        id="image-modal"
+        class="dossier-dialog"
+        closedby="any"
+        aria-labelledby="modal-caption"
+      >
+        <div class="dossier-dialog-bar">
+          <p id="modal-caption" aria-live="polite"></p>
+          <span class="editorial-meta numeric" data-preview-count></span>
+          <button
+            type="button"
+            data-preview-step="-1"
+            aria-label="Previous plate"><Icon name="arrow-left" /></button
+          >
+          <button type="button" data-preview-step="1" aria-label="Next plate"
+            ><Icon name="arrow-right" /></button
+          >
+          <form method="dialog">
+            <button type="submit" aria-label="Close image preview" autofocus
+              ><Icon name="close-cross" /></button>
+          </form>
+        </div>
+        <img id="modal-image" alt="" />
+      </dialog>
     </div>
-
   </Main>
   <Footer />
 </Layout>
 
-<style>
-  .character-image-placeholder {
-    }
-  
-  .character-image-placeholder:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  }
-  
-  .character-image {
-    cursor: pointer;
-    }
-  
-
-.columns-1 img,
-  .columns-2 img,
-  .columns-3 img {
-    break-inside: avoid;
-    margin-bottom: 1rem;
-  }
-  
-  .carousel-indicator.active {
-    background-color: rgb(59 130 246) !important;
-  }
-  
-  #drawing-carousel {
-    position: relative;
-    overflow: hidden;
-  }
-  
-  #carousel-inner {
-    display: flex;
-    width: 500%;
-    height: 100%;
-    transition: transform 0.5s ease-in-out;
-  }
-  
-  .carousel-slide {
-    width: 20%;
-    height: 100%;
-    flex-shrink: 0;
-    position: relative;
-  }
-  
-  .carousel-slide img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-  }
-</style>
-
 <script>
-  interface ImageData {
-    src: string;
-    alt: string;
-    caption: string;
-  }
+  import { initDossier } from "@/scripts/dossier";
 
-  let allImages: ImageData[] = [];
-  let currentIndex = 0;
-  let carouselIndex = 0;
-  const totalCarouselSlides = 5;
-
-  // 打开模态框
-  function openModal(clickedElement: HTMLElement) {
-    const modal = document.getElementById('image-modal');
-    const modalImage = document.getElementById('modal-image') as HTMLImageElement;
-    const modalCaption = document.getElementById('modal-caption');
-    
-    // 收集所有图片信息
-    allImages = Array.from(document.querySelectorAll('.character-image')).map((img) => {
-      const element = img as HTMLElement;
-      return {
-        src: element.dataset.src || '',
-        alt: element.dataset.alt || '',
-        caption: element.dataset.caption || ''
-      };
-    });
-    
-    // 找到点击的图片在列表中的位置
-    currentIndex = allImages.findIndex(img => img.src === clickedElement.dataset.src);
-    
-    if (currentIndex !== -1 && modalImage && modalCaption && modal) {
-      modalImage.src = allImages[currentIndex].src;
-      modalImage.alt = allImages[currentIndex].alt;
-      modalCaption.textContent = allImages[currentIndex].caption;
-      
-      modal.classList.remove('hidden');
-      document.body.style.overflow = 'hidden';
-    }
-  }
-
-  // 关闭模态框
-  function closeModal() {
-    const modal = document.getElementById('image-modal');
-    if (modal) {
-      modal.classList.add('hidden');
-      document.body.style.removeProperty('overflow');
-    }
-  }
-
-  // 切换图片
-  function changeImage(direction: number) {
-    if (allImages.length === 0) return;
-    
-    currentIndex += direction;
-    if (currentIndex < 0) currentIndex = allImages.length - 1;
-    if (currentIndex >= allImages.length) currentIndex = 0;
-    
-    const modalImage = document.getElementById('modal-image') as HTMLImageElement;
-    const modalCaption = document.getElementById('modal-caption');
-    
-    if (modalImage && modalCaption) {
-      modalImage.src = allImages[currentIndex].src;
-      modalImage.alt = allImages[currentIndex].alt;
-      modalCaption.textContent = allImages[currentIndex].caption;
-    }
-  }
-
-  // 轮播图控制函数
-  function updateCarousel() {
-    const carouselInner = document.getElementById('carousel-inner');
-    const indicators = document.querySelectorAll('.carousel-indicator');
-    
-    if (carouselInner) {
-      carouselInner.style.transform = `translateX(-${carouselIndex * 20}%)`;
-    }
-    
-    indicators.forEach((indicator, index) => {
-      if (index === carouselIndex) {
-        indicator.classList.add('active');
-        indicator.classList.remove('bg-gray-400');
-        indicator.classList.add('bg-blue-500');
-      } else {
-        indicator.classList.remove('active');
-        indicator.classList.remove('bg-blue-500');
-        indicator.classList.add('bg-gray-400');
-      }
-    });
-  }
-
-  function nextCarouselSlide() {
-    carouselIndex = (carouselIndex + 1) % totalCarouselSlides;
-    updateCarousel();
-  }
-
-  function prevCarouselSlide() {
-    carouselIndex = (carouselIndex - 1 + totalCarouselSlides) % totalCarouselSlides;
-    updateCarousel();
-  }
-
-  function goToCarouselSlide(index: number) {
-    carouselIndex = index;
-    updateCarousel();
-  }
-
-  document.addEventListener('astro:page-load', () => {
-    const modal = document.getElementById('image-modal');
-    if (!modal) return;
-
+  document.addEventListener("astro:page-load", () => {
+    const dossier = document.querySelector<HTMLElement>("[data-dossier]");
+    if (!dossier) return;
     const controller = new AbortController();
     const { signal } = controller;
-    document.addEventListener('astro:before-swap', () => {
-      controller.abort();
-      if (!modal.classList.contains('hidden')) closeModal();
-      allImages = [];
-      currentIndex = 0;
-      carouselIndex = 0;
-    }, { signal, once: true });
-
-    document.querySelectorAll<HTMLElement>('.character-image').forEach(element => {
-      element.addEventListener('click', () => openModal(element), { signal });
+    document.addEventListener("astro:before-swap", () => controller.abort(), {
+      signal,
+      once: true,
     });
-
-    document.getElementById('close-modal')?.addEventListener('click', closeModal, { signal });
-    document.getElementById('prev-image')?.addEventListener('click', () => changeImage(-1), { signal });
-    document.getElementById('next-image')?.addEventListener('click', () => changeImage(1), { signal });
-
-    document.getElementById('carousel-prev')?.addEventListener('click', prevCarouselSlide, { signal });
-    document.getElementById('carousel-next')?.addEventListener('click', nextCarouselSlide, { signal });
-    document.querySelectorAll('.carousel-indicator').forEach((indicator, index) => {
-      indicator.addEventListener('click', () => goToCarouselSlide(index), { signal });
-    });
-    updateCarousel();
-
-    modal.addEventListener('click', event => {
-      if (event.target === modal) closeModal();
-    }, { signal });
-    document.addEventListener('keydown', event => {
-      if (modal.classList.contains('hidden')) return;
-      if (event.key === 'Escape') closeModal();
-      if (event.key === 'ArrowLeft') changeImage(-1);
-      if (event.key === 'ArrowRight') changeImage(1);
-    }, { signal });
+    initDossier(dossier, signal);
   });
 </script>

@@ -6,6 +6,7 @@ import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import Card from "@/components/Card.astro";
+import Icon from "@/components/icons/Icon.astro";
 import Pagination from "@/components/Pagination.astro";
 import getUniqueTags from "@/utils/getUniqueTags";
 import getPostsByTag from "@/utils/getPostsByTag";
@@ -34,17 +35,19 @@ const { page, tagName } = Astro.props;
 <Layout title={`Tag: ${tagName} | ${SITE.title}`} noindex={true}>
   <Header />
   <Main
-    pageTitle={[`Tag:`, `${tagName}`]}
+    editorial
+    pageTitle={["#", tagName]}
     titleTransition={tag}
-    pageDesc={`All the articles with the tag "${tagName}".`}
+    pageDesc={`${page.total} ${page.total === 1 ? "article" : "articles"} · Newest activity first`}
   >
-    <h1 slot="title" transition:name={tag}>{`Tag:${tag}`}</h1>
-    <ul>
+    <a href="/tags/" class="editorial-link mb-4"
+      ><Icon name="arrow-left" /> All topics</a
+    >
+    <ul class="publication-index-list">
       {page.data.map(data => <Card {...data} />)}
     </ul>
+    <div class="index-pagination"><Pagination {page} /></div>
   </Main>
-
-  <Pagination {page} />
 
   <Footer noMarginTop={page.lastPage > 1} />
 </Layout>

@@ -1,36 +1,80 @@
 ---
-import { slugifyStr } from "@/utils/slugify";
 import type { CollectionEntry } from "astro:content";
+import Icon from "@/components/icons/Icon.astro";
+import { SITE } from "@/config";
 import { getPath } from "@/utils/getPath";
-import Datetime from "./Datetime.astro";
+import { estimateReadingTime } from "@/utils/readingTime";
+import { slugifyStr } from "@/utils/slugify";
 
-export interface Props extends CollectionEntry<"blog"> {
-  variant?: "h2" | "h3";
+interface Props extends CollectionEntry<"blog"> {
+  variant?: "featured" | "index" | "archive";
+  heading?: "h2" | "h3" | "h4";
+  number?: number;
 }
 
-const { variant = "h2", data, id, filePath } = Astro.props;
-
-const { title, description, pubDatetime, modDatetime, timezone } = data;
-
-const headerProps = {
-  style: { viewTransitionName: slugifyStr(title) },
-  class: "text-lg font-medium decoration-dashed hover:underline",
-};
+const {
+  variant = "index",
+  heading: Heading = "h2",
+  number,
+  data,
+  id,
+  filePath,
+  body,
+} = Astro.props;
+const { title, description, pubDatetime, timezone, tags } = data;
+const day = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: timezone ?? SITE.timezone,
+  dateStyle: "short",
+})
+  .format(pubDatetime)
+  .replaceAll("-", ".");
+const { minutes } = estimateReadingTime(body ?? "");
+const primaryTag = tags[0];
+const summary = description.trim();
+const characters = Array.from(summary);
+const excerpt =
+  characters.length > 118
+    ? `${characters.slice(0, 117).join("").trimEnd()}…`
+    : summary;
 ---
 
-<li class="my-6">
-  <a
-    href={getPath(id, filePath)}
-    class="inline-block text-lg font-medium text-accent decoration-dashed underline-offset-4 focus-visible:no-underline focus-visible:underline-offset-0"
-  >
+<li
+  class:list={["publication-row", `publication-${variant}`]}
+  data-publication={variant}
+>
+  {
+    variant === "featured" && number !== undefined ? (
+      <span class="publication-date numeric">
+        {String(number).padStart(2, "0")}
+      </span>
+    ) : (
+      <time
+        class="publication-date numeric"
+        datetime={pubDatetime.toISOString()}
+      >
+        {day}
+      </time>
+    )
+  }
+  <div class="publication-text">
+    <Heading class="publication-title" transition:name={slugifyStr(title)}>
+      <a href={getPath(id, filePath)}>{title}</a>
+    </Heading>
     {
-      variant === "h2" ? (
-        <h2 {...headerProps}>{title}</h2>
-      ) : (
-        <h3 {...headerProps}>{title}</h3>
+      variant !== "archive" && excerpt && (
+        <p class="publication-summary">{excerpt}</p>
       )
     }
-  </a>
-  <Datetime {pubDatetime} {modDatetime} {timezone} />
-  <p>{description}</p>
+  </div>
+  <div class="publication-meta">
+    {
+      primaryTag && (
+        <a href={`/tags/${encodeURIComponent(slugifyStr(primaryTag))}/`}>
+          {primaryTag}
+        </a>
+      )
+    }
+    <span class="numeric" data-reading-minutes={minutes}>{minutes} min</span>
+  </div>
+  <Icon name="arrow-up-right" class="publication-arrow" />
 </li>

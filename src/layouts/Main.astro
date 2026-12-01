@@ -13,32 +13,46 @@ interface ArrayTitleProp {
   pageDesc?: string;
 }
 
-export type Props = StringTitleProp | ArrayTitleProp;
+export type Props = (StringTitleProp | ArrayTitleProp) & {
+  editorial?: boolean;
+};
 
 const { props } = Astro;
 
 const backUrl = SITE.showBackButton ? Astro.url.pathname : "/";
 ---
 
-<Breadcrumb />
+<Breadcrumb editorial={props.editorial} />
 <main
   data-backUrl={backUrl}
   id="main-content"
-  class="mx-auto w-full max-w-[var(--container-standard)] px-4 pb-4"
+  data-editorial={props.editorial ? "" : undefined}
+  class={props.editorial
+    ? "editorial-page"
+    : "mx-auto w-full max-w-[var(--container-standard)] px-4 pb-4"}
 >
-  {
-    "titleTransition" in props ? (
-      <h1 class="editorial-title">
-        {props.pageTitle[0]}
-        <span transition:name={props.titleTransition}>
-          {props.pageTitle[1]}
-        </span>
-      </h1>
-    ) : (
-      <h1 class="editorial-title">{props.pageTitle}</h1>
-    )
-  }
-  <p class="mt-2 mb-6 text-secondary" set:html={props.pageDesc?.replace(/\n/g, '<br>')}></p>
+  <div class={props.editorial ? "editorial-heading" : undefined}>
+    {
+      "titleTransition" in props ? (
+        <h1 class="editorial-title">
+          {props.pageTitle[0]}
+          <span transition:name={props.titleTransition}>
+            {props.pageTitle[1]}
+          </span>
+        </h1>
+      ) : (
+        <h1 class="editorial-title">{props.pageTitle}</h1>
+      )
+    }
+    {
+      props.pageDesc && (
+        <p
+          class={props.editorial ? undefined : "mt-2 mb-6 text-secondary"}
+          set:html={props.pageDesc.replace(/\n/g, "<br>")}
+        />
+      )
+    }
+  </div>
   <slot />
 </main>
 

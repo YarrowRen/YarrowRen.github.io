@@ -4,6 +4,7 @@
 @import "./typography.css";
 @import "./command.css";
 @import "./reading.css";
+@import "./editorial.css";
 
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
@@ -290,14 +291,14 @@ article details > ul li ul li a {
 
 /* Tablet screens */
 @media (min-width: 768px) and (max-width: 1279px) {
-  #main-content:not([data-reading]) {
+  #main-content:not([data-reading]):not([data-editorial]) {
     max-width: 960px !important;
   }
 }
 
 /* Mobile screens */
 @media (max-width: 767px) {
-  #main-content:not([data-layout="index"]):not([data-reading]) {
+  #main-content:not([data-layout="index"]):not([data-reading]):not([data-editorial]) {
     max-width: 100% !important;
     padding-left: 1rem !important;
     padding-right: 1rem !important;

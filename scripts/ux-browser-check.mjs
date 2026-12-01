@@ -6,10 +6,16 @@ import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
 import { captureReader, checkReader } from "./check-reader.mjs";
+import {
+  captureEditorial,
+  checkDossier,
+  checkSlideContrast,
+  inspectEditorial,
+} from "./check-editorial.mjs";
 
 const base = process.env.UX_BASE_URL || "http://127.0.0.1:4323";
 const artifactDir =
-  process.env.UX_ARTIFACT_DIR || "artifacts/redesign-v2/phase-2";
+  process.env.UX_ARTIFACT_DIR || "artifacts/redesign-v2/phase-3";
 const viewports = [320, 390, 640, 768, 1024, 1280, 1440, 1920];
 const themes = ["light", "dark"];
 const routes = {
@@ -37,6 +43,8 @@ const routes = {
 const screenshotRoutes = new Set([
   "home",
   "posts",
+  "tags",
+  "tag-claude-code",
   "archive",
   "about",
   "gallery",
@@ -328,6 +336,24 @@ async function checkContrast(page, theme) {
 }
 
 async function capture(page, file) {
+  await page.evaluate(async () => {
+    const visible = [...document.images].filter(image => {
+      if (!(image.currentSrc || image.getAttribute("src"))) return false;
+      const bounds = image.getBoundingClientRect();
+      return (
+        bounds.width > 0 &&
+        bounds.height > 0 &&
+        bounds.right > 0 &&
+        bounds.left < innerWidth &&
+        bounds.bottom > 0 &&
+        bounds.top < innerHeight
+      );
+    });
+    await Promise.allSettled(visible.map(image => image.decode()));
+    await new Promise(resolve =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve))
+    );
+  });
   await page.screenshot({
     path: join(artifactDir, file),
     animations: "disabled",
@@ -403,6 +429,9 @@ async function inspectRoutes() {
               `${result.documentWidth}px content in ${result.viewportWidth}px viewport`
             );
             assert.equal(result.broken, 0, "Broken images");
+            result.editorial = await inspectEditorial(page, name, width);
+            if (name === "slides")
+              result.fullscreenContrast = await checkSlideContrast(page);
             if (name === "home" && width === widths[0])
               await checkContrast(page, theme);
             if (
@@ -412,6 +441,7 @@ async function inspectRoutes() {
             ) {
               await capture(page, `${name}-${theme}-${width}.png`);
               if (name === "home") await captureShell(page, theme, width);
+              await captureEditorial(page, name, theme, width, capture);
             }
             if (name === "memory" && !process.env.UX_NO_SCREENSHOTS)
               await captureReader(page, theme, width, capture);
@@ -676,25 +706,13 @@ async function checkInteractions() {
         );
       });
 
-      await check("character lightbox and carousel", async () => {
-        await visit(page, routes.character);
-        const modal = page.locator("#image-modal");
-        const image = page.locator("#modal-image");
-        await page.locator(".character-image").first().click();
-        await modal.waitFor();
-        const first = await image.getAttribute("src");
-        await page.keyboard.press("ArrowRight");
-        assert.notEqual(await image.getAttribute("src"), first);
-        await page.keyboard.press("Escape");
-        await modal.waitFor({ state: "hidden" });
-        await page.locator("#carousel-next").click();
-        assert.equal(
-          await page
-            .locator(".carousel-indicator.active")
-            .getAttribute("data-slide"),
-          "1"
-        );
-      });
+      await check(
+        "character keyboard preview and five drawing steps",
+        async () => {
+          await visit(page, routes.character);
+          await checkDossier(page);
+        }
+      );
 
       await check("gallery lightbox and background", async () => {
         await visit(page, routes.wellington);
@@ -730,10 +748,104 @@ async function checkInteractions() {
         assert.notEqual(await counter.textContent(), initial);
       });
 
+      await check("publication index topic shortcuts", async () => {
+        await visit(page, routes.posts);
+        const link = page
+          .getByRole("navigation", { name: "Popular topics" })
+          .locator("a")
+          .first();
+        await link.click();
+        await page.waitForURL(/\/tags\/[^/]+\//);
+        await page.locator("[data-publication=index]").first().waitFor();
+        await page
+          .getByRole("link", { name: "All topics", exact: true })
+          .click();
+        await page.waitForURL(/\/tags\/$/);
+        await page.locator("[data-topic-group]").first().waitFor();
+      });
+
+      if (width === 390) {
+        await check(
+          "home companion shortcut starts the existing widget",
+          async () => {
+            await visit(page, routes.home);
+            const mount = page.locator("#blog-avatar");
+            await page.waitForFunction(
+              () =>
+                document.querySelector("#blog-avatar")?.dataset.state ===
+                "deferred"
+            );
+            await page
+              .locator("[data-home-zone=persona] [data-companion-toggle]")
+              .click();
+            await page.waitForFunction(() =>
+              ["loading", "ready"].includes(
+                document.querySelector("#blog-avatar")?.dataset.state
+              )
+            );
+            assert.equal(await mount.count(), 1);
+          }
+        );
+      }
+
+      if (width === 1440) {
+        await check(
+          "home persona actions remain clickable beside the companion",
+          async () => {
+            await visit(page, routes.home);
+            await page.evaluate(() =>
+              scrollTo({
+                top: document.documentElement.scrollHeight,
+                behavior: "instant",
+              })
+            );
+            await page.waitForFunction(() =>
+              [
+                ...document.querySelectorAll("body > div, #blog-avatar > div"),
+              ].some(host => host.shadowRoot?.querySelector(".panel .desk"))
+            );
+            const hits = await page
+              .locator(".cover-persona-actions :is(a, button)")
+              .evaluateAll(actions =>
+                actions.map(action => {
+                  const bounds = action.getBoundingClientRect();
+                  return action.contains(
+                    document.elementFromPoint(
+                      bounds.x + bounds.width / 2,
+                      bounds.y + bounds.height / 2
+                    )
+                  );
+                })
+              );
+            assert.deepEqual(hits, [true, true]);
+          }
+        );
+      }
+
       await check("avatar triple-click and Konami sequence", async () => {
         await visit(page, routes.home);
         const avatar = page.locator("#hero-avatar");
         const initial = await avatar.getAttribute("src");
+        const ring = page.locator("#avatar-ring-circle");
+        await avatar.evaluate(image => image.click());
+        assert.notEqual(
+          await ring.evaluate(circle => circle.style.strokeDashoffset),
+          "1"
+        );
+        await ring.evaluate(
+          circle =>
+            new Promise(resolve => {
+              if (circle.style.strokeDashoffset === "1") return resolve();
+              new MutationObserver((_, observer) => {
+                if (circle.style.strokeDashoffset !== "1") return;
+                observer.disconnect();
+                resolve();
+              }).observe(circle, {
+                attributes: true,
+                attributeFilter: ["style"],
+              });
+            })
+        );
         await avatar.evaluate(image => {
           for (let count = 0; count < 3; count++) image.click();
         });

@@ -1,57 +1,55 @@
 ---
 layout: ../layouts/AboutLayout.astro
-title: "About"
-lang: "cn"
+title: About
+description: NLP algorithm engineer focused on retrieval, language models, and multi-agent systems.
 ---
 
-<!-- ## Hi，这里是Yarrow 👋 [English Version](/about.en) -->
-<h2>Hi, This is Yarrow 👋</h2>
+<section class="editorial-section" aria-labelledby="about-chronology">
+  <h2 class="editorial-display" id="about-chronology">Experience &amp; education</h2>
+  <ol class="about-chronology">
+    <li>
+      <p class="editorial-meta numeric"><time datetime="2025-07">Jul 2025</time> – Present</p>
+      <h3>Zuoyebang · NLP Group</h3>
+      <p>NLP Algorithm Engineer</p>
+    </li>
+    <li>
+      <p class="editorial-meta numeric"><time datetime="2025-01">Jan 2025</time> – <time datetime="2025-07">Jul 2025</time></p>
+      <h3>Tencent Lightspeed Studios</h3>
+      <p>Machine Learning Engineer Intern</p>
+    </li>
+    <li>
+      <p class="editorial-meta numeric"><time datetime="2024-05">May 2024</time> – <time datetime="2025-01">Jan 2025</time></p>
+      <h3>Hougarden</h3>
+      <p>AI Scientist Intern</p>
+    </li>
+    <li>
+      <p class="editorial-meta numeric"><time datetime="2023-07">Jul 2023</time> – <time datetime="2025-09">Sep 2025</time></p>
+      <h3>University of Auckland</h3>
+      <p>MSc in Artificial Intelligence, First Class Honours</p>
+    </li>
+    <li>
+      <p class="editorial-meta numeric"><time datetime="2019-09">Sep 2019</time> – <time datetime="2023-07">Jul 2023</time></p>
+      <h3>Southwest University</h3>
+      <p>BSc in Computer Science</p>
+    </li>
+  </ol>
+</section>
 
-
-<!-- 我毕业于**奥克兰大学（University of Auckland）**人工智能硕士专业，研究方向主要包括**自然语言处理（NLP）**、**RAG检索增强生成（Retrieval Augmented Generation）**、**机器学习**，并对 AI 架构和系统设计有浓厚兴趣。
-
-我在学术研究和实际应用方面均有丰富经验，曾参与多个 AI 项目，包括**多模态内容标签系统**、**智能对话系统**以及**全流程AI生成系统**。技术栈涵盖 **Python**、**PyTorch**、**TensorFlow**、**大语言模型（LLMs）**、**图神经网络（GNNs）** 以及 **RAG / 多智能体系统（Multi-Agent Systems）**。 -->
-
-<div class="flex flex-col lg:flex-row gap-6 mt-4">
-  <!-- 左侧文本内容 -->
-  <div class="lg:w-4/5">
-    <p>
-      NLP Algorithm Engineer<br> 
-      Focusing on <strong>Natural Language Processing</strong>, 
-      <strong>Retrieval-Augmented Generation (RAG)</strong>, 
-      <strong>LLMs</strong>, and <strong>Multi Agent System</strong>
-    </p>
-    <p class="mt-4">
-      Experience in Enterprise AI Platforms, Multimodal LLM, Chatbot System, and Multi Agent System.
-    </p>
+<section class="editorial-section about-stack" aria-labelledby="about-stack">
+  <h2 class="editorial-display" id="about-stack">Research stack</h2>
+  <dl>
+    <div><dt>Language</dt><dd>Natural language processing, LLMs, chatbots</dd></div>
+    <div><dt>Retrieval</dt><dd>Retrieval-augmented generation (RAG)</dd></div>
+    <div><dt>Agents</dt><dd>Multi-agent systems and architecture</dd></div>
+    <div><dt>Applied ML</dt><dd>Multimodal LLMs and enterprise AI platforms</dd></div>
+  </dl>
+  <div class="about-contact" aria-labelledby="about-contact">
+    <h3 id="about-contact">Contact</h3>
+    <p>For research or collaboration, reach me at <a class="editorial-link" href="mailto:yarrowren@gmail.com">YarrowRen@gmail.com</a>.</p>
+    <ul>
+      <li><a class="editorial-link" href="https://github.com/YarrowRen">GitHub</a></li>
+      <li><a class="editorial-link" href="https://www.linkedin.com/in/boyu-ren/">LinkedIn</a></li>
+      <li><a class="editorial-link" href="/posts/">Selected writing</a></li>
+    </ul>
   </div>
-
-  <!-- 右侧头像 -->
-  <div class="lg:w-1/5 hidden lg:block">
-    <img src="/title.png" alt="头像" class="rounded-md border w-full h-auto object-cover" />
-  </div>
-</div>
-
-
-
----
-
-### Education
-
-- July 2023 - Sep 2025
-  - MSc in AI (First Class Honours) @ **University of Auckland 🇳🇿**  
-- Sep 2019 - July 2023
-  - BSc in Computer Science @ **Southwest University 🎓**  
-
-### Work Experience
-
-- July 2025 - Present
-  - NLP Algorithm Engineer @ **ZUOYEBANG - NLP Group 💯**   
-- Jan 2025 - July 2025
-  - Machine Learning Engineer (Intern) @ **Tencent Lightspeed Studios 🐧**  
-- May 2024 - Jan 2025
-  - AI Scientist (Intern) @ **HOUGARDEN.COM 🏠**  
-
----
-
-For collaboration, research, or just to connect, feel free to reach out: [YarrowRen@gmail.com](mailto:YarrowRen@gmail.com) or explore my blog at [Yarrow.Ren](https://Yarrow.Ren).
+</section>

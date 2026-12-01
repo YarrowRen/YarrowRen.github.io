@@ -6,78 +6,150 @@ import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import Card from "@/components/Card.astro";
 import getPostsByGroupCondition from "@/utils/getPostsByGroupCondition";
+import postFilter from "@/utils/postFilter";
 import { SITE } from "@/config";
 
-// Redirect to 404 page if `showArchives` config is false
-if (!SITE.showArchives) {
-  return Astro.redirect("/404");
-}
+if (!SITE.showArchives) return Astro.redirect("/404");
 
-const posts = await getCollection("blog", ({ data }) => !data.draft);
-
-const months = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
+const posts = (await getCollection("blog"))
+  .filter(postFilter)
+  .sort((a, b) => b.data.pubDatetime.valueOf() - a.data.pubDatetime.valueOf());
+const yearFormat = new Intl.DateTimeFormat("en", {
+  year: "numeric",
+  timeZone: SITE.timezone,
+});
+const monthFormat = new Intl.DateTimeFormat("en", {
+  month: "numeric",
+  timeZone: SITE.timezone,
+});
+const months = new Intl.DateTimeFormat("en", {
+  month: "long",
+  timeZone: "UTC",
+});
+const years = Object.entries(
+  getPostsByGroupCondition(posts, post =>
+    yearFormat.format(post.data.pubDatetime)
+  )
+).sort(([a], [b]) => Number(b) - Number(a));
 ---
 
 <Layout title={`Archives | ${SITE.title}`}>
   <Header />
-  <Main pageTitle="Archives" pageDesc="All the articles I've archived.">
+  <Main
+    editorial
+    pageTitle="Archives"
+    pageDesc={`${posts.length} articles in publication order.`}
+  >
     {
-      Object.entries(
-        getPostsByGroupCondition(posts, post =>
-          post.data.pubDatetime.getFullYear()
-        )
+      years.length > 1 && (
+        <nav class="archive-jump editorial-meta" aria-label="Archive years">
+          {years.map(([year]) => (
+            <a href={`#year-${year}`} class="editorial-link">
+              {year}
+            </a>
+          ))}
+        </nav>
       )
-        .sort(([yearA], [yearB]) => Number(yearB) - Number(yearA))
-        .map(([year, yearGroup]) => (
-          <div>
-            <span class="text-2xl font-bold">{year}</span>
-            <sup class="text-sm">{yearGroup.length}</sup>
+    }
+    {
+      years.map(([year, entries]) => (
+        <section
+          class="editorial-section archive-year"
+          id={`year-${year}`}
+          aria-labelledby={`archive-${year}`}
+        >
+          <header class="archive-year-label">
+            <h2 id={`archive-${year}`} class="numeric">
+              {year}
+            </h2>
+            <p class="editorial-meta">
+              {entries.length} {entries.length === 1 ? "article" : "articles"}
+            </p>
+          </header>
+          <div class="archive-year-months">
             {Object.entries(
-              getPostsByGroupCondition(
-                yearGroup,
-                post => post.data.pubDatetime.getMonth() + 1
+              getPostsByGroupCondition(entries, post =>
+                monthFormat.format(post.data.pubDatetime)
               )
             )
-              .sort(([monthA], [monthB]) => Number(monthB) - Number(monthA))
-              .map(([month, monthGroup]) => (
-                <div class="flex flex-col sm:flex-row">
-                  <div class="mt-6 min-w-36 text-lg sm:my-6">
-                    <span class="font-bold">{months[Number(month) - 1]}</span>
-                    <sup class="text-xs">{monthGroup.length}</sup>
-                  </div>
-                  <ul>
-                    {monthGroup
-                      .sort(
-                        (a, b) =>
-                          Math.floor(
-                            new Date(b.data.pubDatetime).getTime() / 1000
-                          ) -
-                          Math.floor(
-                            new Date(a.data.pubDatetime).getTime() / 1000
-                          )
-                      )
-                      .map(data => (
-                        <Card {...data} />
-                      ))}
+              .sort(([a], [b]) => Number(b) - Number(a))
+              .map(([month, monthPosts]) => (
+                <div class="archive-month">
+                  <h3>
+                    {months.format(
+                      new Date(Date.UTC(Number(year), Number(month) - 1, 1))
+                    )}
+                  </h3>
+                  <ul class="publication-index-list">
+                    {monthPosts.map(post => (
+                      <Card {...post} variant="archive" heading="h4" />
+                    ))}
                   </ul>
                 </div>
               ))}
           </div>
-        ))
+        </section>
+      ))
     }
   </Main>
   <Footer />
 </Layout>
+
+<style>
+  .archive-jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.5rem;
+    margin-block-end: 1.5rem;
+  }
+  .archive-year {
+    display: grid;
+    gap: 1rem 2.4rem;
+    border-block-start: 1px solid var(--border-hairline);
+    padding-block-start: 1.25rem;
+  }
+  .archive-year + .archive-year {
+    margin-block-start: 2.5rem;
+  }
+  .archive-year-label h2 {
+    font: 400 clamp(3.15rem, 7vw, 5.8rem) / 0.9 var(--font-display);
+  }
+  .archive-year-label p {
+    margin-block-start: 0.6rem;
+  }
+  .archive-year-months {
+    min-width: 0;
+    border-inline-start: 1px solid var(--border-strong);
+    padding-inline-start: 1rem;
+  }
+  .archive-month + .archive-month {
+    margin-block-start: 1.75rem;
+  }
+  .archive-month h3 {
+    position: relative;
+    margin-block-end: 0.65rem;
+    color: var(--ink-secondary);
+    font: 500 var(--text-meta) / 1.5 var(--font-mono);
+  }
+  .archive-month h3::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 0.42rem;
+    inset-inline-start: calc(-1rem - 4.5px);
+    width: 8px;
+    height: 8px;
+    border: 1px solid var(--accent-primary);
+    border-radius: 50%;
+    background: var(--bg-canvas);
+  }
+  @media (min-width: 768px) {
+    .archive-year {
+      grid-template-columns: minmax(8rem, 16%) minmax(0, 1fr);
+    }
+    .archive-year-label {
+      position: sticky;
+      inset-block-start: calc(var(--header-height) + 1.5rem);
+      align-self: start;
+    }
+  }
+</style>
