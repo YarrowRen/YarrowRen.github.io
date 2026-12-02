@@ -17,6 +17,12 @@
   --px-icon-paper: #fffdf3;
   --px-icon-red: #be5556;
   --px-icon-green: #497f87;
+  --px-frame-img: url("/pixel-journey/ui/frame-day.png");
+  --px-frame-slice: 10;
+  --px-frame-width: 14px;
+  --px-btn-img: url("/pixel-journey/ui/btn-day.png");
+  --px-btn-active-img: url("/pixel-journey/ui/btn-day-active.png");
+  --px-oct-crouch-img: url("/pixel-journey/ui/btn-oct-crouch-day.png");
   --px-mono: "IBM Plex Mono", "Plus Jakarta Sans", ui-monospace, sans-serif;
   --px-corner: polygon(
     4px 0,
@@ -58,6 +64,12 @@
   --px-icon-paper: #f8f7f3;
   --px-icon-red: #dd8075;
   --px-icon-green: #72a6a2;
+  --px-frame-img: url("/pixel-journey/ui/frame-night.png");
+  --px-frame-slice: 12;
+  --px-frame-width: 22px;
+  --px-btn-img: url("/pixel-journey/ui/btn-night.png");
+  --px-btn-active-img: url("/pixel-journey/ui/btn-night-active.png");
+  --px-oct-crouch-img: url("/pixel-journey/ui/btn-oct-crouch-night.png");
 }
 
 :root:has([data-pixel-world]),
@@ -121,21 +133,34 @@ body:has([data-pixel-world]) {
   border-radius: 0;
 }
 
-.px-frame::before,
-.px-button::before,
-.px-button::after {
+.px-frame::before {
   content: "";
   pointer-events: none;
   position: absolute;
   z-index: -1;
   inset: 0;
-  background: var(--px-face, var(--px-panel));
-  clip-path: var(--px-corner);
-  box-shadow:
-    inset 0 0 0 2px var(--px-edge),
-    inset 0 4px 0 var(--px-rim),
-    inset 4px 0 0 var(--px-rim),
-    inset -3px -4px 0 var(--px-shade);
+  border: var(--px-frame-width) solid transparent;
+  border-image-source: var(--px-frame-img);
+  border-image-slice: var(--px-frame-slice) fill;
+  border-image-width: var(--px-frame-width);
+  border-image-repeat: stretch;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 3px 0 rgba(14, 19, 27, 0.28));
+}
+
+.px-button::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border: 10px solid transparent;
+  border-image-source: var(--px-btn-img);
+  border-image-slice: 8 fill;
+  border-image-width: 10px;
+  border-image-repeat: stretch;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 2px 0 rgba(14, 19, 27, 0.34));
 }
 
 .px-button {
@@ -156,38 +181,30 @@ body:has([data-pixel-world]) {
   -webkit-touch-callout: none;
   touch-action: manipulation;
 }
-.px-button::after {
-  z-index: -2;
-  transform: translateY(2px);
-  background: var(--px-edge);
-  box-shadow: none;
-}
 .px-button:is(:active, [data-held]) {
   transform: translateY(2px);
 }
-.px-button:is(:active, [data-held])::after {
-  transform: none;
+.px-button:is(:active, [data-held])::before {
+  border-image-source: var(--px-btn-active-img);
+  filter: none;
 }
 .px-button:focus-visible {
   outline: 2px solid var(--px-selected);
   outline-offset: 3px;
 }
 .px-button[aria-pressed="true"]::before {
-  box-shadow:
-    inset 0 0 0 2px var(--px-selected),
-    inset 0 0 0 4px var(--px-rim);
+  outline: 2px solid var(--px-selected);
+  outline-offset: -3px;
 }
 .px-button[data-variant="blue"] {
-  --px-face: #2954a3;
-  --px-rim: #749ac1;
-  --px-shade: #243b62;
+  --px-btn-img: url("/pixel-journey/ui/btn-blue.png");
+  --px-btn-active-img: url("/pixel-journey/ui/btn-blue-active.png");
   --px-text: #fffdf3;
   --px-icon-ink: #fffdf3;
 }
 .px-button[data-variant="dark"] {
-  --px-face: #293849;
-  --px-rim: #53677d;
-  --px-shade: #0e131b;
+  --px-btn-img: url("/pixel-journey/ui/btn-night.png");
+  --px-btn-active-img: url("/pixel-journey/ui/btn-night-active.png");
   --px-text: #fffdf3;
   --px-icon-ink: #fffdf3;
 }
@@ -389,30 +406,15 @@ body:has([data-pixel-world]) {
   }
 }
 .px-window-frame {
-  padding: 5px;
-}
-:root[data-theme="dark"] .px-window-frame::after {
-  content: "";
-  position: absolute;
-  inset: 5px;
-  pointer-events: none;
-  background:
-    linear-gradient(var(--px-gold) 0 0) left top / 7px 2px,
-    linear-gradient(var(--px-gold) 0 0) left top / 2px 7px,
-    linear-gradient(var(--px-gold) 0 0) right bottom / 7px 2px,
-    linear-gradient(var(--px-gold) 0 0) right bottom / 2px 7px;
-  background-repeat: no-repeat;
-}
-.px-window-frame::before {
-  background: var(--px-paper);
+  padding: 10px 12px 12px;
 }
 .px-window-title {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 5px 8px 7px 14px;
-  background: var(--px-panel);
+  padding: 6px 6px 10px 10px;
+  background: transparent;
   border-bottom: 2px solid var(--px-rim);
 }
 .px-window-title h2 {
@@ -666,9 +668,24 @@ body:has([data-pixel-world]) {
     display: grid;
     grid-template-columns: repeat(3, 44px);
     grid-template-rows: repeat(3, 44px);
+    inline-size: 132px;
+    block-size: 132px;
+    background: url("/pixel-journey/ui/dpad-base.png") center / 100% 100%
+      no-repeat;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 3px 0 rgba(14, 19, 27, 0.32));
   }
   .px-dpad .px-button {
     padding: 0;
+  }
+  .px-dpad .px-button::before,
+  .px-dpad .px-icon,
+  .px-dpad > span {
+    display: none;
+  }
+  .px-dpad .px-button:is(:active, [data-held]) {
+    transform: none;
+    background: rgba(255, 255, 255, 0.14);
   }
   .px-dpad [data-action="up"] {
     grid-area: 1 / 2;
@@ -682,23 +699,6 @@ body:has([data-pixel-world]) {
   .px-dpad [data-action="down"] {
     grid-area: 3 / 2;
   }
-  .px-dpad > span {
-    grid-area: 2 / 2;
-    background: #293849;
-    box-shadow:
-      inset 0 0 0 2px #53677d,
-      0 2px #0e131b;
-  }
-  .px-dpad > span::after {
-    content: "";
-    display: block;
-    inline-size: 14px;
-    block-size: 14px;
-    margin: 15px auto;
-    background: #394b5c;
-    border: 2px solid #53677d;
-    clip-path: var(--px-corner);
-  }
   .px-pocket-actions {
     display: flex;
     align-items: start;
@@ -706,22 +706,22 @@ body:has([data-pixel-world]) {
     gap: 10px;
   }
   .px-pocket-actions .px-button {
-    --px-corner: polygon(
-      16px 0,
-      calc(100% - 16px) 0,
-      100% 16px,
-      100% calc(100% - 16px),
-      calc(100% - 16px) 100%,
-      16px 100%,
-      0 calc(100% - 16px),
-      0 16px
-    );
     inline-size: 64px;
     block-size: 64px;
     padding: 0;
     font-size: 1.2rem;
   }
+  .px-pocket-actions .px-button::before {
+    border: 0;
+    border-image: none;
+    background: var(--px-oct-img) center / 100% 100% no-repeat;
+    image-rendering: pixelated;
+  }
+  .px-pocket-actions [data-action="up"] {
+    --px-oct-img: url("/pixel-journey/ui/btn-oct-jump.png");
+  }
   .px-pocket-actions [data-action="down"] {
+    --px-oct-img: var(--px-oct-crouch-img);
     margin-top: 23px;
     inline-size: 54px;
     block-size: 54px;
