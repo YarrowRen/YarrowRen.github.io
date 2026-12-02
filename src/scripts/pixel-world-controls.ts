@@ -1,3 +1,4 @@
+import { mountPixelScrollbar } from "./pixel-scrollbar";
 import type {
   PixelJourneyController,
   WeatherMode,
@@ -205,7 +206,9 @@ export function prepareWorldControls(root: HTMLElement, signal: AbortSignal) {
       if (worldOpen) {
         const modal = dialogs.find(dialog => dialog.id === worldOpen);
         if (!modal || modal.open) return;
-        modal.showModal();
+        const scrollArea = modal.querySelector<HTMLElement>(".px-window-body");
+      if (scrollArea) mountPixelScrollbar(scrollArea, signal);
+      modal.showModal();
         if (worldOpen === "world-bag") {
           bagModule ??= import("./pixel-backpack")
             .then(({ mountBackpack }) => {

@@ -45,6 +45,8 @@
 
 `src/layouts/PostDetails.astro` 为所有独立文章提供像素顶栏。目录按钮复用现有目录与阅读进度，不改变文章正文渲染及搜索索引范围。首页仍由画布绘制背景，延展天空与城市天空在世界第 0 行共用同一色值。
 
+知识背包桌面每页 8 篇，手机每页 6 篇。筛选、即时搜索和全文结果都会回到第一页。列表支持方向键跨页与 PageUp、PageDown。长面板通过 `mountPixelScrollbar(element, signal)` 使用可拖动的 9-slice 像素滚动条，底层仍由浏览器处理滚轮、键盘和触控滚动。静态贴图可用 `node tools/pixel-journey/scripts/gen-scrollbars.mjs` 重绘。
+
 ## 秘籍与浏览器恢复
 
 `route.mjs` 的 `world.secretUrl` 单独配置跳转目的地。方向键、W/S/A/D 和移动端十字键识别 ↑ ↑ ↓ ↓ ← → ← →，相邻两键最多间隔 1.2 秒。`Space` 仍可跳跃。命中后锁定移动、收伞并开始 2.2 秒演出，减弱动态效果时使用 0.6 秒的淡白过渡。叠层按视口坐标定位并挂在 `body`。

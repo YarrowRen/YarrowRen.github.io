@@ -1,3 +1,4 @@
+import { mountPixelScrollbar } from "./pixel-scrollbar";
 import { backpackCategories, type BackpackPost } from "@/utils/backpack-index";
 import { getPagefind } from "@/utils/pagefind";
 import "@/styles/pixel-backpack.css";
@@ -176,13 +177,20 @@ function renderBackpack(
           <span class="sr-only">搜索文章</span>
           <input data-bag-query type="search" autocomplete="off" spellcheck="false">
         </label>
-        <nav class="px-bag-filters" aria-label="文章筛选"></nav>
+        <div class="px-bag-filter-rail">
+          <nav class="px-bag-filters" aria-label="文章筛选"></nav>
+        </div>
       </div>
       <div class="px-bag-results">
         <h3 class="px-bag-results-title" data-bag-result-heading>文章列表 <span data-bag-count></span></h3>
         <p class="sr-only" data-bag-status role="status"></p>
         <p class="px-bag-empty" data-bag-empty hidden>未找到相符的文章。试试其他关键词或筛选。</p>
         <ul class="px-bag-list" role="list" aria-labelledby="world-bag-title" data-bag-list></ul>
+        <nav class="px-bag-pagination" aria-label="文章分页">
+          <button type="button" class="px-button" data-bag-prev aria-disabled="true">‹ 上一页</button>
+          <span class="px-bag-page" data-bag-page>第 1 / 1 页</span>
+          <button type="button" class="px-button" data-bag-next aria-disabled="true">下一页 ›</button>
+        </nav>
       </div>
       <div class="px-bag-preview px-frame" role="region" aria-label="典籍预览" data-bag-preview></div>
     </div>`;
@@ -201,6 +209,40 @@ function renderBackpack(
 
   const list = host.querySelector<HTMLUListElement>("[data-bag-list]")!;
   const preview = host.querySelector<HTMLElement>("[data-bag-preview]")!;
+  const previewContents = node("div", "px-bag-preview-content");
+  const readLink = node("a", "px-button px-bag-read", "展开全文阅读 ↗");
+  readLink.dataset.variant = "blue";
+  preview.append(previewContents, readLink);
+  for (const area of [
+    host.querySelector<HTMLElement>(".px-bag-sidebar")!,
+    list,
+    previewContents,
+  ])
+    mountPixelScrollbar(area, signal);
+
+  const filterRail = filters.parentElement!;
+  const updateFilterHints = () => {
+    filterRail.toggleAttribute("data-more-left", filters.scrollLeft > 1);
+    filterRail.toggleAttribute(
+      "data-more-right",
+      filters.scrollLeft + filters.clientWidth < filters.scrollWidth - 1
+    );
+  };
+  filters.addEventListener("scroll", updateFilterHints, {
+    passive: true,
+    signal,
+  });
+  const filterResize = new ResizeObserver(updateFilterHints);
+  filterResize.observe(filters);
+  filterResize.observe(tags);
+  signal.addEventListener("abort", () => filterResize.disconnect(), {
+    once: true,
+  });
+
+  const pager = host.querySelector<HTMLElement>(".px-bag-pagination")!;
+  const previous = host.querySelector<HTMLButtonElement>("[data-bag-prev]")!;
+  const next = host.querySelector<HTMLButtonElement>("[data-bag-next]")!;
+  const pageLabel = host.querySelector<HTMLElement>("[data-bag-page]")!;
   const count = host.querySelector<HTMLElement>("[data-bag-count]")!;
   const status = host.querySelector<HTMLElement>("[data-bag-status]")!;
   const empty = host.querySelector<HTMLElement>("[data-bag-empty]")!;
@@ -217,7 +259,10 @@ function renderBackpack(
       .toLocaleLowerCase(),
   }));
   const positions = new Map<string, number>();
-  let selection = "";
+  const pageSize = () => (pocket.matches ? 6 : 8);
+  const pageCount = () => Math.max(1, Math.ceil(results.length / pageSize()));
+  let page = 0;
+  let pagePosts: BackpackPost[] = [];
   let filter = "all";
   let term = "";
   let results: BackpackPost[] = [];
@@ -226,7 +271,8 @@ function renderBackpack(
   let timer = 0;
 
   function drawPreview(post?: BackpackPost) {
-    preview.replaceChildren();
+    previewContents.replaceChildren();
+    previewContents.scrollTop = 0;
     if (!post) return;
     const header = node("div", "px-bag-preview-title");
     header.append(icon("scroll"), node("h3", undefined, post.title));
@@ -238,8 +284,7 @@ function renderBackpack(
     const labels = node("div", "px-bag-preview-tags");
     for (const tag of post.tags)
       labels.append(node("span", "px-bag-label", tag));
-    const contents = node("div", "px-bag-preview-content");
-    contents.append(
+    previewContents.append(
       header,
       meta,
       labels,
@@ -255,21 +300,20 @@ function renderBackpack(
             item.text.replace(/^\d+(?:\.\d+)*[.、)]\s*/, "")
           )
         );
-      contents.append(node("h4", "px-bag-outline-label", "目录"), outline);
+      previewContents.append(
+        node("h4", "px-bag-outline-label", "目录"),
+        outline
+      );
     }
-    const link = node("a", "px-button px-bag-read", "展开全文阅读 ↗");
-    link.dataset.variant = "blue";
-    link.href = post.url;
-    preview.append(contents, link);
+    readLink.href = post.url;
   }
 
   function select(row: number, focus = false) {
-    const post = results[row];
+    const post = pagePosts[row];
     if (!post) return;
     const before = links.find(link => link.hasAttribute("aria-current"));
     before?.removeAttribute("aria-current");
     if (before && !pocket.matches) before.tabIndex = -1;
-    selection = post.slug;
     const link = links[row];
     link.setAttribute("aria-current", "true");
     link.tabIndex = 0;
@@ -284,9 +328,7 @@ function renderBackpack(
     return post.categories.some(category => category === filter);
   }
 
-  function drawRows(resetScroll: boolean) {
-    const oldScroll = list.scrollTop;
-    const restoreFocus = list.contains(document.activeElement);
+  function refreshResults() {
     results = matches
       .filter(
         ({ post, searchable }) =>
@@ -304,9 +346,16 @@ function renderBackpack(
           (positions.get(a.url) ?? posts.length) -
           (positions.get(b.url) ?? posts.length)
       );
+    page = 0;
+    drawPage();
+  }
+
+  function drawPage(row = 0) {
+    const restoreFocus = list.contains(document.activeElement);
+    pagePosts = results.slice(page * pageSize(), (page + 1) * pageSize());
     const rows = document.createDocumentFragment();
     let lastYear = "";
-    links = results.map((post, i) => {
+    links = pagePosts.map((post, i) => {
       const year = post.date.slice(0, 4);
       if (filter === "timeline" && year !== lastYear) {
         rows.append(node("li", "px-bag-year", year));
@@ -342,29 +391,45 @@ function renderBackpack(
       return link;
     });
     list.replaceChildren(rows);
+    list.scrollTop = 0;
+    const pages = pageCount();
+    const label = `第 ${page + 1} / ${pages} 页`;
+    pageLabel.textContent = label;
+    previous.setAttribute("aria-disabled", String(page === 0));
+    next.setAttribute("aria-disabled", String(page === pages - 1));
     count.textContent = "· " + results.length + " 篇";
-    status.textContent = results.length + " 篇文章";
+    status.textContent = `${label}，本页 ${pagePosts.length} 篇，共 ${results.length} 篇文章`;
     empty.hidden = results.length > 0;
     preview.hidden = !results.length;
-    if (results.length) {
-      const previous = results.findIndex(post => post.slug === selection);
-      select(Math.max(0, previous));
-      list.scrollTop = resetScroll ? 0 : oldScroll;
-      if (restoreFocus)
-        links[Math.max(0, previous)].focus({ preventScroll: true });
-    } else {
-      selection = "";
-      if (restoreFocus) query.focus({ preventScroll: true });
-    }
+    if (links.length) select(row, restoreFocus);
+    else if (restoreFocus) query.focus({ preventScroll: true });
   }
+
+  function turnPage(step: number, edge: "first" | "last" = "first") {
+    const target = page + step;
+    if (target < 0 || target >= pageCount()) return;
+    page = target;
+    const length = Math.min(pageSize(), results.length - page * pageSize());
+    drawPage(edge === "last" ? length - 1 : 0);
+  }
+
+  previous.addEventListener("click", () => turnPage(-1), { signal });
+  next.addEventListener("click", () => turnPage(1), { signal });
+
+  function pageKey(event: KeyboardEvent) {
+    if (event.key !== "PageUp" && event.key !== "PageDown") return false;
+    event.preventDefault();
+    turnPage(event.key === "PageUp" ? -1 : 1);
+    return true;
+  }
+  pager.addEventListener("keydown", pageKey, { signal });
 
   function search() {
     window.clearTimeout(timer);
     const id = ++searchId;
     term = query.value.trim().toLocaleLowerCase();
-    selection = "";
     positions.clear();
-    drawRows(true);
+    refreshResults();
     if (!term) return;
     timer = window.setTimeout(async () => {
       try {
@@ -386,10 +451,8 @@ function renderBackpack(
                 i + position
               );
           });
-          const pinned = list.contains(document.activeElement);
-          if (!pinned && i === 0) selection = "";
-          drawRows(!pinned && i === 0);
         }
+        if (positions.size) refreshResults();
       } catch {
         // The static index already provides immediate search and remains usable offline.
       }
@@ -416,8 +479,7 @@ function renderBackpack(
         .querySelector('[aria-pressed="true"]')
         ?.setAttribute("aria-pressed", "false");
       button.setAttribute("aria-pressed", "true");
-      selection = "";
-      drawRows(true);
+      refreshResults();
     },
     { signal }
   );
@@ -445,6 +507,7 @@ function renderBackpack(
   list.addEventListener(
     "keydown",
     event => {
+      if (pageKey(event)) return;
       if (
         !(event.target instanceof HTMLAnchorElement) ||
         !event.target.hasAttribute("data-bag-row")
@@ -455,12 +518,14 @@ function renderBackpack(
         ArrowUp: row - 1,
         ArrowDown: row + 1,
         Home: 0,
-        End: results.length - 1,
+        End: pagePosts.length - 1,
       };
       const target = shortcuts[event.key];
       if (target === undefined) return;
       event.preventDefault();
-      select(Math.min(results.length - 1, Math.max(0, target)), true);
+      if (target < 0 && page > 0) turnPage(-1, "last");
+      else if (target >= links.length && page + 1 < pageCount()) turnPage(1);
+      else select(Math.min(links.length - 1, Math.max(0, target)), true);
     },
     { signal }
   );
@@ -473,17 +538,9 @@ function renderBackpack(
     },
     { signal }
   );
-  pocket.addEventListener(
-    "change",
-    () => {
-      for (const link of links)
-        link.tabIndex =
-          pocket.matches || link.hasAttribute("aria-current") ? 0 : -1;
-    },
-    { signal }
-  );
+  pocket.addEventListener("change", () => refreshResults(), { signal });
   signal.addEventListener("abort", () => window.clearTimeout(timer), {
     once: true,
   });
-  drawRows(true);
+  refreshResults();
 }

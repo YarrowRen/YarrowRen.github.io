@@ -200,6 +200,7 @@ const nextPost =
 <script>
   import { initReadingToc } from "@/scripts/toc-controller";
   import { initReadingCode } from "@/scripts/reading-code";
+  import { mountPixelScrollbar } from "@/scripts/pixel-scrollbar";
   import { initReadingImages } from "@/scripts/reading-images";
 
   document.addEventListener("astro:page-load", () => {
@@ -213,6 +214,9 @@ const nextPost =
       signal,
     });
     initReadingToc(page, article, signal);
+    for (const area of page.querySelectorAll<HTMLElement>(
+      ".reading-rail-scroll, .reading-section-list, .reading-sheet-list"
+    )) mountPixelScrollbar(area, signal);
     initReadingCode(article, signal);
     initReadingImages(article);
   });

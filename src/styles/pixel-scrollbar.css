@@ -1,0 +1,165 @@
+:root {
+  --px-scroll-track: #ddd4c1;
+  --px-scroll-thumb: #b2a483;
+  --px-scroll-contrast: #514635;
+  --px-scroll-border: #293849;
+  --px-scroll-grip: #594f3d;
+  --px-scroll-shine: #f7f3e6;
+  --px-scroll-track-img: url("/pixel-journey/ui/scrollbar-track-day.png");
+  --px-scroll-thumb-img: url("/pixel-journey/ui/scrollbar-thumb-day.png");
+}
+
+:root[data-theme="dark"] {
+  --px-scroll-track: #1d2430;
+  --px-scroll-thumb: #8694ab;
+  --px-scroll-contrast: #e8b054;
+  --px-scroll-border: #0b0f17;
+  --px-scroll-grip: #e8b054;
+  --px-scroll-shine: #f5c879;
+  --px-scroll-track-img: url("/pixel-journey/ui/scrollbar-track-night.png");
+  --px-scroll-thumb-img: url("/pixel-journey/ui/scrollbar-thumb-night.png");
+}
+
+[data-pixel-scroll-host] {
+  position: relative;
+}
+
+:is(
+  [data-pixel-scroll-area],
+  .px-window-body,
+  .px-bag-sidebar,
+  .px-bag-list,
+  .px-bag-preview-content,
+  .px-bag-filters,
+  .reading-rail-scroll,
+  .reading-section-list,
+  .reading-sheet-list
+) {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+[data-pixel-scroll-area]:focus-visible {
+  outline: 2px solid var(--px-selected);
+  outline-offset: -2px;
+}
+
+.px-scroll-rail {
+  position: absolute;
+  z-index: 2;
+  inline-size: 12px;
+  box-sizing: border-box;
+  touch-action: none;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.px-scroll-rail[hidden] {
+  display: none;
+}
+
+.px-scroll-rail::before,
+.px-scroll-thumb::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  image-rendering: pixelated;
+  pointer-events: none;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 8px 4px;
+  border-image: var(--px-scroll-track-img) 4 2 fill / 8px 4px stretch;
+}
+
+.px-scroll-thumb {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  touch-action: none;
+  cursor: grab;
+}
+
+.px-scroll-thumb::before {
+  border-image: var(--px-scroll-thumb-img) 4 2 / 8px 4px stretch;
+  background: linear-gradient(var(--px-scroll-thumb), var(--px-scroll-thumb))
+    center / 4px 100% no-repeat;
+}
+
+.px-scroll-thumb::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  inline-size: 4px;
+  block-size: 8px;
+  background: var(--px-scroll-thumb-img) center / 12px 24px no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.px-scroll-thumb[data-dragging] {
+  cursor: grabbing;
+}
+
+@supports selector(::-webkit-scrollbar) {
+  html:has(.pixel-codex),
+  .pixel-codex :is(pre, .reading-table-scroll, .katex-display) {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+  html:has(.pixel-codex)::-webkit-scrollbar,
+  .pixel-codex
+    :is(pre, .reading-table-scroll, .katex-display)::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+  html:has(.pixel-codex)::-webkit-scrollbar-track,
+  .pixel-codex
+    :is(pre, .reading-table-scroll, .katex-display)::-webkit-scrollbar-track {
+    border-radius: 0;
+    border: 2px solid var(--px-scroll-border);
+    background: var(--px-scroll-track);
+  }
+  html:has(.pixel-codex)::-webkit-scrollbar-thumb,
+  .pixel-codex
+    :is(pre, .reading-table-scroll, .katex-display)::-webkit-scrollbar-thumb {
+    border-radius: 0;
+    border: 2px solid var(--px-scroll-border);
+    background:
+      repeating-linear-gradient(
+          to bottom,
+          var(--px-scroll-grip) 0 2px,
+          transparent 2px 4px
+        )
+        center / 4px 6px no-repeat,
+      var(--px-scroll-thumb);
+    box-shadow: inset 1px 1px var(--px-scroll-shine);
+  }
+  .pixel-codex
+    :is(
+      pre,
+      .reading-table-scroll,
+      .katex-display
+    )::-webkit-scrollbar-thumb:horizontal {
+    background-image: repeating-linear-gradient(
+      to right,
+      var(--px-scroll-grip) 0 2px,
+      transparent 2px 4px
+    );
+    background-size: 6px 4px;
+  }
+  .pixel-codex
+    :is(pre, .reading-table-scroll, .katex-display)::-webkit-scrollbar-corner {
+    background: var(--px-scroll-track);
+  }
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  html:has(.pixel-codex),
+  .pixel-codex :is(pre, .reading-table-scroll, .katex-display) {
+    scrollbar-color: var(--px-scroll-contrast) var(--px-scroll-track);
+  }
+}
