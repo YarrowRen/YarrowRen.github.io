@@ -9,6 +9,7 @@ const toneKey = "yarrow-exhibition-tone";
 
 interface Frame {
   src: string;
+  avif?: string;
   full?: string;
   thumb?: string;
   color?: string;
@@ -40,6 +41,7 @@ export function createLightbox(
 
   const stage = get<HTMLElement>("[data-exhibition-stage]");
   const image = get<HTMLImageElement>("[data-exhibition-stage] img");
+  const avif = stage.querySelector("source");
   const count = get<HTMLElement>("[data-exhibition-count]");
   const caption = get<HTMLElement>("[data-exhibition-caption]");
   const exif = get<HTMLElement>("[data-exhibition-exif]");
@@ -106,6 +108,10 @@ export function createLightbox(
     const frame = frames[current];
     const src = (zoomed && frame.full) || frame.src;
     if (image.getAttribute("src") !== src) image.src = src;
+    if (avif) {
+      if (!zoomed && frame.avif) avif.srcset = frame.avif;
+      else avif.removeAttribute("srcset");
+    }
     dialog.toggleAttribute("data-exhibition-zoomed", zoomed);
     stage.style.setProperty("--exhibition-scale", String(scale));
     zoom.setAttribute("aria-pressed", String(zoomed));
@@ -211,6 +217,7 @@ export function createLightbox(
   function cleanup() {
     delete document.body.dataset.lightboxOpen;
     image.removeAttribute("src");
+    avif?.removeAttribute("srcset");
     original.remove();
     film.replaceChildren();
     pointers.clear();

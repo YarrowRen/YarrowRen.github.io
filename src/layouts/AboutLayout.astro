@@ -3,10 +3,11 @@ import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import ProfilePortrait from "@/components/ProfilePortrait.astro";
 import Layout from "./Layout.astro";
+import { monthLabel, type AboutFacts } from "@/utils/about-facts";
 import { SITE } from "@/config";
 
 interface Props {
-  frontmatter: { title: string; description?: string };
+  frontmatter: AboutFacts;
 }
 
 const { frontmatter } = Astro.props;
@@ -17,7 +18,11 @@ const { frontmatter } = Astro.props;
   description={frontmatter.description}
 >
   <Header />
-  <main id="main-content" data-editorial class="editorial-page editorial-standard">
+  <main
+    id="main-content"
+    data-editorial
+    class="editorial-page editorial-standard"
+  >
     <header class="about-profile">
       <div>
         <h1 class="editorial-title">关于</h1>
@@ -26,7 +31,61 @@ const { frontmatter } = Astro.props;
       </div>
       <ProfilePortrait />
     </header>
-    <div class="about-publication"><slot /></div>
+    <div class="about-publication">
+      <section class="editorial-section" aria-labelledby="about-chronology">
+        <h2 class="editorial-display" id="about-chronology">经历与教育</h2>
+        <ol class="about-chronology">
+          {
+            frontmatter.chronology.map(({ from, to, title, detail }) => (
+              <li>
+                <p class="editorial-meta numeric">
+                  <time datetime={from}>{monthLabel(from)}</time>
+                  {to ? (
+                    <>
+                      –<time datetime={to}>{monthLabel(to)}</time>
+                    </>
+                  ) : (
+                    "至今"
+                  )}
+                </p>
+                <>
+                  <h3>{title}</h3>
+                  <p>{detail}</p>
+                </>
+              </li>
+            ))
+          }
+        </ol>
+      </section>
+      <section
+        class="editorial-section about-stack"
+        aria-labelledby="about-stack"
+      >
+        <h2 class="editorial-display" id="about-stack">研究方向</h2>
+        <dl>
+          {
+            frontmatter.focus.map(({ label, detail }) => (
+              <div>
+                <>
+                  <dt>{label}</dt>
+                  <dd>{detail}</dd>
+                </>
+              </div>
+            ))
+          }
+        </dl>
+        <div class="about-contact" aria-labelledby="about-contact">
+          <h3 id="about-contact">联系我</h3>
+          <p>
+            欢迎通过邮件交流研究或合作。<a
+              class="editorial-link"
+              href={SITE.socials.email}>{SITE.emailLabel}</a
+            >
+          </p>
+        </div>
+      </section>
+      <slot />
+    </div>
   </main>
   <Footer />
 </Layout>

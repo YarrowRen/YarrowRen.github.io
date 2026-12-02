@@ -8,6 +8,12 @@ const manifest = JSON.parse(
   readFileSync("src/generated/gallery-manifest.json", "utf8")
 );
 assert.equal(manifest.version, 1);
+const travelAlbums = JSON.parse(readFileSync("dist/gallery-index.json", "utf8"));
+const travelById = new Map(travelAlbums.map(album => [album.id, album]));
+assert.equal(travelAlbums.length, 10);
+assert.equal(travelAlbums.filter(album => album.region === "japan").length, 6);
+assert.equal(travelAlbums.filter(album => album.region === "nz").length, 4);
+let travelVariants = 0;
 const albumNames = readdirSync(originals, { withFileTypes: true })
   .filter(entry => entry.isDirectory())
   .map(entry => entry.name)
@@ -29,7 +35,16 @@ for (const album of manifest.albums) {
   assert.deepEqual(album.photos.map(photo => photo.filename).sort(), files);
   assert(album.photos.some(photo => photo.filename === cover));
 
-  for (const photo of album.photos) {
+  const entry = travelById.get(album.slug);
+  assert(entry && entry.href === album.href, album.slug);
+  assert.equal(entry.photos.length, album.photos.length);
+  assert.equal(album.photos[entry.cover].filename, cover);
+
+  for (const [i, photo] of album.photos.entries()) {
+    const indexed = entry.photos[i];
+    assert.equal(entry.originalBase + indexed.file, photo.full);
+    assert.deepEqual(indexed.exif, photo.exif);
+    assert.equal(Boolean(indexed.mediumAvif), Boolean(photo.mediumAvif));
     const { width, height, aspectRatio, orientation, lqip, dominantColor } =
       photo;
     assert(width > 0 && height > 0 && aspectRatio === width / height);
@@ -60,11 +75,15 @@ for (const album of manifest.albums) {
       assert(output.src.startsWith(`/generated/gallery/${album.slug}/`));
       assert(output.src.endsWith(`-${maxWidth}.${ext}`));
       assert(statSync("dist" + output.src).size > 0);
+      assert.equal(output.src, `/generated/gallery/${entry.id}/${indexed.key}-${maxWidth}.${ext}`);
+      travelVariants++;
     }
     photos++;
   }
 }
 assert(exif > 0, "Expected some gallery photos with EXIF");
+assert.equal(photos, 332);
+assert.equal(travelVariants, 1006);
 
 const journey = JSON.parse(readFileSync("src/lib/pixel-journey/manifest.json", "utf8"));
 const journeyArt = new Set([

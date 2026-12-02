@@ -1,0 +1,178 @@
+---
+import PixelButton from "./PixelButton.astro";
+import { SITE } from "@/config";
+import { frontmatter } from "@/pages/about.md";
+import { monthLabel, type AboutFacts } from "@/utils/about-facts";
+import manifest from "@/lib/pixel-journey/manifest.json";
+
+const { chronology, focus } = frontmatter as AboutFacts;
+const socials = [
+  { label: "GitHub", id: "github", href: SITE.socials.github },
+  { label: "X", id: "x", href: "https://x.com/" + SITE.xHandle },
+  { label: "Bilibili", id: "bilibili", href: SITE.socials.bilibili },
+  { label: SITE.emailLabel, id: "email", href: SITE.socials.email },
+  { label: "RSS 订阅", id: "rss", href: "/rss.xml" },
+];
+const clues: Record<string, string> = {
+  omamori: "在旅途中留意飘落的织袋，靠近就能拾起。",
+  takeuma: "认一认小马头像。它会和其他小物一样，在漫步途中随机出现。",
+  takoyaki: "闻到章鱼烧的香气了吗？留意脚边圆滚滚的小吃。",
+  ochoko: "留意泛着浅色釉光的小酒杯，高处的小物可以跳起来拾取。",
+  goshuincho: "像一本袖珍红色手账。继续漫步，它也可能在路上出现。",
+};
+const application = focus.find(item => !item.equipment);
+---
+
+<div class="px-travel-profile" data-travel-panel="profile">
+  <div class="px-profile-content">
+    <div class="px-profile-left">
+      <div class="px-profile-stage px-frame">
+        <button
+          type="button"
+          class="px-profile-figure"
+          aria-label="Yarrow 像素立绘"
+          aria-pressed="false"
+          data-profile-figure
+        >
+          <span class="px-stage-stars" aria-hidden="true"></span>
+          <span class="px-stage-platform" aria-hidden="true"></span>
+          <canvas width="64" height="64" aria-hidden="true" data-profile-sprite
+          ></canvas>
+          <span class="px-profile-reveal" data-profile-reveal hidden></span>
+          <span class="px-profile-taps" aria-hidden="true"
+            ><i></i><i></i><i></i></span
+          >
+        </button>
+      </div>
+      <output class="sr-only" data-profile-secret aria-live="polite"></output>
+      <div class="px-profile-identity">
+        <h3 lang="en">Yarrow Ren</h3>
+        <p>NLP / AI 算法工程师</p>
+        <div data-profile-outfit hidden></div>
+      </div>
+      <nav class="px-profile-socials" aria-label="Yarrow 的社交链接">
+        {
+          socials.map(({ label, id, href }) => (
+            <PixelButton
+              href={href}
+              variant="dark"
+              aria-label={label}
+              title={label}
+            >
+              <span
+                class="px-profile-social-icon"
+                aria-hidden="true"
+                style={`--px-social:url('/pixel-journey/ui/social-${id}.png')`}
+              />
+            </PixelButton>
+          ))
+        }
+      </nav>
+      <footer class="px-profile-info" aria-label={SITE.brand + " · 站点信息"}>
+        <PixelButton href="/about/">查看关于页面 ↗</PixelButton>
+        <div id="busuanzi-stats" style="display:none" class="numeric">
+          <span id="busuanzi_container_site_pv"
+            >访问量 <span id="busuanzi_value_site_pv"></span></span
+          >
+          <span id="busuanzi_container_site_uv"
+            >访客数 <span id="busuanzi_value_site_uv"></span></span
+          >
+        </div>
+      </footer>
+    </div>
+    <div class="px-profile-right">
+      <section class="px-profile-module">
+        <h3>核心装备 · 技术方向</h3>
+        <ul class="px-profile-equipment" role="list">
+          {
+            focus
+              .filter(item => item.equipment)
+              .map(({ label, detail, equipment }) => (
+                <li data-profile-equipment={equipment}>
+                  <span
+                    class="px-equipment-art"
+                    aria-hidden="true"
+                    style={`--px-equipment:url('/pixel-journey/ui/equip-${equipment}.png')`}
+                  />
+                  <div>
+                    <>
+                      <strong>{label}</strong>
+                      <small>{detail}</small>
+                    </>
+                  </div>
+                </li>
+              ))
+          }
+        </ul>
+        {
+          application && (
+            <p class="px-profile-application">
+              {application.label} · {application.detail}
+            </p>
+          )
+        }
+      </section>
+      <section class="px-profile-module">
+        <h3>旅途纪事</h3>
+        <ol class="px-profile-chronology" role="list">
+          {
+            chronology.map(({ from, to, title, detail }) => (
+              <li>
+                <span class="px-profile-date">
+                  <time datetime={from}>{monthLabel(from)}</time>
+                  {to ? (
+                    <>
+                      –<time datetime={to}>{monthLabel(to)}</time>
+                    </>
+                  ) : (
+                    "至今"
+                  )}
+                </span>
+                <>
+                  <strong>{title}</strong>
+                  <span>{detail}</span>
+                </>
+              </li>
+            ))
+          }
+        </ol>
+      </section>
+      <section class="px-profile-module">
+        <h3>
+          御朱印帐 · 偶遇图鉴 <span data-world-count
+            >0/{manifest.items.items.length}</span
+          >
+        </h3>
+        <ul class="px-profile-collection" role="list">
+          {
+            manifest.items.items.map(item => (
+              <li>
+                <button
+                  type="button"
+                  class="px-button px-profile-item"
+                  data-world-item={item.id}
+                  data-collected="false"
+                  data-profile-clue={clues[item.id]}
+                  aria-pressed="false"
+                >
+                  <span
+                    class="px-profile-drop"
+                    aria-hidden="true"
+                    style={`--px-drop:url('/pixel-journey/ui/drop-${item.id}.png')`}
+                  />
+                  <>
+                    <strong>{item.label}</strong>
+                    <small>未发现</small>
+                  </>
+                </button>
+              </li>
+            ))
+          }
+        </ul>
+        <p class="px-profile-clue" data-profile-hint aria-live="polite">
+          选择一件小物查看收集线索。
+        </p>
+      </section>
+    </div>
+  </div>
+</div>

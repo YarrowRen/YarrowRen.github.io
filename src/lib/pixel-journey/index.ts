@@ -468,6 +468,7 @@ export async function mountPixelJourney(
       paused = false;
       schedule();
     },
+    characterPreview: () => character,
     inspect() {
       return {
         ...state(),

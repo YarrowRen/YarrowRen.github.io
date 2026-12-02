@@ -1,3 +1,4 @@
+import { prepareTravelPanels } from "./pixel-travel-panels";
 import { mountPixelScrollbar } from "./pixel-scrollbar";
 import type {
   PixelJourneyController,
@@ -107,7 +108,9 @@ export function prepareWorldControls(root: HTMLElement, signal: AbortSignal) {
   const collected = new Set(prefs.collected.filter(id => itemIds.has(id)));
   let game: PixelJourneyController | undefined;
   let modalPaused = false;
-  let bagModule: Promise<void> | undefined;
+  const travel = prepareTravelPanels(root, signal, () =>
+    game?.characterPreview()
+  );
 
   function save() {
     try {
@@ -126,7 +129,7 @@ export function prepareWorldControls(root: HTMLElement, signal: AbortSignal) {
 
   function drawBook() {
     for (const count of counts)
-      count.textContent = collected.size + "/" + items.length;
+      count.textContent = collected.size + "/" + itemIds.size;
     for (const item of items) {
       const found = collected.has(item.dataset.worldItem!);
       item.dataset.collected = String(found);
@@ -140,6 +143,7 @@ export function prepareWorldControls(root: HTMLElement, signal: AbortSignal) {
       cards.find(card => card.dataset.worldTeleport === zone.id)?.dataset
         .pocketLabel ?? zone.label;
     prefs.zone = zone.id;
+    travel.setZone(zone);
     save();
   }
 
@@ -172,6 +176,17 @@ export function prepareWorldControls(root: HTMLElement, signal: AbortSignal) {
   reflectSound();
   for (const button of [...cards, ...weatherButtons]) button.disabled = true;
   const opts = { signal };
+  window.addEventListener(
+    "storage",
+    event => {
+      if (event.key !== preferenceKey && event.key !== null) return;
+      collected.clear();
+      for (const id of readPreferences().collected)
+        if (itemIds.has(id)) collected.add(id);
+      drawBook();
+    },
+    opts
+  );
   function unlock(event: Event) {
     if (event.isTrusted) audio.unlock();
   }
@@ -204,27 +219,18 @@ export function prepareWorldControls(root: HTMLElement, signal: AbortSignal) {
       }
       const { worldOpen, worldTeleport, worldWeather } = button.dataset;
       if (worldOpen) {
-        const modal = dialogs.find(dialog => dialog.id === worldOpen);
+        const modal =
+          travel.open(worldOpen) ??
+          dialogs.find(dialog => dialog.id === worldOpen);
         if (!modal || modal.open) return;
-        const scrollArea = modal.querySelector<HTMLElement>(".px-window-body");
-      if (scrollArea) mountPixelScrollbar(scrollArea, signal);
-      modal.showModal();
-        if (worldOpen === "world-bag") {
-          bagModule ??= import("./pixel-backpack")
-            .then(({ mountBackpack }) => {
-              if (!signal.aborted) mountBackpack(modal, signal);
-            })
-            .catch(() => {
-              bagModule = undefined;
-              modal
-                .querySelector("[data-bag-host]")
-                ?.setAttribute("aria-busy", "false");
-              const loading = modal.querySelector("[data-bag-loading]");
-              if (loading)
-                loading.textContent =
-                  "背包加载失败。关闭后可重试，或使用下方文章索引。";
-            });
+        if (worldOpen === "world-map" || worldOpen === "world-book") {
+          const scrollArea =
+            modal.querySelector<HTMLElement>(".px-window-body");
+          if (scrollArea) mountPixelScrollbar(scrollArea, signal);
         }
+        button.focus({ preventScroll: true });
+        modal.showModal();
+        travel.reflect();
         audio.play("open");
         syncModal();
         return;
@@ -248,6 +254,7 @@ export function prepareWorldControls(root: HTMLElement, signal: AbortSignal) {
     dialog.addEventListener(
       "close",
       () => {
+        travel.reflect();
         audio.play("close");
         syncModal();
       },
@@ -290,6 +297,7 @@ export function prepareWorldControls(root: HTMLElement, signal: AbortSignal) {
     },
     connect(controller: PixelJourneyController) {
       game = controller;
+      travel.reflect();
       for (const button of [...cards, ...weatherButtons])
         button.disabled = false;
       game.use({

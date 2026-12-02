@@ -2,44 +2,20 @@
 import Layout from "@/layouts/Layout.astro";
 import PixelButton from "@/components/pixel-ui/PixelButton.astro";
 import PixelIcon from "@/components/pixel-ui/PixelIcon.astro";
+import PixelGallery from "@/components/pixel-ui/PixelGallery.astro";
+import PixelProfile from "@/components/pixel-ui/PixelProfile.astro";
+import ExhibitionLightbox from "@/components/gallery/ExhibitionLightbox.astro";
 import PixelWindow from "@/components/pixel-ui/PixelWindow.astro";
 import type { PixelIconName } from "@/components/pixel-ui/pixel-icons";
 import manifest from "@/lib/pixel-journey/manifest.json";
 import "@/styles/pixel-ui.css";
+import "@/styles/pixel-travel.css";
 
 const windows = [
-  {
-    id: "bag",
-    title: "背包",
-    icon: "backpack",
-    text: "一路收在背包里的文章、教程与笔记。",
-    href: "/posts/",
-    action: "浏览全部文章",
-  },
-  {
-    id: "gallery",
-    title: "相册",
-    icon: "camera",
-    text: "翻看旅途中拍下的街道、风景和日常。",
-    href: "/gallery/",
-    action: "打开旅拍相册",
-  },
-  {
-    id: "profile",
-    title: "档案",
-    icon: "profile",
-    text: "认识旅人 Yarrow，查阅个人介绍与站点信息。",
-    href: "/about/",
-    action: "查看旅人档案",
-  },
-] satisfies {
-  id: string;
-  title: string;
-  icon: PixelIconName;
-  text: string;
-  href: string;
-  action: string;
-}[];
+  { id: "bag", title: "背包", icon: "backpack" },
+  { id: "gallery", title: "相册", icon: "camera" },
+  { id: "profile", title: "档案", icon: "profile" },
+] satisfies { id: string; title: string; icon: PixelIconName }[];
 const cityNames = {
   "tokyo-east": ["东京", "浅草与晴空塔", "东京 · 浅草"],
   "tokyo-yokohama": ["东京湾与横滨", "东京塔与港湾", "东京湾 · 横滨"],
@@ -341,19 +317,14 @@ const total = manifest.items.items.length;
       {
         windows
           .filter(({ id }) => id !== "bag")
-          .map(({ id, text, href, action }) => (
+          .map(({ id }) => (
             <div
               id={`bag-panel-${id}`}
               role="tabpanel"
               aria-labelledby={`bag-tab-${id}`}
-              class="px-bag-companion"
+              class="px-travel-pocket-panel"
               hidden
-            >
-              <p>{text}</p>
-              <PixelButton href={href} icon="arrow-right" variant="blue">
-                {action}
-              </PixelButton>
-            </div>
+            />
           ))
       }
       <form method="dialog" class="px-bag-return">
@@ -363,31 +334,23 @@ const total = manifest.items.items.length;
       </form>
     </PixelWindow>
 
-    {
-      windows
-        .filter(({ id }) => id !== "bag")
-        .map(({ id, title, icon, text, href, action }) => (
-          <PixelWindow id={`world-${id}`} title={title} icon={icon}>
-            <p class="px-shell-summary">{text}</p>
-            <PixelButton href={href} icon="arrow-right">
-              {action}
-            </PixelButton>
-            {id === "profile" && (
-              <footer class="px-profile-footer">
-                <a href="/rss.xml">RSS 订阅</a>
-                <div id="busuanzi-stats" style="display:none" class="numeric">
-                  <span id="busuanzi_container_site_pv">
-                    访问量 <span id="busuanzi_value_site_pv" />
-                  </span>
-                  <span id="busuanzi_container_site_uv">
-                    访客数 <span id="busuanzi_value_site_uv" />
-                  </span>
-                </div>
-              </footer>
-            )}
-          </PixelWindow>
-        ))
-    }
+    <PixelWindow
+      id="world-gallery"
+      title="旅拍相册 · 视觉档案"
+      icon="camera"
+      class="px-travel-window"
+    >
+      <PixelGallery />
+    </PixelWindow>
+    <PixelWindow
+      id="world-profile"
+      title="旅人档案 · Yarrow"
+      icon="profile"
+      class="px-travel-window px-profile-window"
+    >
+      <PixelProfile />
+    </PixelWindow>
+    <ExhibitionLightbox pixel />
   </main>
 </Layout>
 <script>

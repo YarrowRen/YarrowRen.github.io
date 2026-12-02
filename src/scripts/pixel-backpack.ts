@@ -67,69 +67,16 @@ function filterButton(
   return button;
 }
 
-function tabControls(dialog: HTMLDialogElement, signal: AbortSignal) {
-  const bar = dialog.querySelector<HTMLElement>(".px-bag-tabs")!;
-  const tabs = [...bar.querySelectorAll<HTMLButtonElement>("[data-bag-tab]")];
-  const panels = tabs.map(
-    tab =>
-      dialog.querySelector<HTMLElement>(
-        "#" + tab.getAttribute("aria-controls")
-      )!
-  );
-  const select = (index: number) => {
-    tabs.forEach((tab, i) => {
-      tab.setAttribute("aria-selected", String(i === index));
-      tab.tabIndex = i === index ? 0 : -1;
-      panels[i].hidden = i !== index;
-    });
-  };
-  bar.addEventListener(
-    "click",
-    event => {
-      if (!(event.target instanceof Element)) return;
-      const tab = event.target.closest<HTMLButtonElement>("[data-bag-tab]");
-      if (tab) select(tabs.indexOf(tab));
-    },
-    { signal }
-  );
-  bar.addEventListener(
-    "keydown",
-    event => {
-      const from = tabs.indexOf(event.target as HTMLButtonElement);
-      if (from < 0) return;
-      const shortcuts: Record<string, number | undefined> = {
-        ArrowLeft: (from + tabs.length - 1) % tabs.length,
-        ArrowRight: (from + 1) % tabs.length,
-        Home: 0,
-        End: tabs.length - 1,
-      };
-      const to = shortcuts[event.key];
-      if (to === undefined) return;
-      event.preventDefault();
-      select(to);
-      tabs[to].focus();
-    },
-    { signal }
-  );
-  dialog.addEventListener("close", () => select(0), { signal });
-  const pocket = matchMedia("(max-width: 767px)");
-  pocket.addEventListener(
-    "change",
-    () => {
-      if (!pocket.matches) select(0);
-    },
-    { signal }
-  );
-}
-
 export function mountBackpack(dialog: HTMLDialogElement, signal: AbortSignal) {
-  tabControls(dialog, signal);
   const host = dialog.querySelector<HTMLElement>("[data-bag-host]")!;
-  const loading = host.querySelector<HTMLElement>("[data-bag-loading]")!;
+  const loading = host.querySelector<HTMLElement>("[data-bag-loading]") ?? node("p");
+  loading.dataset.bagLoading = "";
+  loading.setAttribute("role", "status");
   const open = () => {
     if (signal.aborted) return;
     host.setAttribute("aria-busy", "true");
     loading.textContent = "正在打开文章手账…";
+    host.replaceChildren(loading);
     void loadIndex()
       .then(posts => {
         if (signal.aborted) return;

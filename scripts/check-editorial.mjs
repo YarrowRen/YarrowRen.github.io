@@ -28,7 +28,7 @@ export async function inspectEditorial(page, name, width) {
         dock: [...world.querySelectorAll(".px-dock .px-button")]
           .filter(button => button.getClientRects().length)
           .map(button => button.textContent.trim().replace(/\s+/g, " ")),
-        links: [...world.querySelectorAll("#world-bag .px-bag-index-link, #world-gallery a, #world-profile .px-window-body > a")]
+        links: [...world.querySelectorAll('#world-bag .px-bag-index-link, #world-gallery [data-gallery-direct], #world-profile a[href="/about/"]')]
           .map(link => link.getAttribute("href")),
         replaced: document.querySelectorAll(".site-header, .cover-filmstrip, [data-publication]").length,
         gameRequests: resources.filter(path => path.startsWith("/pixel-journey/")).length,

@@ -224,6 +224,9 @@ for (const post of backpack) {
 }
 assert.doesNotMatch(home, /(?:href|src)="[^"]*posts-index\.json/);
 process.stdout.write(`Verified ${backpack.length} lazy backpack entries, ${gzipSync(backpackBytes).length} gzip bytes.\n`);
+const galleryBytes = readFileSync(join(dist, "gallery-index.json"));
+assert.doesNotMatch(home, /(?:href|src)="[^"]*(?:gallery-index\.json|generated\/gallery\/|assets\/gallery\/)/);
+process.stdout.write(`Verified the lazy gallery catalog, ${gzipSync(galleryBytes).length} gzip bytes.\n`);
 const about = readFileSync(join(dist, "about/index.html"), "utf8");
 assert.match(about, /id="avatar-wrapper"/);
 assert.match(about, /images\/profile-portrait\.webp/);

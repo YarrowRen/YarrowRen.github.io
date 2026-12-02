@@ -1,16 +1,18 @@
 ---
 import Icon from "@/components/icons/Icon.astro";
 import "@/styles/lightbox.css";
+const { pixel = false } = Astro.props as { pixel?: boolean };
 ---
 
 <dialog
   class="exhibition-lightbox"
   aria-labelledby="exhibition-lightbox-title"
+  data-pixel-exhibition={pixel ? "" : undefined}
   data-pagefind-ignore
 >
   <header class="exhibition-lightbox-bar">
     <div class="exhibition-lightbox-label">
-      <h2 id="exhibition-lightbox-title">图片预览</h2>
+      <h2 id="exhibition-lightbox-title">{pixel ? "暗房观展" : "图片预览"}</h2>
       <p data-exhibition-count aria-live="polite" aria-atomic="true"></p>
     </div>
     <div class="exhibition-lightbox-tools" role="group" aria-label="观展控制">
@@ -81,7 +83,18 @@ import "@/styles/lightbox.css";
       tabindex="0"
       aria-label="图片浏览区"
     >
-      <img alt="" draggable="false" decoding="async" />
+      {
+        pixel ? (
+          <picture>
+            <>
+              <source type="image/avif" />
+              <img alt="" draggable="false" decoding="async" />
+            </>
+          </picture>
+        ) : (
+          <img alt="" draggable="false" decoding="async" />
+        )
+      }
     </div>
     <button
       class="exhibition-lightbox-prev"

@@ -14,6 +14,7 @@ import {
   measureGallery,
 } from "./check-gallery.mjs";
 import { checkBackpack } from "./check-backpack.mjs";
+import { checkTravelPanels } from "./check-travel-panels.mjs";
 import { captureReader, checkReader } from "./check-reader.mjs";
 import {
   checkDeferredAnalytics,
@@ -886,6 +887,25 @@ async function checkBackpackViews() {
   }
 }
 
+async function checkTravelViews() {
+  for (const [width, height] of [[1440, 900], [390, 844]]) {
+    for (const theme of themes) {
+      const context = await setupContext(theme, width, height);
+      label = `Pixel Travel ${theme} ${width}×${height}`;
+      try {
+        const page = await context.newPage();
+        track(page);
+        const take = process.env.UX_NO_SCREENSHOTS ? undefined : file => capture(page, file);
+        await runCheck(width, `Phase 3 travel gallery and profile ${theme}`, () =>
+          checkTravelPanels(page, routes, visit, width, height, theme, take)
+        );
+      } finally {
+        await context.close();
+      }
+    }
+  }
+}
+
 async function checkInteractions() {
   for (const width of [390, 1440]) {
     const context = await setupContext("light", width, 900);
@@ -1314,6 +1334,7 @@ try {
     if (!process.env.UX_READER_ONLY) {
       await checkPixelWorldViews();
       await checkBackpackViews();
+      await checkTravelViews();
       await checkInteractions();
     }
     await checkReader({ routes, setupContext, visit, track, check: runCheck });

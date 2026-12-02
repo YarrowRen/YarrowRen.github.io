@@ -1,0 +1,70 @@
+---
+import PixelButton from "./PixelButton.astro";
+---
+
+<div class="px-travel-gallery" data-travel-panel="gallery" aria-busy="true">
+  <div data-gallery-browser hidden>
+    <div class="px-gallery-toolbar">
+      <nav
+        class="px-gallery-regions"
+        aria-label="相册地区"
+        data-gallery-regions
+      >
+        <PixelButton data-gallery-region="all" aria-pressed="true"
+          >全部相册</PixelButton
+        >
+        <PixelButton data-gallery-region="japan" aria-pressed="false"
+          >日本</PixelButton
+        >
+        <PixelButton data-gallery-region="nz" aria-pressed="false"
+          >新西兰</PixelButton
+        >
+      </nav>
+      <PixelButton icon="pin" class="px-gallery-city" data-gallery-city
+        ><span data-gallery-city-label>当前漫步 · 东京</span></PixelButton
+      >
+      <div class="px-gallery-album-title" data-gallery-album-title hidden>
+        <PixelButton icon="arrow-left" data-gallery-albums>所有相册</PixelButton
+        >
+        <h3 data-gallery-name></h3>
+      </div>
+    </div>
+    <div class="px-gallery-scroll" data-gallery-scroll>
+      <ul
+        class="px-gallery-grid"
+        role="list"
+        data-gallery-grid
+        aria-label="旅拍相册"
+      >
+      </ul>
+    </div>
+    <div class="px-gallery-lower">
+      <nav class="px-gallery-pager" aria-label="相册分页">
+        <PixelButton data-gallery-prev aria-disabled="true"
+          >‹ 上一页</PixelButton
+        >
+        <span data-gallery-page>第 1 / 1 页</span>
+        <PixelButton data-gallery-next aria-disabled="true"
+          >下一页 ›</PixelButton
+        >
+      </nav>
+      <p data-gallery-status role="status" class="sr-only"></p>
+      <footer class="px-gallery-footer">
+        <div class="px-gallery-exif" aria-label="拍摄信息">
+          <p data-gallery-exif>选择相册查看拍摄信息</p>
+        </div>
+        <div class="px-gallery-actions">
+          <a class="px-gallery-direct" data-gallery-direct href="/gallery/"
+            >查看独立展厅 ↗</a
+          >
+          <PixelButton data-gallery-darkroom variant="blue"
+            >进入暗房观展</PixelButton
+          >
+        </div>
+      </footer>
+    </div>
+  </div>
+  <p class="px-gallery-loading" data-gallery-loading role="status">
+    正在打开旅拍相册… <a href="/gallery/">访问画廊 ↗</a>
+  </p>
+</div>

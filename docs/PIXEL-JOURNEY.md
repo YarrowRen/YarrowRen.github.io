@@ -83,3 +83,9 @@ node_modules/.bin/vite preview --config tools/pixel-journey/vite.config.ts
 ```
 
 独立试玩构建位于 `.cache/pixel-journey-demo/`。试玩页可以切换日夜、天气和城市，并检视各图层；它一次预载完整图鉴。主站仍使用首区优先的加载策略。
+
+## 旅拍相册与旅人档案
+
+- 旅拍相册首次打开才请求 `/gallery-index.json`。构建时以画廊清单校验原图、衍生路径与 EXIF。城市通过 Segment 的 `galleryHref` 匹配相册。东京湾与横滨没有独立相册，优先显示附近的东京相册。
+- 档案的经历和装备说明来自 `src/pages/about.md`，社交入口来自站点配置。展台借用当前角色的 Idle 帧，三连击可以切换彩蛋。图鉴与主世界共用收藏存档。
+- 手机的背包、相册、档案共用一扇掌机抽屉。三标签保留各自的分页位置，相册暗房沿用独立展厅的原生灯箱。

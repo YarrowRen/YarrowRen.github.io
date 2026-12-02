@@ -6,6 +6,8 @@ export const SITE = {
   title: "Yarrow 的博客",
   brand: "YARROW.REN",
   occupation: { role: "NLP Algorithm Engineer", organization: "Zuoyebang" },
+  xHandle: "YarrowRen",
+  emailLabel: "YarrowRen@gmail.com",
   socials: {
     github: "https://github.com/YarrowRen",
     linkedin: "https://www.linkedin.com/in/boyu-ren/",

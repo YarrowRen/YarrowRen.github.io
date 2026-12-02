@@ -837,6 +837,12 @@ export async function checkWorldHud(page, routes, visit, width, height, capture)
   assert.equal(await book.locator("[data-world-count]").textContent(), "1/5");
   await capture?.(`world-book-${width}.png`);
   await page.keyboard.press("Escape");
+  await open("world-profile").click();
+  const profile = page.locator('[data-travel-panel="profile"]');
+  await profile.waitFor();
+  assert.equal(await profile.locator('[data-collected="true"]').getAttribute("data-world-item"), drop.id);
+  assert.equal(await profile.locator("[data-world-count]").textContent(), "1/5");
+  await page.keyboard.press("Escape");
   const audioResources = await page.evaluate(() =>
     performance.getEntriesByType("resource").filter(({ name }) =>
       /\.(mp3|wav|ogg|m4a|aac)(\?|$)/i.test(name)
@@ -855,12 +861,17 @@ export async function checkWorldHud(page, routes, visit, width, height, capture)
   await mapButton.click();
   assert.equal(await page.locator("[data-world-sound]").filter({ visible: true }).last().getAttribute("aria-pressed"), "true");
   await map.locator('button[type="submit"]').click();
-  for (const [id, href] of [["bag", "/posts/"], ["gallery", "/gallery/"], ["profile", "/about/"]]) {
+  for (const [id, link] of [
+    ["bag", '.px-bag-index-link[href="/posts/"]'],
+    ["gallery", '[data-gallery-direct][href="/gallery/"]'],
+    ["profile", '[data-travel-panel="profile"] a[href="/about/"]'],
+  ]) {
     await open("world-" + id).click();
-    const shell = page.locator("#world-" + id);
+    const shell = page.locator("#world-" + (mobile ? "bag" : id));
     assert(await shell.evaluate(el => el.matches(":modal")));
-    assert.equal(await shell.locator(`a[href="${href}"]`).count(), 1);
+    await shell.locator(link).waitFor();
     await page.keyboard.press("Escape");
+    await shell.waitFor({ state: "hidden" });
   }
   assert.equal(await page.evaluate(() => window.journeyCLS), 0);
   return { ...geometry, saved, toneCount };
