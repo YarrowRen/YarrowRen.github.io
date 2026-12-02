@@ -17,6 +17,7 @@ import { captureReader, checkReader } from "./check-reader.mjs";
 import {
   checkDeferredAnalytics,
   checkPixelJourney,
+  checkWorldHud,
 } from "./check-pixel-journey.mjs";
 import {
   captureEditorial,
@@ -386,23 +387,17 @@ async function checkContrast(page, theme) {
         ratios.push({ surface, ink, ratio: Number(ratio.toFixed(3)), minimum });
       }
     }
-    const canvasColor = getComputedStyle(
-      document.querySelector(".pixel-hero-stage")
-    ).backgroundColor;
-    const bg = luminance(pixel(canvasColor));
-    for (const [selector, minimum] of [
-      [".pixel-hero-copy h1", dark ? 10 : 7],
-      [".pixel-hero-copy p", dark ? 5.5 : 4.5],
+    for (const [surface, ink, minimum] of [
+      ["--px-panel", "--px-text", dark ? 10 : 7],
+      ["--px-paper", "--px-text", dark ? 10 : 7],
+      ["--px-panel", "--px-muted", dark ? 5.5 : 4.5],
+      ["--px-paper", "--px-selected", 4.5],
     ]) {
-      const ink = getComputedStyle(document.querySelector(selector)).color;
-      const fg = luminance(pixel(canvasColor, ink));
+      const bg = luminance(pixel(token(surface)));
+      const fg = luminance(pixel(token(ink)));
       ratios.push({
-        surface: "pixel journey surface",
-        ink: selector,
-        ratio: Number(
-          ((Math.max(bg, fg) + 0.05) / (Math.min(bg, fg) + 0.05)).toFixed(3)
-        ),
-        minimum,
+        surface, ink, minimum,
+        ratio: Number(((Math.max(bg, fg) + 0.05) / (Math.min(bg, fg) + 0.05)).toFixed(3)),
       });
     }
     return ratios;
@@ -451,7 +446,8 @@ async function captureShell(page, theme, width) {
         .querySelector("[data-command-trigger]")
         ?.getAttribute("aria-haspopup") === "dialog"
   );
-  await trigger.click();
+  if (width === 390) await page.keyboard.press("Control+k");
+  else await trigger.click();
   const input = page.locator("#command-query");
   await input.fill("Claude");
   await page.locator("#command-results mark").first().waitFor();
@@ -459,6 +455,7 @@ async function captureShell(page, theme, width) {
   await page.keyboard.press("Escape");
   await page.locator("#command-palette").waitFor({ state: "hidden" });
   if (width === 390) {
+    await visit(page, routes.posts);
     await page.locator("#menu-btn").click();
     await page.locator("#menu-items[open]").waitFor();
     await capture(page, `navigation-${theme}-${width}.png`);
@@ -566,7 +563,7 @@ async function inspectChineseShell(page, name, width) {
   const menu = await page.locator(".chapter-nav a").allTextContents();
   assert.deepEqual(
     menu.map(label => label.replace(/\s/g, "")),
-    ["01文章", "02画廊", "03归档", "04关于"]
+    name === "home" ? [] : ["01文章", "02画廊", "03归档", "04关于"]
   );
   assert.equal(
     await page
@@ -626,15 +623,16 @@ async function inspectLaptopLayout(page, name) {
         document.documentElement.clientWidth -
         body.right +
         parseFloat(paddingRight),
-      firstArticleBottom: main
-        .querySelector(
-          ":is([data-home-zone=featured], [data-home-zone=latest]) [data-publication]"
-        )
-        ?.getBoundingClientRect().bottom,
       railWidth: rail?.width,
       railGap: rail && article ? rail.left - article.right : undefined,
     };
   });
+  if (name === "home") {
+    assert.equal(layout.left, 0);
+    assert.equal(layout.right, 0);
+    assert.equal(layout.outerWidth, laptopViewport.width);
+    return layout;
+  }
   assert(layout.left >= 85 && layout.right >= 85, "Laptop content gutters");
   assert(Math.abs(layout.left - layout.right) < 1, "Centered laptop layout");
   if (
@@ -648,11 +646,6 @@ async function inspectLaptopLayout(page, name) {
     ].includes(name)
   )
     assert.equal(layout.outerWidth, 1080, "Standard editorial measure");
-  if (name === "home")
-    assert(
-      layout.firstArticleBottom <= laptopViewport.height,
-      "First article visible"
-    );
   if (name === "memory") {
     assert.equal(layout.railWidth, 240);
     assert.equal(layout.railGap, 48);
@@ -854,6 +847,23 @@ async function checkClipboardOnHttp(page) {
   };
 }
 
+async function checkPixelWorldViews() {
+  for (const [width, height] of [[1440, 900], [1288, 720], [390, 844]]) {
+    const context = await setupContext("light", width, height);
+    label = `Pixel RPG ${width}×${height}`;
+    try {
+      const page = await context.newPage();
+      track(page);
+      const take = process.env.UX_NO_SCREENSHOTS ? undefined : file => capture(page, file);
+      await runCheck(width, "V3 fullscreen, Pocket and world windows", () =>
+        checkWorldHud(page, routes, visit, width, height, take)
+      );
+    } finally {
+      await context.close();
+    }
+  }
+}
+
 async function checkInteractions() {
   for (const width of [390, 1440]) {
     const context = await setupContext("light", width, 900);
@@ -882,7 +892,7 @@ async function checkInteractions() {
       }
 
       await check("navigation, scroll and theme persistence", async () => {
-        await visit(page, routes.home);
+        await visit(page, routes.about);
         const menu = page.locator("#menu-btn");
         const drawer = page.locator("#menu-items");
         await page.evaluate(() => scrollTo(0, 80));
@@ -977,7 +987,8 @@ async function checkInteractions() {
                 .querySelector("[data-command-trigger]")
                 ?.getAttribute("aria-haspopup") === "dialog"
           );
-          await trigger.focus();
+          const invoker = width < 768 ? page.locator('[data-world-open="world-bag"]') : trigger;
+          await invoker.focus();
           await page.keyboard.press("Meta+k");
           await dialog.waitFor();
           assert.equal(
@@ -1016,7 +1027,7 @@ async function checkInteractions() {
           );
           await page.keyboard.press("Escape");
           await dialog.waitFor({ state: "hidden" });
-          assert(await trigger.evaluate(el => document.activeElement === el));
+          assert(await invoker.evaluate(el => document.activeElement === el));
           await page.keyboard.press("Control+k");
           await input.fill("Claude");
           await page.locator("#command-results mark").first().waitFor();
@@ -1048,7 +1059,8 @@ async function checkInteractions() {
               .querySelector("[data-command-trigger]")
               ?.getAttribute("aria-haspopup") === "dialog"
         );
-        await trigger.click();
+        if (width < 768) await page.keyboard.press("Control+k");
+        else await trigger.click();
         await input.fill("复制当前页链接");
         await page.getByRole("option", { name: /复制当前页链接/ }).waitFor();
         await page.keyboard.press("Enter");
@@ -1272,7 +1284,10 @@ try {
     process.stdout.write(
       "Checking keyboard, navigation and reader interactions.\n"
     );
-    if (!process.env.UX_READER_ONLY) await checkInteractions();
+    if (!process.env.UX_READER_ONLY) {
+      await checkPixelWorldViews();
+      await checkInteractions();
+    }
     await checkReader({ routes, setupContext, visit, track, check: runCheck });
   }
   if (!process.env.UX_INTERACTIONS_ONLY) await inspectRoutes();

@@ -28,6 +28,7 @@ export class JourneyInput {
     private canvas: HTMLCanvasElement,
     signal: AbortSignal,
     private config: {
+      controls?: HTMLElement;
       keyboardOnTop: boolean;
       idleDelay: number;
       visible: () => boolean;
@@ -39,7 +40,7 @@ export class JourneyInput {
   ) {
     this.canWake = config.keyboardOnTop;
     this.buttons = [
-      ...root.querySelectorAll<HTMLButtonElement>("[data-action]"),
+      ...(config.controls ?? root).querySelectorAll<HTMLButtonElement>("[data-action]"),
     ];
     const options = { signal };
     window.addEventListener(
@@ -61,7 +62,9 @@ export class JourneyInput {
           (event.target instanceof HTMLElement &&
             (event.target.isContentEditable ||
               event.target.closest(
-                "input, textarea, select, button, summary, a[href], dialog"
+                config.controls && event.code.startsWith("Arrow")
+                  ? "input, textarea, select, summary, dialog"
+                  : "input, textarea, select, button, summary, a[href], dialog"
               )))
         )
           return;
@@ -70,7 +73,9 @@ export class JourneyInput {
           document.activeElement !== canvas &&
           !(
             this.canWake &&
-            document.activeElement === document.body &&
+            (document.activeElement === document.body ||
+              (config.controls && event.code.startsWith("Arrow") &&
+                document.activeElement?.closest("[data-pixel-world]"))) &&
             window.scrollY === 0
           )
         )
@@ -97,7 +102,11 @@ export class JourneyInput {
     document.addEventListener(
       "pointerdown",
       event => {
-        if (event.target instanceof Node && !root.contains(event.target))
+        if (
+          event.target instanceof Node &&
+          !root.contains(event.target) &&
+          !config.controls?.contains(event.target)
+        )
           this.release();
       },
       { signal, capture: true }
@@ -129,22 +138,25 @@ export class JourneyInput {
 
     for (const button of this.buttons) {
       const action = button.dataset.action as Direction;
+      const isDirection = !button.hasAttribute("data-world-ability");
+      const pointers = new Set<number>();
       button.addEventListener(
         "pointerdown",
         event => {
           if (event.button !== 0 || this.blocked() || config.locked()) return;
           event.preventDefault();
           button.setPointerCapture(event.pointerId);
+          pointers.add(event.pointerId);
           this.activate();
           button.setAttribute("data-held", "");
-          this.press(event.pointerId, action);
+          this.press(event.pointerId, action, isDirection);
         },
         options
       );
       const release = (event: PointerEvent) => {
         this.held.delete(event.pointerId);
-        if (![...this.held.values()].includes(action))
-          button.removeAttribute("data-held");
+        pointers.delete(event.pointerId);
+        if (!pointers.size) button.removeAttribute("data-held");
       };
       button.addEventListener("pointerup", release, options);
       button.addEventListener("pointercancel", release, options);
@@ -161,7 +173,7 @@ export class JourneyInput {
           this.activate();
           this.pulse = { action, time: 0.18 };
           if (action === "up") this.pendingJump = true;
-          config.onDirection(action);
+          if (isDirection) config.onDirection(action);
         },
         options
       );
@@ -180,11 +192,11 @@ export class JourneyInput {
       this.canvas.focus({ preventScroll: true });
   }
 
-  private press(id: string | number, action: Action) {
+  private press(id: string | number, action: Action, isDirection = true) {
     if (this.held.has(id)) return;
     if (jumps(action)) this.pendingJump = true;
     this.held.set(id, action);
-    if (action !== "space") this.config.onDirection(action);
+    if (isDirection && action !== "space") this.config.onDirection(action);
   }
 
   clear() {
@@ -195,7 +207,7 @@ export class JourneyInput {
   }
 
   release() {
-    this.canWake = false;
+    this.canWake = !!this.config.controls && this.config.keyboardOnTop;
     this.active = false;
     this.clear();
     this.config.onRelease();

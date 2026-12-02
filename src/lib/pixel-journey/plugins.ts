@@ -18,7 +18,7 @@ type PluginEvents = {
   tick: { dt: number; player: PluginState };
   draw: View;
   playerMove: PluginState;
-  playerJump: PluginState;
+  playerJump: PluginState & { airJump: boolean };
   playerLand: PluginState;
   zoneChange: Zone;
   collect: CollectedItem;

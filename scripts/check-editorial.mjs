@@ -8,98 +8,52 @@ export async function inspectEditorial(page, name, width) {
       .locator("#pixel-journey-root[data-pixel-ready] canvas")
       .waitFor();
     const home = await page.evaluate(() => {
-      const cover = document.querySelector(".home-cover");
-      const slot = cover.querySelector("#pixel-journey-root");
+      const world = document.querySelector("[data-pixel-world]");
+      const slot = world.querySelector("#pixel-journey-root");
       const bounds = slot.getBoundingClientRect();
+      const cabinet = world.querySelector(".px-cabinet").getBoundingClientRect();
+      const resources = performance.getEntriesByType("resource").map(entry =>
+        new URL(entry.name).pathname
+      );
       return {
-        zones: [...cover.querySelectorAll("[data-home-zone]")].map(
-          zone => zone.dataset.homeZone
-        ),
-        featured: Number(cover.dataset.featuredCount),
-        featuredRows: cover.querySelectorAll("[data-publication=featured]")
-          .length,
-        latest: [
-          ...cover.querySelectorAll(
-            "[data-home-zone=latest] [data-reading-minutes]"
-          ),
-        ].map(item => Number(item.dataset.readingMinutes)),
-        slot: {
-          height: bounds.height,
-          radius: getComputedStyle(slot).borderRadius,
-          assets: slot.dataset.assetsBase,
-          themeSync: slot.dataset.themeSync,
-          placeholder: slot
-            .querySelector("[data-pixel-placeholder]")
-            .textContent.trim(),
-        },
-        removedCoverElements: cover.querySelectorAll(
-          "#hero-avatar, .portrait-socials, .cover-intro, .cover-persona"
-        ).length,
-        gameRequests: performance
-          .getEntriesByType("resource")
-          .filter(entry =>
-            new URL(entry.name).pathname.startsWith("/pixel-journey/")
-          ).length,
-        film: [...cover.querySelectorAll(".cover-filmstrip .cover-frame")].map(
-          frame => ({
-            href: frame.getAttribute("href"),
-            avif: frame.querySelector("source").getAttribute("srcset"),
-            webp: frame.querySelector("img").getAttribute("src"),
-            current: frame.querySelector("img").currentSrc,
-            lqip: frame
-              .querySelector("picture")
-              .style.backgroundImage.startsWith('url("data:image/webp;base64,'),
-          })
-        ),
-        originals: performance
-          .getEntriesByType("resource")
-          .filter(resource =>
-            new URL(resource.name).pathname.startsWith("/assets/gallery/")
-          ).length,
+        height: world.getBoundingClientRect().height,
+        viewport: innerHeight,
+        scrollHeight: document.documentElement.scrollHeight,
+        slot: { top: bounds.top, bottom: bounds.bottom, height: bounds.height },
+        cabinet: { top: cabinet.top, bottom: cabinet.bottom },
+        assets: slot.dataset.assetsBase,
+        themeSync: slot.dataset.themeSync,
+        placeholder: !!slot.querySelector("[data-pixel-placeholder]"),
+        tools: world.querySelectorAll(".px-utility .px-button").length,
+        dock: [...world.querySelectorAll(".px-dock .px-button")]
+          .filter(button => button.getClientRects().length)
+          .map(button => button.textContent.trim().replace(/\s+/g, " ")),
+        links: [...world.querySelectorAll("#world-bag a, #world-gallery a, #world-profile .px-window-body > a")]
+          .map(link => link.getAttribute("href")),
+        replaced: document.querySelectorAll(".site-header, .cover-filmstrip, [data-publication]").length,
+        gameRequests: resources.filter(path => path.startsWith("/pixel-journey/")).length,
+        originals: resources.filter(path => path.startsWith("/assets/gallery/")).length,
       };
     });
-    const zones = [
-      "journey",
-      ...(home.featured ? ["featured"] : []),
-      "latest",
-      "visual-archive",
-    ];
-    assert.deepEqual(home.zones, zones);
-    assert.equal(home.featuredRows, home.featured);
-    assert(
-      home.latest.length > 0 && home.latest.every(minutes => minutes >= 1)
-    );
-    const height = width < 768 ? Math.min(288, Math.max(260, width * 0.68)) : 320;
-    assert(
-      Math.abs(home.slot.height - height) < 1,
-      "Game slot height contract"
-    );
-    assert.equal(home.slot.radius, "10px");
-    assert.equal(home.slot.assets, "/pixel-journey/assets");
-    assert.equal(home.slot.themeSync, "true");
-    assert.match(home.slot.placeholder, /东京 · 横滨 · 京都 · 大阪/);
-    assert.equal(home.removedCoverElements, 0);
+    assert.equal(home.height, home.viewport);
+    assert.equal(home.scrollHeight, home.viewport);
+    assert.equal(home.assets, "/pixel-journey/assets");
+    assert.equal(home.themeSync, "true");
+    assert(home.placeholder);
+    assert.equal(home.replaced, 0);
+    assert.equal(home.tools, 4);
     assert(home.gameRequests > 0);
-    assert.equal(home.film.length, 4);
     assert.equal(home.originals, 0);
-    for (const frame of home.film) {
-      assert.match(frame.href, /^\/gallery\/[^/]+\/$/);
-      assert.match(frame.avif, /^\/generated\/gallery\/.*-640\.avif$/);
-      assert.match(frame.webp, /^\/generated\/gallery\/.*-640\.webp$/);
-      assert(frame.lqip, "Missing filmstrip LQIP");
-      if (width === 390 || width === 1440)
-        assert.match(
-          new URL(frame.current).pathname,
-          /\/generated\/gallery\/.*-640\.(avif|webp)$/
-        );
+    assert.deepEqual(home.links, ["/posts/", "/gallery/", "/about/"]);
+    assert.deepEqual(home.dock, ["背包", "相册", "档案", width < 768 ? "地图" : "图鉴 0/5"]);
+    if (width < 768) {
+      assert(home.slot.top >= 44 && home.slot.bottom <= home.cabinet.top);
+      assert(home.cabinet.bottom <= home.viewport);
+    } else {
+      assert.equal(home.slot.top, 0);
+      assert.equal(home.slot.height, home.viewport);
     }
-    return {
-      zones,
-      featured: home.featured,
-      latest: home.latest.length,
-      slot: home.slot,
-      previews: home.film.map(frame => frame.href),
-    };
+    return home;
   }
 
   if (name === "archive") {
@@ -268,10 +222,6 @@ export async function inspectEditorial(page, name, width) {
 export async function captureEditorial(page, name, theme, width, capture) {
   if (width !== 390 && width !== 1440) return;
   const scenes = {
-    home: [
-      ["home-latest", "[data-home-zone=latest]"],
-      ["home-visual-archive", "[data-home-zone=visual-archive]"],
-    ],
     character: [["character-process", "#drawing-process"]],
   };
   for (const [file, selector] of scenes[name] ?? []) {

@@ -33,7 +33,7 @@ function watchGameResources() {
         });
       }
       counts.set(signal, counts.get(signal) + 1);
-      if (this instanceof Element && this.matches(".pj-stage"))
+      if (this instanceof Element && this.matches(".pj-stage, [data-pixel-world]"))
         gameSignals.add(signal);
     }
     return nativeListen.call(this, type, listener, options);
@@ -140,19 +140,23 @@ export async function checkPixelJourney(page, routes, visit, width, artifactDir)
   const crop = await surface.evaluate(el => {
     const area = el.parentElement.getBoundingClientRect();
     const image = el.getBoundingClientRect();
-    const scale = image.height / 160;
-    return { height: area.height, scale, top: (area.top - image.top) / scale,
-      bottom: (image.bottom - area.bottom) / scale };
+    const { scale, skyRows, height } = window.journeyGame.inspect().view;
+    const worldTop = image.top + skyRows * scale;
+    return { height: area.height, scale, logicalHeight: height,
+      top: Math.max(0, (area.top - worldTop) / scale),
+      bottom: Math.max(0, (worldTop + 160 * scale - area.bottom) / scale),
+      cover: image.top <= area.top && image.bottom >= area.bottom };
   });
-  assert(crop.top >= 0 && crop.bottom >= 0, "The canvas covers the full stage without empty bands");
-  assert.equal(crop.scale, 2);
-  if (width >= 768) assert.deepEqual(crop, { height: 320, scale: 2, top: 0, bottom: 0 });
-  else assert(crop.top <= 7 && crop.top < 9, "Mobile crop must leave the Skytree tip at y=9 visible");
+  assert(crop.cover, "The canvas covers the full stage without empty bands");
+  assert.equal(crop.scale, width >= 1200 ? 3 : 2);
+  assert.equal(crop.top, 0);
+  assert.equal(crop.bottom, 0);
+  assert(crop.logicalHeight > 160);
   const backing = await surface.evaluate(el => {
     const ctx = el.getContext("2d");
     return { height: el.height, scale: ctx.getTransform().a, smoothing: ctx.imageSmoothingEnabled };
   });
-  assert.deepEqual(backing, { height: 320, scale: 2, smoothing: false });
+  assert.deepEqual(backing, { height: crop.logicalHeight * 2, scale: 2, smoothing: false });
   await page.waitForFunction(() => window.journeyDraws().some(
     ({ src, sourceWidth, drawWidth }) => src.endsWith("/characters/yarrow/sheet.png") &&
       sourceWidth === 64 && drawWidth === 32
@@ -206,17 +210,10 @@ export async function checkPixelJourney(page, routes, visit, width, artifactDir)
 
   const sample = () =>
     surface.evaluate(el => [
-      ...el.getContext("2d").getImageData(0, 0, 1, 1).data,
+      ...el.getContext("2d").getImageData(0, 2, 1, 1).data,
     ]);
   const light = await sample();
-  const themeButton = page
-    .locator(".site-header [data-theme-toggle]:visible")
-    .first();
-  if (!(await themeButton.count())) {
-    await page.locator("#menu-btn").click();
-    await page.locator(".nav-drawer [data-theme-toggle]").click();
-    await page.keyboard.press("Escape");
-  } else await themeButton.click();
+  await page.locator("[data-theme-toggle]").filter({ visible: true }).click();
   await page.locator('.pj-stage[data-theme="dark"]').waitFor();
   const dark = await sample();
   assert.notDeepEqual(dark, light);
@@ -257,9 +254,8 @@ export async function checkPixelJourney(page, routes, visit, width, artifactDir)
     window.pixelSpaMarker = true;
     return window.pixelSpaMarker;
   });
-  await page
-    .locator('.chapter-nav a[href="/posts/"]')
-    .evaluate(link => link.click());
+  // Navigate during the active flight so the existing swap cleanup is exercised.
+  await page.locator('#world-bag a[href="/posts/"]').evaluate(link => link.click());
   await page.waitForURL(/\/posts\/$/);
   assert.equal(await page.locator(".pj-secret-overlay").count(), 0);
   await surface.waitFor({ state: "detached" });
@@ -341,16 +337,18 @@ async function captureTowers(page, width, go, screenshot) {
       const canvas = document.querySelector(".pj-stage canvas");
       const stage = canvas.parentElement.getBoundingClientRect();
       const box = canvas.getBoundingClientRect();
-      const zoom = box.height / 160;
+      const { scale: zoom, skyRows } = game.view;
       const dx = game.travelX - local + x - Math.round(game.offsets.mid);
       const screenX = box.left + dx * zoom;
-      const screenY = box.top + y * zoom;
+      const screenY = box.top + (y + skyRows) * zoom;
       if (screenX < stage.left || screenX + zoom > stage.right ||
         screenY < stage.top || screenY + zoom > stage.bottom) return false;
-      const hud = document.querySelector(".pj-city").getBoundingClientRect();
-      if (screenX < hud.right && screenX + zoom > hud.left &&
-        screenY < hud.bottom && screenY + zoom > hud.top) return false;
-      const pixel = canvas.getContext("2d").getImageData(dx * 2, y * 2, 1, 1).data;
+      for (const hud of document.querySelectorAll(".px-location, .px-utility, .px-cabinet")) {
+        const rect = hud.getBoundingClientRect();
+        if (screenX < rect.right && screenX + zoom > rect.left &&
+          screenY < rect.bottom && screenY + zoom > rect.top) return false;
+      }
+      const pixel = canvas.getContext("2d").getImageData(dx * 2, (y + skyRows) * 2, 1, 1).data;
       return expected.every((channel, i) => pixel[i] === channel);
     }, { x, y, local, theme, expected }, { timeout: 5000 });
     await screenshot(name);
@@ -371,6 +369,8 @@ async function checkJourneyUpgrades(page, surface, width, directory) {
   const touch = width < 640;
   if (directory && !touch) await captureSheets(directory);
   await wait(() => !!window.journeyGame);
+
+  await go("tokyo-east", 360);
 
   // The body starts at the top of the page. A key can activate play, and a
   // wheel or outside click gives the same keys back to the document.
@@ -401,15 +401,11 @@ async function checkJourneyUpgrades(page, surface, width, directory) {
   await wait(() => window.journeyGame.inspect().npcs.some(npc => npc.id === "salaryman" && npc.y === 137));
   await screenshot(touch ? "mobile-dpad" : "tokyo-npcs");
 
-  await page.locator(".site-header").click({ position: { x: 2, y: 2 } });
+  await page.locator(touch ? ".px-pocket-brand" : ".px-location").click();
   assert.equal((await inspect()).focused, false);
-  await page.keyboard.press("ArrowDown");
-  await wait(() => scrollY > 0);
-  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
   await surface.click();
   await page.mouse.wheel(0, 280);
-  await wait(() => scrollY > 0 && !window.journeyGame.inspect().focused);
-  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  await wait(() => scrollY === 0 && !window.journeyGame.inspect().focused);
   await wait(() => window.journeyGame.inspect().visible);
   await surface.focus();
   await page.keyboard.press("ArrowDown");
@@ -420,27 +416,26 @@ async function checkJourneyUpgrades(page, surface, width, directory) {
     assert.deepEqual(await surface.evaluate(el => [
       el.parentElement.scrollTop, el.closest(".pixel-hero-stage").scrollTop,
     ]), [0, 0], "Canvas focus keeps both clipping containers at their original offsets");
-    const buttons = await page.locator(".pj-touch button").evaluateAll(elements => elements.map(button => {
+    const buttons = await page.locator(".px-pocket-controls button").evaluateAll(elements => elements.map(button => {
       const box = button.getBoundingClientRect();
-      const stage = button.closest(".pj-stage").getBoundingClientRect();
-      return { direction: button.dataset.action, w: box.width, h: box.height,
-        x: box.left, y: box.top - stage.top, right: stage.right - box.right,
-        bottom: stage.bottom - box.bottom, inset: parseFloat(getComputedStyle(button, "::before").top) };
+      const stage = document.querySelector(".pj-stage").getBoundingClientRect();
+      return { direction: button.dataset.action, dpad: !!button.closest(".px-dpad"),
+        w: box.width, h: box.height, x: box.left, y: box.top,
+        belowStage: box.top >= stage.bottom };
     }));
-    assert.equal(buttons.length, 4);
-    assert.ok(buttons.every(({ w, h }) => w >= 44 && h >= 44));
-    const byDirection = Object.fromEntries(buttons.map(button => [button.direction, button]));
-    assert.ok(byDirection.left.x < byDirection.down.x && byDirection.down.x < byDirection.right.x);
-    assert.ok(byDirection.up.x - byDirection.right.x > 100 && byDirection.up.right <= 6);
-    assert.ok(buttons.every(({ y, bottom, inset }) =>
-      Math.abs(y - byDirection.up.y) <= 0.25 && bottom >= 0 && bottom <= 4 && inset >= 6),
-    JSON.stringify(buttons));
+    assert.equal(buttons.length, 6);
+    assert(buttons.every(({ w, h, dpad, belowStage }) =>
+      belowStage && w >= (dpad ? 44 : 48) && h >= (dpad ? 44 : 48)));
+    const byDirection = Object.fromEntries(buttons.filter(({ dpad }) => dpad).map(button => [button.direction, button]));
+    assert(byDirection.left.x < byDirection.down.x && byDirection.down.x < byDirection.right.x);
+    assert(byDirection.up.y < byDirection.left.y && byDirection.left.y < byDirection.down.y);
+    assert.equal(byDirection.up.x, byDirection.down.x);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
   }
 
   const cities = [
     ["tokyo-east", 648, ["akiba-maid"]],
-    ["tokyo-yokohama", undefined, ["harbor-visitor"]],
+    ["tokyo-yokohama", 239, ["harbor-visitor"]],
     ["kyoto", 375, ["kimono-woman", "kimono-man"]],
     ["osaka", 520, ["osaka-local"]],
   ];
@@ -546,7 +541,7 @@ async function checkJourneyUpgrades(page, surface, width, directory) {
       return;
     }
     for (const direction of controllerButtons) {
-      const box = await page.locator('.pj-touch [data-action="' + direction + '"]').boundingBox();
+      const box = await page.locator('.px-dpad [data-action="' + direction + '"]').boundingBox();
       await cdp.send("Input.dispatchTouchEvent", {
         type: "touchStart", touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
       });
@@ -648,11 +643,13 @@ export async function checkDeferredAnalytics(page, routes, visit) {
       page.waitForRequest(/busuanzi\.ibruce\.info\/busuanzi/),
       page.keyboard.press("Shift"),
     ]);
+    const open = id => page.locator(`[data-world-open="${id}"]`).filter({ visible: true }).click();
+    await open("world-profile");
     await page.locator("#busuanzi-stats").waitFor();
     assert.deepEqual(requests, { ga4: 1, counts: 1 });
-    await page
-      .locator('.chapter-nav a[href="/posts/"]')
-      .evaluate(link => link.click());
+    await page.keyboard.press("Escape");
+    await open("world-bag");
+    await page.locator('#world-bag a[href="/posts/"]').click();
     await page.waitForURL(/\/posts\/$/);
     await page.locator(".publication-index").first().waitFor();
     await waitForPageLoad();
@@ -682,4 +679,173 @@ export async function checkDeferredAnalytics(page, routes, visit) {
   } finally {
     page.off("request", count);
   }
+}
+
+export async function checkWorldHud(page, routes, visit, width, height, capture) {
+  const mobile = width < 768;
+  const key = "yarrow:pixel-rpg-v3";
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addInitScript(watchGameResources);
+  await page.addInitScript(() => {
+    window.worldTones = 0;
+    const oscillator = AudioContext.prototype.createOscillator;
+    AudioContext.prototype.createOscillator = function () {
+      window.worldTones++;
+      return oscillator.call(this);
+    };
+  });
+  const inspect = () => page.evaluate(() => window.journeyGame.inspect());
+  const open = id => page.locator(`[data-world-open="${id}"]`).filter({ visible: true });
+  const world = routes.home + "?pixel-journey-review";
+  await visit(page, world);
+  await page.locator(canvas).waitFor();
+  await page.waitForFunction(() => !!window.journeyGame);
+  await page.evaluate(() => document.fonts.ready);
+  const geometry = await page.evaluate(() => {
+    const { skyRows, scale } = window.journeyGame.inspect().view;
+    const main = document.querySelector("[data-pixel-world]").getBoundingClientRect();
+    const stage = document.querySelector("#pixel-journey-root").getBoundingClientRect();
+    const image = document.querySelector(".pj-stage canvas").getBoundingClientRect();
+    const dock = document.querySelector(".px-cabinet").getBoundingClientRect();
+    const topTools = document.querySelector(".px-location").getBoundingClientRect();
+    return {
+      width: main.width, height: main.height, scrollWidth: document.documentElement.scrollWidth,
+      scrollHeight: document.documentElement.scrollHeight, stageTop: stage.top,
+      stageBottom: stage.bottom, dockTop: dock.top, toolsBottom: topTools.bottom, scale,
+      worldTop: image.top + skyRows * scale,
+      worldBottom: image.top + (160 + skyRows) * scale,
+      feet: image.top + (140 + skyRows) * scale,
+      cls: window.journeyCLS,
+    };
+  });
+  assert.deepEqual([geometry.width, geometry.height, geometry.scrollWidth, geometry.scrollHeight], [width, height, width, height]);
+  assert.equal(geometry.cls, 0);
+  assert.equal(geometry.scale, mobile ? 2 : 3);
+  assert(geometry.worldTop >= geometry.stageTop && geometry.worldBottom <= geometry.stageBottom);
+  if (mobile) assert(geometry.dockTop >= geometry.stageBottom);
+  else assert(geometry.feet < geometry.dockTop && geometry.worldTop + 9 * geometry.scale > geometry.toolsBottom);
+  assert.equal(await page.evaluate(() => window.worldTones), 0, "Sound starts muted");
+  if (mobile) {
+    const crouch = page.locator('[data-world-ability][data-action="down"]');
+    const box = await crouch.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    try {
+      await page.waitForFunction(() => window.journeyGame.inspect().crouched);
+      assert.equal(await page.evaluate(() => scrollY), 0);
+    } finally {
+      await page.mouse.up();
+    }
+    await page.waitForFunction(() => !window.journeyGame.inspect().crouched);
+    const jump = page.locator('[data-world-ability][data-action="up"]');
+    await jump.click();
+    await page.waitForFunction(() => !window.journeyGame.inspect().grounded);
+    await jump.click();
+    await page.waitForFunction(() => window.journeyGame.inspect().airJumpUsed);
+    await page.waitForFunction(() => window.journeyGame.inspect().grounded);
+    assert.equal(await page.evaluate(() => window.worldTones), 0);
+    // Use the canonical Tokyo framing for the viewport evidence again.
+    await page.evaluate(() => window.journeyGame.jumpTo("tokyo-east"));
+  }
+
+  for (const theme of ["light", "dark"]) {
+    if (theme === "dark") await page.locator("[data-theme-toggle]").filter({ visible: true }).click();
+    await page.locator(`.pj-stage[data-theme="${theme}"]`).waitFor();
+    await page.waitForFunction(() => window.journeyDraws().some(({ src }) => src.includes("/segments/tokyo-east/mid.png")));
+    await capture?.(`world-${width}x${height}-${theme === "dark" ? "night" : "day"}.png`);
+  }
+
+  const map = page.locator("#world-map");
+  const mapButton = open("world-map");
+  await mapButton.click();
+  assert(await map.evaluate(el => el.matches(":modal")));
+  await page.waitForFunction(() => window.journeyGame.inspect().paused);
+  const x = (await inspect()).x;
+  await page.keyboard.press("ArrowRight");
+  assert.equal((await inspect()).x, x);
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press("Tab");
+    assert(await map.evaluate(el => el.contains(document.activeElement) || document.activeElement === document.body));
+  }
+  if (width !== 1288) await capture?.(`world-map-${width}.png`);
+  await page.keyboard.press("Escape");
+  await map.waitFor({ state: "hidden" });
+  await page.waitForFunction(() => !window.journeyGame.inspect().paused);
+  assert(await mapButton.evaluate(el => el === document.activeElement));
+
+  // The existing command panel owns the keyboard even when launched over the map.
+  await mapButton.click();
+  await page.keyboard.press("Control+k");
+  await page.locator("#command-query").waitFor();
+  assert(!(await map.isVisible()));
+  assert.equal((await inspect()).paused, true);
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => !window.journeyGame.inspect().paused);
+
+  if (width === 1288) return geometry;
+  await mapButton.click();
+  const audio = page.locator("[data-world-sound]").filter({ visible: true }).last();
+  await audio.click();
+  assert.equal(await audio.getAttribute("aria-pressed"), "true");
+  await page.locator('#world-map [data-world-weather="rain"]').click();
+  assert.equal((await inspect()).weather.target, "rain");
+  for (const city of ["tokyo-yokohama", "osaka", "tokyo-east", "kyoto"]) {
+    await page.locator(`[data-world-teleport="${city}"]`).click();
+    await page.waitForFunction(id => window.journeyGame.inspect().zone?.id === id, city);
+    await map.waitFor({ state: "hidden" });
+    if (city !== "kyoto") await mapButton.click();
+  }
+  await page.waitForFunction(() => window.journeyGame.inspect().umbrella?.weather === "rain");
+  await page.locator(canvas).focus();
+  await page.keyboard.press("Space");
+  await page.waitForFunction(() => window.worldTones > 0, null, { timeout: 4000 });
+  await page.waitForFunction(() => window.journeyGame.inspect().grounded);
+
+  // Trigger the existing drop and reach its actual world coordinate.
+  await page.waitForFunction(() => window.journeyGame.inspect().drops !== undefined);
+  assert(await page.evaluate(() => window.journeyGame.dropOnce()));
+  const before = await inspect();
+  const drop = before.drops.active[0];
+  const direction = drop.x > before.travelX ? "ArrowRight" : "ArrowLeft";
+  await page.keyboard.down(direction);
+  try {
+    await page.waitForFunction(() => window.journeyGame.inspect().drops.collected === 1);
+  } finally {
+    await page.keyboard.up(direction);
+  }
+  const book = page.locator("#world-book");
+  await open("world-book").click();
+  assert(await book.evaluate(el => el.matches(":modal")));
+  assert.equal(await book.locator('[data-collected="true"]').count(), 1);
+  assert.equal(await book.locator('[data-collected="false"]').count(), 4);
+  assert.equal(await book.locator("[data-world-count]").textContent(), "1/5");
+  await capture?.(`world-book-${width}.png`);
+  await page.keyboard.press("Escape");
+  const audioResources = await page.evaluate(() =>
+    performance.getEntriesByType("resource").filter(({ name }) =>
+      /\.(mp3|wav|ogg|m4a|aac)(\?|$)/i.test(name)
+    ).length
+  );
+  assert.equal(audioResources, 0);
+  const toneCount = await page.evaluate(() => window.worldTones);
+  const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
+  assert.deepEqual(saved, { zone: "kyoto", collected: [drop.id], sound: true });
+  await visit(page, world);
+  await page.locator(canvas).waitFor();
+  await page.waitForFunction(() => window.journeyGame.inspect().zone?.id === "kyoto");
+  await open("world-book").click();
+  assert.equal(await book.locator('[data-collected="true"]').getAttribute("data-world-item"), drop.id);
+  await page.keyboard.press("Escape");
+  await mapButton.click();
+  assert.equal(await page.locator("[data-world-sound]").filter({ visible: true }).last().getAttribute("aria-pressed"), "true");
+  await map.locator('button[type="submit"]').click();
+  for (const [id, href] of [["bag", "/posts/"], ["gallery", "/gallery/"], ["profile", "/about/"]]) {
+    await open("world-" + id).click();
+    const shell = page.locator("#world-" + id);
+    assert(await shell.evaluate(el => el.matches(":modal")));
+    assert.equal(await shell.locator(`a[href="${href}"]`).count(), 1);
+    await page.keyboard.press("Escape");
+  }
+  assert.equal(await page.evaluate(() => window.journeyCLS), 0);
+  return { ...geometry, saved, toneCount };
 }

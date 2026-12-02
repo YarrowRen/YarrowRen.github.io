@@ -214,7 +214,7 @@ article details > ul li ul li a {
 
 /* Tablet screens */
 @media (min-width: 768px) and (max-width: 1279px) {
-  #main-content:not([data-reading]):not([data-editorial]) {
+  #main-content:not([data-reading]):not([data-editorial]):not([data-pixel-world]) {
     max-width: 960px !important;
   }
 }

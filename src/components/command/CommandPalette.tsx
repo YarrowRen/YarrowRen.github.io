@@ -170,6 +170,7 @@ export default function CommandPalette({
       if (!element || element.open || typeof element.showModal !== "function")
         return false;
       document.querySelector<HTMLDialogElement>(".nav-drawer[open]")?.close();
+      document.querySelector<HTMLDialogElement>("[data-pixel-window][open]")?.close();
       setIsReading(!!document.querySelector("main[data-reading]"));
       setQuery("");
       setFound(undefined);

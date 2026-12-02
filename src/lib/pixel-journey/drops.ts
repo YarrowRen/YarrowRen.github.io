@@ -86,9 +86,15 @@ export class CollectibleDropsPlugin implements PixelJourneyPlugin {
     return new CollectibleDropsPlugin(art, manifest, config, palette, random);
   }
 
+  restore(ids: string[]) {
+    for (const { id } of this.manifest.items) {
+      if (ids.includes(id)) this.seen.add(id);
+    }
+  }
+
   setup(context: PluginContext) {
     this.context = context;
-    this.createGallery(context.root);
+    if (!context.root.hasAttribute("data-panorama")) this.createGallery(context.root);
     this.toast = document.createElement("output");
     this.toast.className = "pj-pickup";
     this.toast.setAttribute("aria-live", "polite");
@@ -194,9 +200,11 @@ export class CollectibleDropsPlugin implements PixelJourneyPlugin {
 
   private collect(item: Item) {
     this.seen.add(item.id);
-    this.mark(item, true);
-    this.summary!.textContent =
-      "偶遇 " + this.seen.size + "/" + this.manifest.items.length;
+    if (this.summary) {
+      this.mark(item, true);
+      this.summary.textContent =
+        "偶遇 " + this.seen.size + "/" + this.manifest.items.length;
+    }
     this.feedback = { item, age: 0 };
     this.toast!.textContent = item.label;
     this.toast!.hidden = false;
@@ -228,7 +236,7 @@ export class CollectibleDropsPlugin implements PixelJourneyPlugin {
     );
   }
 
-  private draw({ ctx, cameraX, anchor, scale, top, reduced }: View) {
+  private draw({ ctx, cameraX, anchor, scale, top, skyRows, reduced }: View) {
     for (const { item, x, y, age } of this.drops) {
       ctx.globalAlpha = clamp(
         (this.config.lifetime - age) / this.config.fade,
@@ -260,7 +268,7 @@ export class CollectibleDropsPlugin implements PixelJourneyPlugin {
       const toast = this.toast!;
       toast.style.opacity = String(opacity);
       toast.style.translate =
-        anchor * scale + "px " + (top + (safeRow + 8) * scale) + "px";
+        anchor * scale + "px " + (top + (safeRow + skyRows + 8) * scale) + "px";
     }
     ctx.globalAlpha = 1;
   }

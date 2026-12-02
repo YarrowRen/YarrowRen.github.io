@@ -202,6 +202,10 @@ const index = readFileSync(join(dist, "posts/index.html"), "utf8");
 assert.match(home, /<html\b[^>]*\blang="zh-CN"/);
 assert.match(home, /id="pixel-journey-root"/);
 assert.doesNotMatch(home, /id="avatar-wrapper"/);
+for (const [id, href] of [["bag", "/posts/"], ["gallery", "/gallery/"], ["profile", "/about/"]]) {
+  const dialog = home.match(new RegExp(`<dialog id="world-${id}"[\\s\\S]*?<\\/dialog>`))?.[0];
+  assert(dialog?.includes(`href="${href}"`), `Missing homepage ${id} destination`);
+}
 const about = readFileSync(join(dist, "about/index.html"), "utf8");
 assert.match(about, /id="avatar-wrapper"/);
 assert.match(about, /images\/profile-portrait\.webp/);
@@ -211,27 +215,22 @@ for (const slug of ["jlpt-n5", "claude-code-memory"]) {
   const detail = readFileSync(join(dist, "posts", slug, "index.html"), "utf8");
   const minutes = detail.match(/\bdata-reading-minutes="(\d+)"/)?.[1];
   assert(Number(minutes) > 0, `Missing reading duration: ${slug}`);
-  for (const [name, list] of [
-    ["home", home],
-    ["posts", index],
-  ]) {
-    const rows = list.matchAll(
-      /<li\b[^>]*data-publication="index"[^>]*>[\s\S]*?<\/li>/g
-    );
-    const row = [...rows].find(([html]) =>
-      html.includes(`href="/posts/${slug}"`)
-    )?.[0];
-    assert(row, `Reading duration sample is missing from ${name}: ${slug}`);
-    assert.equal(
-      row.match(/\bdata-reading-minutes="(\d+)"/)?.[1],
-      minutes,
-      `Reading duration differs on ${name}: ${slug}`
-    );
-  }
+  const rows = index.matchAll(
+    /<li\b[^>]*data-publication="index"[^>]*>[\s\S]*?<\/li>/g
+  );
+  const row = [...rows].find(([html]) =>
+    html.includes(`href="/posts/${slug}"`)
+  )?.[0];
+  assert(row, `Reading duration sample is missing from the posts index: ${slug}`);
+  assert.equal(
+    row.match(/\bdata-reading-minutes="(\d+)"/)?.[1],
+    minutes,
+    `Reading duration differs on the posts index: ${slug}`
+  );
   readingSamples.push(`${slug} ${minutes} min`);
 }
 process.stdout.write(
-  `Verified matching reading durations on homepage, posts, and article pages (${readingSamples.join(", ")}).\n`
+  `Verified matching reading durations on posts index and article pages (${readingSamples.join(", ")}).\n`
 );
 
 assert.match(

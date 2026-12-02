@@ -1,6 +1,6 @@
 # 像素旅途维护指南
 
-首页按东京、横滨、京都、大阪的线路循环。静态占位预留舞台尺寸，首屏绘制后异步导入画布。首帧读取东京图层、主角、雨伞挂件和东京 NPC。其他城市的图层、NPC 与掉落在首帧 1.5 秒后分批空闲预载。启动清单随 JS 模块打包。
+首页按东京、横滨、京都、大阪的线路循环。静态占位预留舞台尺寸，首屏绘制后异步导入画布。首帧读取上次停留城市的图层与 NPC、主角和雨伞挂件。第一次访问从东京出发。其他城市的图层、NPC 与掉落在首帧 1.5 秒后分批空闲预载。启动清单随 JS 模块打包。
 
 ## 目录与生命周期
 
@@ -8,17 +8,19 @@
 | --- | --- |
 | `src/lib/pixel-journey/` | Canvas 运行时、输入、场景、天气、掉落、样式和合并清单 |
 | `src/scripts/pixel-journey-slot.ts` | Astro 首页挂载、主题同步和跨页销毁 |
+| `src/scripts/pixel-world-controls.ts` | 首页地图、图鉴、天气、音效、弹窗和存档 |
+| `src/components/pixel-ui/`、`src/styles/pixel-ui.css` | 像素窗体、按键、16×16 图标和主题色 |
 | `public/pixel-journey/assets/` | 索引色 PNG 及其分区路径 |
 | `tools/pixel-journey/` | 独立试玩页、Vite 配置、离线绘图和压缩脚本、原始参考图 |
 
-调用 `mountPixelJourney(container, { assetsBaseUrl, theme, reducedMotion })` 获取控制器。需要取消尚未完成的挂载时可传 `signal`。首页监听 `yarrow:theme-change`，使用 `setTheme()` 同步日景和星夜。路由切换时清理 RAF、事件、观察器和预载队列。浏览器隐藏标签页或舞台离屏时暂停模拟。减少动态效果仍可手动移动、下蹲与二段跳。点击舞台或在首页顶部首次使用方向键后，画布防止方向键和空格滚动页面。点击舞台外、滚轮、按 Esc 或六秒无操作会交还按键。对话框与编辑控件保留原生输入。移动端十字键为四个 44×44 CSS 像素热区，舞台其余部分保留纵向滑动。
+调用 `mountPixelJourney(container, { assetsBaseUrl, theme, reducedMotion })` 获取控制器。需要取消尚未完成的挂载时可传 `signal`。首页监听 `yarrow:theme-change`，使用 `setTheme()` 同步日景和星夜。路由切换时清理 RAF、事件、观察器和预载队列。浏览器隐藏标签页或舞台离屏时暂停模拟。减少动态效果仍可手动移动、下蹲与二段跳。点击舞台或在首页顶部首次使用方向键后，画布防止方向键和空格滚动页面。点击舞台外、滚轮、按 Esc 或六秒无操作会交还按键。对话框与编辑控件保留原生输入。首页移动端将方向键和独立动作键放在画布下方。方向键热区至少 44×44 CSS 像素，动作键至少 48×48 CSS 像素。打开地图、图鉴、其他像素窗口或命令面板时暂停模拟。
 
 ## 色板和画布
 
 32 色母板见 `tools/pixel-journey/scripts/raster.mjs` 的 `palette`，星夜颜色见 `scripts/reference/manifest.json` 的 `themes.dark.remap`（相对于工具目录）。首次绘制夜景时按母板映射图层颜色。夜灯由独立透明 PNG 叠加，与对应的白天图层逐像素对齐。底层色板只使用母板颜色和透明度 0 或 255。
 
 - 虚拟画布高 160px，地面基线 `y=140`，远景地平线 `y=114`。城市宽为 16 的整数倍。各端至少 24px 保持地面和远景接缝，中景核心轮廓留在 `[32, width - 32)`。
-- 首页舞台在 768px 及以上高 320 CSS px，完整显示 160px 逻辑画布。移动端高度为 `clamp(260px, 68vw, 288px)`，`verticalCropBias: 0.22` 将顶部裁切限制在 7 个逻辑像素以内，给最高的晴空塔尖保留空间。Canvas 像素密度为 2，保留角色的半逻辑像素细节。地图、道具、天气与碰撞使用逻辑坐标。
+- 首页使用 `panorama: true`。桌面画布占满 `100dvh`，手机掌机画布占据顶栏和操控区之间的空间。像素倍率随宽度选择 2×、3× 或 4×，空间过矮时降一档来保留完整 160 行场景。天空和地砖延展由 Canvas 绘制。Canvas 像素密度为 2，画布按世界坐标绘制现有图层。独立试玩继续按原舞台高度和 `verticalCropBias` 排版。
 - 横滨、京都和大阪的前景樱花树按树干长度算出树冠起点，树根接入 `y=132..133` 的石色树池。京都前景松树在 `y=133` 接地，町屋木格栅和暖光止于 `y=112` 的石基上沿。
 - 五层按 `far`、`far-lights`、`mid`、`lights`、`ground` 排序。无远景灯时用同尺寸透明图。远景灯跟随 0.2 视差，中景灯跟随 0.5。
 - 城市交界根据 `world.connectors.rules` 的第一条匹配规则选连接片，未匹配使用 `fallback`。末段连接回第一段。
@@ -31,7 +33,11 @@
 - **雨伞**　`world` 之外的 `umbrella` 清单来自 `gear/umbrella.json`，包含 `sprite`、`frameSize` 与 `rain`、`snow` 帧列。角色的 `umbrellaAnchor` 按 `idle`、`walk`、`crouch`、`jump` 配置 `[x, y]` 整数挂点，以角色中心与脚底为原点，向左时镜像。雨雪达到可见混合权重时自动撑伞，落地颗粒使用母板颜色。没有挂点的角色照常运行。
 - **街景人物**　`route.mjs` 的 `npcs` 条目与 `npcs/<id>/sheet.png` 对应，指定 `frameWidth`、`frameHeight`、`frames`、`fps`。图集从左至右沿一行排列。各城市的 `npcSpawns` 引用该 ID，`x` 为区段内坐标，`range` 为左右巡游半径，`speed` 为逻辑像素每秒，`pause` 为折返驻足秒数。`motion: "wave"` 可让固定位置的人物持续挥手，`lanternAnchor: [x, y]` 在星夜绘制手灯，`crossingFlash: [x, y]` 为角色跳越时的一帧反光位置。人物绘制在主角之前，脚底位于当地步道面上方 3px，不参与碰撞。
 - **天气**　在 `route.mjs` 的 `world.weather.profiles` 增加名称、类型、权重、数量、速度、漂移和颜色。权重为 0 的天气仅手动触发。像素图章天气用 `stamps` 记录逐帧字符串，`.` 为透明，数字指向颜色数组。夜间可指定 `nightColors`。
-- **掉落彩蛋**　在 `gen-assets.mjs` 追加一个图格，在 `route.mjs` 的 `items.items` 追加 ID、名称和从 0 起算的 `col/row`。自定义图集与描述放在生成目录的 `items/`。单次挂载使用独立收集记录。插件通过 `use()` 注册，返回的清理函数在卸载时执行。
+- **掉落彩蛋**　在 `gen-assets.mjs` 追加一个图格，在 `route.mjs` 的 `items.items` 追加 ID、名称和从 0 起算的 `col/row`。自定义图集与描述放在生成目录的 `items/`。主页通过 `collectedIds` 恢复已发现的道具。其他宿主可在单次挂载中使用独立收集记录。插件通过 `use()` 注册，返回的清理函数在卸载时执行。
+
+## 首页地图、图鉴和音效
+
+世界地图传送到清单中的城市停靠点，手机使用适配较窄视野的位置。地图内可选择自动天气或指定天气。浏览器的 `yarrow:pixel-rpg-v3` 存档保存上次城市 ID、已发现的道具 ID 与音效开关。存储不可用时，当前会话仍可游玩。音效默认静音，启用后由 Web Audio 合成，包含打开和关闭弹窗、按键、跳跃、二段跳与拾取提示。
 
 ## 秘籍与浏览器恢复
 

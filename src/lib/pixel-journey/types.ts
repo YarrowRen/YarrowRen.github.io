@@ -214,8 +214,13 @@ export interface PixelJourneyOptions {
   keyboardOnTop?: boolean;
   signal?: AbortSignal;
   preload?: "all";
+  panorama?: boolean;
+  controls?: HTMLElement;
+  initialZone?: string;
+  collectedIds?: string[];
   onZoneChange?: (zone: Zone) => void;
   onLandmark?: (zone: Zone) => void;
+  onWeatherChange?: (weather: string) => void;
   onCollect?: (item: CollectedItem) => void;
 }
 

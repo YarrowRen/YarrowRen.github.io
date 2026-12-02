@@ -234,3 +234,12 @@
 .pj-secret-overlay[data-reduced]::after {
   display: none;
 }
+
+.pj-stage[data-panorama] {
+  height: 100%;
+  border-radius: 0;
+  touch-action: none;
+}
+.pj-stage[data-panorama] :is(.pj-hud, .pj-touch) {
+  display: none;
+}

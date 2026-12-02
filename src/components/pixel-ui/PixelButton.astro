@@ -1,0 +1,34 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import PixelIcon from "./PixelIcon.astro";
+import type { PixelIconName } from "./pixel-icons";
+
+interface Props extends HTMLAttributes<"button"> {
+  href?: string;
+  icon?: PixelIconName;
+  alternateIcon?: PixelIconName;
+  variant?: "blue" | "dark";
+}
+const {
+  class: className,
+  href,
+  icon,
+  alternateIcon,
+  variant,
+  type = "button",
+  ...attrs
+} = Astro.props;
+const Element = href ? "a" : "button";
+---
+
+<Element
+  href={href}
+  type={href ? undefined : type}
+  class:list={["px-button", className]}
+  data-variant={variant}
+  {...attrs}
+>
+  {icon && <PixelIcon name={icon} />}
+  {alternateIcon && <PixelIcon name={alternateIcon} class="px-alternate" />}
+  <slot />
+</Element>

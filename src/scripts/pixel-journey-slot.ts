@@ -1,3 +1,4 @@
+import { prepareWorldControls } from "./pixel-world-controls";
 import type { Theme } from "@/lib/pixel-journey";
 
 function mountJourneySlot() {
@@ -8,6 +9,8 @@ function mountJourneySlot() {
 
   const controller = new AbortController();
   const { signal } = controller;
+  const world = root.closest<HTMLElement>("[data-pixel-world]");
+  const controls = world ? prepareWorldControls(world, signal) : undefined;
   const theme = (): Theme =>
     document.documentElement.dataset.theme === "dark" ? "dark" : "light";
   const host = document.createElement("div");
@@ -46,6 +49,7 @@ function mountJourneySlot() {
         assetsBaseUrl,
         theme: theme(),
         keyboardOnTop: true,
+        ...controls?.options,
         signal,
       });
       if (signal.aborted) {
@@ -59,6 +63,7 @@ function mountJourneySlot() {
           { signal }
         );
       }
+      controls?.connect(game);
       game.setTheme(theme());
       root.dataset.pixelReady = "";
       host.style.visibility = "";

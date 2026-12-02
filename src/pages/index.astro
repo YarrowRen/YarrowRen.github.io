@@ -1,383 +1,329 @@
 ---
-import { getCollection } from "astro:content";
 import Layout from "@/layouts/Layout.astro";
-import Header from "@/components/Header.astro";
-import Footer from "@/components/Footer.astro";
-import Card from "@/components/Card.astro";
-import Icon from "@/components/icons/Icon.astro";
-import getSortedPosts from "@/utils/getSortedPosts";
-import { SITE } from "@/config";
-import manifest from "@/generated/gallery-manifest.json";
+import PixelButton from "@/components/pixel-ui/PixelButton.astro";
+import PixelIcon from "@/components/pixel-ui/PixelIcon.astro";
+import PixelWindow from "@/components/pixel-ui/PixelWindow.astro";
+import type { PixelIconName } from "@/components/pixel-ui/pixel-icons";
+import manifest from "@/lib/pixel-journey/manifest.json";
+import "@/styles/pixel-ui.css";
 
-const posts = getSortedPosts(await getCollection("blog"));
-const featured = posts.filter(({ data }) => data.featured);
-const latest = posts
-  .filter(({ data }) => !data.featured)
-  .slice(0, SITE.postPerIndex);
-const previews = [
-  { slug: "japan-kyoto", title: "京都" },
-  { slug: "nz-queenstown", title: "皇后镇" },
-  { slug: "nz-tekapo", title: "特卡波" },
-  { slug: "japan-akihabara", title: "东京秋叶原" },
-].flatMap(({ slug, title }) => {
-  const album = manifest.albums.find(entry => entry.slug === slug);
-  if (!album) return [];
-  const cover =
-    album.photos.find(photo => photo.filename === album.metadata.cover) ??
-    album.photos[0];
-  return cover
-    ? [{ title, cover, href: album.href, date: album.metadata.date }]
-    : [];
-});
+const windows = [
+  {
+    id: "bag",
+    title: "背包",
+    icon: "backpack",
+    text: "一路收在背包里的文章、教程与笔记。",
+    href: "/posts/",
+    action: "浏览全部文章",
+  },
+  {
+    id: "gallery",
+    title: "相册",
+    icon: "camera",
+    text: "翻看旅途中拍下的街道、风景和日常。",
+    href: "/gallery/",
+    action: "打开旅拍相册",
+  },
+  {
+    id: "profile",
+    title: "档案",
+    icon: "profile",
+    text: "认识旅人 Yarrow，查阅个人介绍与站点信息。",
+    href: "/about/",
+    action: "查看旅人档案",
+  },
+] satisfies {
+  id: string;
+  title: string;
+  icon: PixelIconName;
+  text: string;
+  href: string;
+  action: string;
+}[];
+const cityNames = {
+  "tokyo-east": ["东京", "浅草与晴空塔", "东京 · 浅草"],
+  "tokyo-yokohama": ["东京湾与横滨", "东京塔与港湾", "东京湾 · 横滨"],
+  kyoto: ["京都", "京都塔与鸭川", "京都 · 鸭川"],
+  osaka: ["大阪", "大阪城与通天阁", "大阪 · 新世界"],
+} as const;
+const weatherIcons = {
+  clear: "sun",
+  sakura: "blossom",
+  rain: "rain",
+  snow: "snow",
+  breeze: "breeze",
+} as const;
+const directions = [
+  { action: "up", label: "上 · 跳跃" },
+  { action: "left", label: "左 · 向左移动" },
+  { action: "right", label: "右 · 向右移动" },
+  { action: "down", label: "下 · 下蹲" },
+] as const;
+const total = manifest.items.items.length;
 ---
 
 <Layout>
-  <Header />
   <main
     id="main-content"
+    class="pixel-world"
+    data-pixel-world
     data-layout="index"
-    data-editorial
-    class="editorial-page home-cover"
-    data-featured-count={featured.length}
   >
+    <h1 class="sr-only">像素旅途</h1>
+    <header class="px-pocket-bar">
+      <span class="px-pocket-brand"><PixelIcon name="profile" />YARROW.REN</span
+      >
+      <span class="px-pocket-place"
+        ><PixelIcon name="pin" /><span data-world-pocket-city>东京 · 浅草</span
+        ></span
+      >
+      <PixelButton
+        class="px-pocket-theme"
+        data-theme-toggle
+        aria-label="切换深色主题"
+      >
+        <span class="px-pocket-night"><PixelIcon name="moon" /></span>
+        <span class="px-pocket-day"><PixelIcon name="sun" /></span>
+      </PixelButton>
+    </header>
+
     <section
-      id="hero"
-      class="editorial-section pixel-hero-section"
-      aria-labelledby="pixel-journey-title"
-      data-home-zone="journey"
+      id="pixel-journey-root"
+      class="pixel-hero-stage"
+      aria-label="日本像素主世界"
+      data-theme-sync="true"
+      data-assets-base="/pixel-journey/assets"
     >
       <div
-        id="pixel-journey-root"
-        class="pixel-hero-stage"
-        data-theme-sync="true"
-        data-assets-base="/pixel-journey/assets"
+        class="px-world-placeholder"
+        data-pixel-placeholder
+        aria-hidden="true"
       >
-        <div class="pixel-hero-placeholder" data-pixel-placeholder>
-          <div class="pixel-horizon" aria-hidden="true"></div>
-          <div class="pixel-hero-copy">
-            <h1 id="pixel-journey-title">像素旅途</h1>
-            <p>东京 · 横滨 · 京都 · 大阪</p>
-          </div>
-        </div>
       </div>
     </section>
 
-    {
-      featured.length > 0 && (
-        <section
-          class="editorial-section"
-          data-home-zone="featured"
-          aria-labelledby="featured-title"
-        >
-          <header class="editorial-section-heading">
-            <h2 id="featured-title">精选文章</h2>
-          </header>
-          <ul class="cover-featured publication-index-list">
-            {featured.map((post, index) => (
-              <Card
-                {...post}
-                variant="featured"
-                heading="h3"
-                number={index + 1}
-              />
-            ))}
-          </ul>
-        </section>
-      )
-    }
+    <aside class="px-location px-frame" aria-label="当前位置与天气">
+      <div class="px-location-name">
+        <PixelIcon name="pin" /><span data-world-city>日本 · 东京</span>
+      </div>
+      <div class="px-weather-chip">
+        {
+          Object.entries(weatherIcons).map(([weather, icon]) => (
+            <PixelIcon
+              name={icon}
+              class={`px-weather-icon px-weather-${weather}`}
+            />
+          ))
+        }
+        <PixelIcon name="moon" class="px-weather-night" />
+        <span data-world-weather-label>晴朗</span>
+      </div>
+    </aside>
 
-    <section
-      class="editorial-section"
-      data-home-zone="latest"
-      aria-labelledby="latest-title"
-    >
-      <header class="editorial-section-heading">
-        <h2 id="latest-title">最新文章</h2>
-        <a class="editorial-link" href="/posts/"
-          >查看全部文章 <Icon name="arrow-up-right" /></a
+    <nav class="px-utility" aria-label="世界工具">
+      <PixelButton
+        href="/search/"
+        icon="search"
+        aria-label="搜索"
+        title="搜索"
+        data-command-trigger
+      />
+      <PixelButton
+        icon="map"
+        aria-label="世界地图"
+        title="世界地图"
+        aria-haspopup="dialog"
+        aria-controls="world-map"
+        data-world-open="world-map"
+      />
+      <PixelButton
+        icon="sound-off"
+        alternateIcon="sound-on"
+        aria-label="音效"
+        aria-pressed="false"
+        title="音效"
+        data-world-sound
+      />
+      <PixelButton
+        icon="moon"
+        alternateIcon="sun"
+        aria-label="切换深色主题"
+        title="晴昼 / 星夜"
+        data-theme-toggle
+      />
+    </nav>
+
+    <section class="px-cabinet" aria-label="掌机操控">
+      <nav class="px-dock px-frame" aria-label="主控菜单">
+        {
+          windows.map(({ id, title, icon }) => (
+            <PixelButton
+              icon={icon}
+              aria-haspopup="dialog"
+              aria-controls={`world-${id}`}
+              data-world-open={`world-${id}`}
+            >
+              {title}
+            </PixelButton>
+          ))
+        }
+        <PixelButton
+          class="px-dock-map"
+          icon="map"
+          aria-haspopup="dialog"
+          aria-controls="world-map"
+          data-world-open="world-map">地图</PixelButton
         >
-      </header>
-      <ul class="publication-index-list">
-        {latest.map(post => <Card {...post} variant="index" heading="h3" />)}
-      </ul>
+        <PixelButton
+          class="px-dock-book"
+          icon="book"
+          aria-haspopup="dialog"
+          aria-controls="world-book"
+          data-world-open="world-book"
+        >
+          图鉴 <span data-world-count>0/{total}</span>
+        </PixelButton>
+      </nav>
+      <div class="px-pocket-controls" data-world-controls>
+        <div class="px-dpad" role="group" aria-label="十字方向键">
+          {
+            directions.map(({ action, label }) => (
+              <PixelButton
+                icon={`arrow-${action}`}
+                variant="dark"
+                data-action={action}
+                aria-label={label}
+              />
+            ))
+          }
+          <span aria-hidden="true"></span>
+        </div>
+        <div class="px-pocket-actions" role="group" aria-label="动作键">
+          <PixelButton
+            variant="blue"
+            data-action="up"
+            data-world-ability
+            aria-label="跳跃">跳</PixelButton
+          >
+          <PixelButton data-action="down" data-world-ability aria-label="下蹲"
+            >蹲</PixelButton
+          >
+        </div>
+      </div>
+      <PixelButton
+        class="px-pocket-book"
+        icon="book"
+        variant="dark"
+        aria-haspopup="dialog"
+        aria-controls="world-book"
+        data-world-open="world-book"
+      >
+        图鉴 <span data-world-count>0/{total}</span>
+      </PixelButton>
     </section>
 
-    <section
-      class="editorial-section"
-      data-home-zone="visual-archive"
-      aria-labelledby="visual-archive-title"
-    >
-      <header class="editorial-section-heading">
-        <h2 id="visual-archive-title">视觉档案</h2>
-        <a class="editorial-link" href="/gallery/"
-          >查看全部相册 <Icon name="arrow-up-right" /></a
-        >
-      </header>
-      <ul class="cover-filmstrip" aria-label="精选旅行相册">
+    <div class="px-key-hint" aria-label="左右移动，下键下蹲，空格跳跃">
+      <kbd>←</kbd><kbd>→</kbd><kbd>↓</kbd><kbd>Space</kbd>
+    </div>
+
+    <PixelWindow id="world-map" title="世界地图" icon="map">
+      <ul class="px-city-list" aria-label="选择传送地点">
         {
-          previews.map(({ title, href, cover, date }) => (
-            <li>
-              <a href={href} class="cover-frame">
-                <picture
-                  style={`background: ${cover.dominantColor} url('${cover.lqip}') center / cover`}
+          manifest.world.route.map(id => {
+            const [city, detail, pocket] =
+              cityNames[id as keyof typeof cityNames];
+            return (
+              <li>
+                <PixelButton
+                  icon="pin"
+                  data-world-teleport={id}
+                  data-pocket-label={pocket}
                 >
-                  <source srcset={cover.avif.src} type="image/avif" />
-                  <img
-                    src={cover.webp.src}
-                    width={cover.webp.width}
-                    height={cover.webp.height}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </picture>
-                <div class="filmstrip-caption">
-                  <h3>{title}</h3>
-                  {date && (
-                    <time datetime={date} class="editorial-meta numeric">
-                      {date.slice(0, 7).replace("-", ".")}
-                    </time>
-                  )}
-                  <Icon name="arrow-up-right" />
-                </div>
-              </a>
+                  <span>
+                    {city}
+                    <small>{detail}</small>
+                  </span>
+                </PixelButton>
+              </li>
+            );
+          })
+        }
+      </ul>
+      <fieldset class="px-weather-options">
+        <legend>天气体验</legend>
+        <PixelButton data-world-weather="auto" icon="cloud" aria-pressed="true"
+          >自动</PixelButton
+        >
+        {
+          Object.entries(manifest.world.weather.profiles).map(
+            ([id, weather]) => (
+              <PixelButton
+                data-world-weather={id}
+                icon={weatherIcons[id as keyof typeof weatherIcons]}
+                aria-pressed="false"
+              >
+                {id === "breeze" ? "萤火微风" : weather.label}
+              </PixelButton>
+            )
+          )
+        }
+      </fieldset>
+      <PixelButton
+        class="px-map-sound"
+        icon="sound-off"
+        alternateIcon="sound-on"
+        aria-label="音效"
+        aria-pressed="false"
+        data-world-sound>音效</PixelButton
+      >
+    </PixelWindow>
+
+    <PixelWindow id="world-book" title="御朱印帐图鉴" icon="book">
+      <p class="px-book-status">
+        已收集 <strong data-world-count aria-live="polite">0/{total}</strong>
+      </p>
+      <ul class="px-item-list" aria-label="旅途收藏">
+        {
+          manifest.items.items.map(item => (
+            <li data-world-item={item.id} data-collected="false">
+              <span
+                class="px-item-art"
+                aria-hidden="true"
+                style={`--px-item-x:${-item.col * 32}px`}
+              />
+              <strong>{item.label}</strong>
+              <small>未发现</small>
             </li>
           ))
         }
       </ul>
-    </section>
+    </PixelWindow>
+
+    {
+      windows.map(({ id, title, icon, text, href, action }) => (
+        <PixelWindow id={`world-${id}`} title={title} icon={icon}>
+          <p class="px-shell-summary">{text}</p>
+          <PixelButton href={href} icon="arrow-right">
+            {action}
+          </PixelButton>
+          {id === "profile" && (
+            <footer class="px-profile-footer">
+              <a href="/rss.xml">RSS 订阅</a>
+              <div id="busuanzi-stats" style="display:none" class="numeric">
+                <span id="busuanzi_container_site_pv">
+                  访问量 <span id="busuanzi_value_site_pv" />
+                </span>
+                <span id="busuanzi_container_site_uv">
+                  访客数 <span id="busuanzi_value_site_uv" />
+                </span>
+              </div>
+            </footer>
+          )}
+        </PixelWindow>
+      ))
+    }
   </main>
-  <Footer />
 </Layout>
-
-<style>
-  .home-cover {
-    padding-block-start: clamp(1.5rem, 5vw, 4.5rem);
-  }
-
-  .pixel-hero-stage {
-    position: relative;
-    block-size: 320px;
-    overflow: hidden;
-    overflow: clip;
-    outline: 1px solid var(--border-hairline);
-    border-radius: var(--radius-frame);
-    background: var(--bg-surface);
-  }
-
-  .pixel-hero-placeholder {
-    display: grid;
-    align-items: start;
-    block-size: 100%;
-    padding: clamp(1.5rem, 5vw, 4rem);
-    isolation: isolate;
-  }
-
-  .pixel-hero-copy h1 {
-    font: 700 clamp(1.75rem, 4.5vw, 3.5rem) / 1.18 var(--font-display);
-    letter-spacing: -0.02em;
-  }
-
-  .pixel-hero-copy p {
-    margin-block-start: 0.65rem;
-    color: var(--ink-secondary);
-  }
-
-  .pixel-horizon,
-  .pixel-horizon::before,
-  .pixel-horizon::after {
-    position: absolute;
-    inset: auto 0 0;
-  }
-
-  .pixel-horizon {
-    z-index: -1;
-    height: 48%;
-    background: color-mix(in srgb, var(--accent-primary) 12%, var(--bg-subtle));
-    clip-path: polygon(
-      0 45%,
-      7% 45%,
-      7% 37%,
-      15% 37%,
-      15% 29%,
-      25% 29%,
-      25% 21%,
-      34% 21%,
-      34% 30%,
-      43% 30%,
-      43% 40%,
-      53% 40%,
-      53% 28%,
-      60% 28%,
-      60% 16%,
-      67% 16%,
-      67% 7%,
-      74% 7%,
-      74% 20%,
-      81% 20%,
-      81% 31%,
-      91% 31%,
-      91% 44%,
-      100% 44%,
-      100% 100%,
-      0 100%
-    );
-  }
-
-  .pixel-horizon::before {
-    content: "";
-    height: 68%;
-    background: color-mix(in srgb, var(--accent-primary) 21%, var(--bg-subtle));
-    clip-path: polygon(
-      0 28%,
-      10% 28%,
-      10% 44%,
-      19% 44%,
-      19% 56%,
-      30% 56%,
-      30% 45%,
-      40% 45%,
-      40% 33%,
-      50% 33%,
-      50% 24%,
-      61% 24%,
-      61% 40%,
-      70% 40%,
-      70% 51%,
-      83% 51%,
-      83% 43%,
-      94% 43%,
-      94% 33%,
-      100% 33%,
-      100% 100%,
-      0 100%
-    );
-  }
-
-  .pixel-horizon::after {
-    content: "";
-    height: 12%;
-    background: color-mix(in srgb, var(--accent-primary) 31%, var(--bg-subtle));
-  }
-
-  .pixel-hero-stage :global([data-pixel-host]) {
-    position: absolute;
-    inset: 0;
-    --pj-stage-height: 100%;
-    --pj-stage-mobile-height: 100%;
-    --pj-stage-radius: 0;
-  }
-
-  .pixel-hero-stage :global(.pj-stage) {
-    /* Keyboard focus must leave the canvas crop and HUD in place. */
-    overflow: clip;
-  }
-
-  .pixel-hero-stage[data-pixel-ready] .pixel-hero-placeholder {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    padding: 0;
-  }
-
-  @media (min-width: 64rem) and (max-height: 48rem) {
-    .home-cover {
-      padding-block-start: 2rem;
-    }
-
-    .home-cover > .editorial-section + .editorial-section {
-      margin-block-start: 2.25rem;
-    }
-  }
-
-  @media (max-width: 767px) {
-    .pixel-hero-stage {
-      block-size: clamp(260px, 68vw, 288px);
-    }
-  }
-
-  .cover-featured {
-    display: grid;
-    gap: 0 2rem;
-  }
-
-  .cover-filmstrip {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: clamp(10rem, 58vw, 16rem);
-    gap: 0.75rem;
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-    scroll-snap-type: x proximity;
-    padding: 0.5rem 0.25rem 0.65rem;
-    border-block: 1px solid var(--border-hairline);
-  }
-
-  .cover-filmstrip > li {
-    min-width: 0;
-    scroll-snap-align: start;
-  }
-  .cover-frame {
-    display: block;
-  }
-  .cover-frame:is(:hover, :focus-visible) h3 {
-    color: var(--accent-primary);
-    text-decoration: underline;
-    text-underline-offset: 0.18em;
-  }
-
-  .cover-frame picture,
-  .cover-frame img {
-    display: block;
-    width: 100%;
-    aspect-ratio: 4 / 3;
-    border-radius: var(--radius-frame);
-    overflow: hidden;
-  }
-
-  .cover-frame img {
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .filmstrip-caption {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 0.2rem 0.5rem;
-    padding-block: 0.4rem;
-  }
-
-  .filmstrip-caption h3 {
-    font-weight: 500;
-  }
-  .filmstrip-caption time {
-    margin-inline-start: auto;
-  }
-  .filmstrip-caption svg {
-    width: 0.85rem;
-    height: 0.85rem;
-    color: var(--ink-secondary);
-    flex: none;
-  }
-
-  @media (min-width: 700px) {
-    .cover-filmstrip {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-    .cover-featured:has(> :nth-child(2)) {
-      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-    }
-  }
-</style>
-
 <script>
   import "@/scripts/pixel-journey-slot";
-
-  document.addEventListener("astro:page-load", () => {
-    if (document.querySelector("#pixel-journey-root"))
-      sessionStorage.setItem("backUrl", "/");
-  });
 </script>

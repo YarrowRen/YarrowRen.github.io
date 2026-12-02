@@ -56,7 +56,17 @@ export async function mountPixelJourney(
       street.load(piece),
     ]);
   }
-  const first = world.segments[0];
+  const first =
+    world.segments.find(({ config }) => config.id === options.initialZone) ??
+    world.segments[0];
+  const mobile = options.panorama && matchMedia("(max-width: 767px)").matches;
+  const mobileLandmarks: Record<string, number> = {
+    "tokyo-east": 485,
+    "tokyo-yokohama": 78,
+    kyoto: 130,
+    osaka: 343,
+  };
+  const landmarkOffset = (id: string) => mobile ? mobileLandmarks[id] : undefined;
   const [initial, accents] = await Promise.all([
     registry.load(options.characterId ?? manifest.character.defaultId),
     JourneyAccents.load(base, bundle.umbrella, manifest, signal),
@@ -77,10 +87,11 @@ export async function mountPixelJourney(
           )
         : undefined,
     ]);
+    collectibles?.restore(options.collectedIds ?? []);
   }
   if (options.preload === "all") {
     await Promise.all([
-      ...world.pieces.slice(1).map(piece => loadPiece(piece)),
+      ...world.pieces.filter(piece => piece !== first).map(piece => loadPiece(piece)),
       loadExtras(),
     ]);
   }
@@ -88,6 +99,7 @@ export async function mountPixelJourney(
   const root = document.createElement("section");
   root.className = "pj-stage";
   root.dataset.theme = options.theme;
+  if (options.panorama) root.dataset.panorama = "";
   root.setAttribute("aria-label", "像素旅途试玩");
   root.innerHTML = `
     <canvas tabindex="0" aria-label="像素旅途。左右键移动，下键蹲下，空格跳跃。">左右键移动，下键蹲下，空格跳跃。</canvas>
@@ -100,10 +112,10 @@ export async function mountPixelJourney(
     </div>`;
   const canvas = root.querySelector("canvas")!;
   const city = root.querySelector<HTMLAnchorElement>(".pj-city")!;
-  const scene = new Scene(canvas, world);
+  const scene = new Scene(canvas, world, options.panorama);
   const player = new Player(
     world,
-    first.start + (first.config.reviewX ?? first.config.width * 0.5)
+    first.start + (landmarkOffset(first.config.id) ?? first.config.reviewX ?? first.config.width * 0.5)
   );
   const media = matchMedia("(prefers-reduced-motion: reduce)");
   const events = new PluginBus();
@@ -113,6 +125,7 @@ export async function mountPixelJourney(
   let character = initial;
   let theme = options.theme;
   let currentZone: Zone | undefined;
+  let currentWeather: string | undefined;
   let hudOpacity = 1;
   let characterVersion = 0;
   let visible = true;
@@ -128,6 +141,7 @@ export async function mountPixelJourney(
   weather.setMode(options.weather ?? "auto", reduced());
   const flight = new SecretFlight(root, manifest.secretUrl, manifest.palette);
   const input = new JourneyInput(root, canvas, signal, {
+    controls: options.controls,
     keyboardOnTop: options.keyboardOnTop ?? false,
     idleDelay: manifest.physics.autoStrollDelay,
     visible: () => visible && !paused,
@@ -203,6 +217,11 @@ export async function mountPixelJourney(
       events.emit("zoneChange", currentZone);
       options.onZoneChange?.(currentZone);
       if (destroyed) return;
+    }
+    const { target } = weather.snapshot();
+    if (target !== currentWeather) {
+      currentWeather = target;
+      options.onWeatherChange?.(target);
     }
     const opacity = still ? 1 : 0.45 + 0.55 * Math.abs(2 * blend.progress - 1);
     if (opacity !== hudOpacity) {
@@ -313,7 +332,7 @@ export async function mountPixelJourney(
     weather.step(dt, still);
     const snapshot = state();
     if (player.travelX !== oldX) events.emit("playerMove", snapshot);
-    if (player.jumpedThisStep) events.emit("playerJump", snapshot);
+    if (player.jumpedThisStep) events.emit("playerJump", { ...snapshot, airJump: player.airJumpThisStep });
     if (!grounded && player.grounded) {
       const wet = weather.precipitation();
       if (!still && wet) accents.shed(player, character, wet);
@@ -387,7 +406,7 @@ export async function mountPixelJourney(
     if (!piece) throw new Error("未知城市 " + id);
     const position =
       piece.start +
-      (offset ?? piece.config.reviewX ?? piece.config.width * 0.5);
+      (offset ?? landmarkOffset(id) ?? piece.config.reviewX ?? piece.config.width * 0.5);
     if (!Number.isFinite(position)) throw new Error("无效的路线坐标");
     flight.reset(player);
     accents.clear();
@@ -396,6 +415,9 @@ export async function mountPixelJourney(
     companionX = position - (companionConfig?.gap ?? 0);
     events.emit("teleport", state());
     redraw();
+    void loadPiece(piece, theme).then(redraw).catch(error => {
+      if (!signal.aborted) reportError(error);
+    });
   }
 
   return {
@@ -438,6 +460,7 @@ export async function mountPixelJourney(
     pause() {
       if (destroyed) return;
       paused = true;
+      input.release();
       schedule();
     },
     resume() {
@@ -462,6 +485,7 @@ export async function mountPixelJourney(
         dust: player.dust.length,
         characterId: character.config.id,
         cameraX: scene.view(player, reduced()).cameraX,
+        view: scene.geometry(),
         offsets: scene.offsets(player),
         zone: currentZone,
         theme,

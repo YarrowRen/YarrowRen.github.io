@@ -1,0 +1,34 @@
+---
+import PixelButton from "./PixelButton.astro";
+import PixelIcon from "./PixelIcon.astro";
+import type { PixelIconName } from "./pixel-icons";
+
+interface Props {
+  id: string;
+  title: string;
+  icon: PixelIconName;
+}
+const { id, title, icon } = Astro.props;
+---
+
+<dialog
+  id={id}
+  class="px-window"
+  aria-labelledby={id + "-title"}
+  data-pixel-window
+>
+  <div class="px-window-frame px-frame">
+    <header class="px-window-title">
+      <h2 id={id + "-title"}><PixelIcon name={icon} />{title}</h2>
+      <form method="dialog">
+        <PixelButton
+          icon="close"
+          type="submit"
+          aria-label="关闭窗口"
+          autofocus
+        />
+      </form>
+    </header>
+    <div class="px-window-body"><slot /></div>
+  </div>
+</dialog>
