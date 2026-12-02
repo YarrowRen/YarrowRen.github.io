@@ -54,6 +54,8 @@ export function mountPixelGallery(
 
   const browser = get("browser");
   const loading = get("loading");
+  const message = get("message");
+  const retry = get<HTMLButtonElement>("retry");
   const grid = get<HTMLUListElement>("grid");
   const scroll = get("scroll");
   const regions = [
@@ -79,6 +81,7 @@ export function mountPixelGallery(
   let focusPhoto = 0;
   let lastAlbumId = "";
   let opening = false;
+  let requestedAlbum: string | undefined;
 
   function cityRank(entry: JourneyAlbum) {
     if (zone?.galleryHref === entry.href) return 2;
@@ -140,7 +143,7 @@ export function mountPixelGallery(
       );
     } catch {
       roomController = undefined;
-      get("status").textContent = "暗房加载失败，可通过独立展厅查看照片。";
+      get("status").textContent = "暗房暂时无法打开，请重试。";
     } finally {
       opening = false;
     }
@@ -169,12 +172,15 @@ export function mountPixelGallery(
     get("name").textContent = album?.name ?? "";
     grid.classList.toggle("px-gallery-photos", !!album);
     grid.setAttribute("aria-label", album ? album.name + "照片" : "旅拍相册");
-    get<HTMLAnchorElement>("direct").href = album?.href ?? "/gallery/";
     get("prev").setAttribute("aria-disabled", String(page === 0));
     get("next").setAttribute("aria-disabled", String(page + 1 === pages));
-    get("page").textContent = "第 " + (page + 1) + " / " + pages + " 页";
+    get("page").textContent = page + 1 + " / " + pages;
     get("status").textContent =
-      get("page").textContent + " · " + count + (album ? " 张照片" : " 个相册");
+      "第 " +
+      get("page").textContent +
+      " 页 · " +
+      count +
+      (album ? " 张照片" : " 个相册");
     for (const button of regions) {
       const key = button.dataset.galleryRegion;
       const total =
@@ -332,8 +338,23 @@ export function mountPixelGallery(
   );
   mountPixelScrollbar(scroll, signal);
 
+  function selectAlbum(id?: string) {
+    requestedAlbum = id;
+    if (!albums.length) return;
+    const entry = albums.find(item => item.id === id);
+    album = entry;
+    region = entry?.region ?? "all";
+    lastAlbumId = entry?.id ?? "";
+    page = 0;
+    render();
+  }
+
   function load() {
     el.setAttribute("aria-busy", "true");
+    browser.hidden = true;
+    loading.hidden = false;
+    retry.hidden = true;
+    message.textContent = "正在打开旅拍相册…";
     void loadIndex()
       .then(entries => {
         if (signal.aborted) return;
@@ -342,28 +363,27 @@ export function mountPixelGallery(
         browser.hidden = false;
         el.setAttribute("aria-busy", "false");
         updateCity();
-        render();
+        selectAlbum(requestedAlbum);
       })
       .catch(() => {
         if (signal.aborted) return;
         el.setAttribute("aria-busy", "false");
-        const link = loading.querySelector("a")!;
-        const retry = document.createElement("button");
-        retry.className = "px-button";
-        retry.type = "button";
-        retry.textContent = "重新加载";
-        retry.addEventListener("click", load, { ...opts, once: true });
-        loading.replaceChildren("相册索引暂时无法读取。", retry, " ", link);
+        message.textContent = "相册索引暂时无法读取。";
+        retry.hidden = false;
       });
   }
 
+  retry.addEventListener("click", load, opts);
   load();
-  return (next: Zone) => {
-    zone = next;
-    updateCity();
-    if (albums.length && !album) {
-      page = 0;
-      render();
-    }
+  return {
+    selectAlbum,
+    setZone(next: Zone) {
+      zone = next;
+      updateCity();
+      if (albums.length && !album) {
+        page = 0;
+        render();
+      }
+    },
   };
 }

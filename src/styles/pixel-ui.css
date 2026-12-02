@@ -866,13 +866,6 @@ body:has([data-pixel-world]) {
   padding: 16px;
 }
 
-.px-bag-index-link {
-  align-self: end;
-  padding: 4px 12px;
-  color: var(--px-selected);
-  font-size: 0.75rem;
-}
-
 .px-bag-tabs,
 .px-bag-return {
   display: none;

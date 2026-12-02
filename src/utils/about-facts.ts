@@ -5,6 +5,7 @@ export interface AboutFacts {
     from: string;
     to?: string;
     title: string;
+    badge: "zuoyebang" | "lightspeed" | "hougarden" | "uoa" | "swu";
     detail: string;
   }[];
   focus: { label: string; detail: string; equipment?: string }[];

@@ -177,7 +177,10 @@ async function checkToc(page, width) {
     assert.equal(railBox.width, 240);
     const railFooter = await list.locator(".reading-rail-links").boundingBox();
     assert(railFooter.y + railFooter.height <= page.viewportSize().height - 32);
-    assert.equal(articleBox.width, 864);
+    assert.equal(await page.locator("#article").evaluate(el => {
+      const style = getComputedStyle(el);
+      return el.getBoundingClientRect().width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    }), 864);
     assert.equal(railBox.x - articleBox.x - articleBox.width, 48);
     assert.equal(
       await list

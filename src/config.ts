@@ -1,7 +1,7 @@
 export const SITE = {
   website: "https://yarrow.ren/",
   author: "Boyu(Yarrow) Ren",
-  profile: "https://yarrow.ren/about/",
+  profile: "https://yarrow.ren/?panel=profile",
   desc: "Yarrow 的个人博客，记录大语言模型、模型训练与多智能体系统。",
   title: "Yarrow 的博客",
   brand: "YARROW.REN",

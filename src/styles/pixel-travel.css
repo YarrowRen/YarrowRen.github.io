@@ -56,27 +56,19 @@
   padding: 12px;
   font-size: 0.87rem;
 }
-.px-gallery-loading a,
-.px-gallery-direct {
-  color: var(--px-selected);
-  text-underline-offset: 3px;
-  font-size: 0.8rem;
+.px-gallery-loading p {
+  margin-block: 0 8px;
 }
 .px-gallery-toolbar,
 .px-gallery-regions,
-.px-gallery-album-title,
-.px-gallery-footer,
-.px-gallery-actions {
+.px-gallery-album-title {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.px-gallery-toolbar,
-.px-gallery-footer {
+.px-gallery-toolbar {
   justify-content: space-between;
   min-inline-size: 0;
-}
-.px-gallery-toolbar {
   padding: 9px 5px 7px;
   flex-wrap: wrap;
 }
@@ -164,28 +156,32 @@
 }
 .px-gallery-lower {
   display: grid;
-  gap: 5px;
+  grid-template-columns: minmax(0, 1fr) auto minmax(8rem, 1fr);
+  align-items: center;
+  gap: 8px;
   min-inline-size: 0;
-  padding-inline: 5px;
+  padding: 5px 8px 6px;
+  border-block-start: 2px solid var(--px-shade);
+  background: var(--px-panel);
 }
 .px-gallery-pager {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
+  white-space: nowrap;
   font: 600 0.79rem / 1.4 var(--px-mono);
   color: var(--px-muted);
+  font-variant-numeric: tabular-nums;
 }
 .px-gallery-pager .px-button {
   min-block-size: 44px;
+  padding-inline: 7px;
+  font-size: 0.78rem;
 }
 .px-gallery-pager .px-button[aria-disabled="true"] {
   opacity: 0.62;
   cursor: default;
-}
-.px-gallery-footer {
-  padding: 5px 2px 1px;
-  border-block-start: 1px solid var(--px-shade);
 }
 .px-gallery-exif {
   min-inline-size: 0;
@@ -194,16 +190,12 @@
 }
 .px-gallery-exif p {
   margin: 0;
-  padding: 4px 7px;
+  padding: 3px 5px;
   border-block: 2px dotted var(--px-shade);
-  background: var(--px-panel);
   overflow-wrap: anywhere;
 }
-.px-gallery-actions {
-  justify-content: end;
-  flex: 0 0 auto;
-}
-.px-gallery-actions .px-button {
+.px-gallery-darkroom {
+  justify-self: end;
   min-block-size: 44px;
   white-space: nowrap;
 }
@@ -371,9 +363,6 @@
   color: var(--px-muted);
   font-size: 0.75rem;
 }
-.px-profile-info .px-button {
-  font-size: 0.76rem;
-}
 .px-profile-info .numeric {
   margin-block-start: 9px;
 }
@@ -441,23 +430,40 @@
 .px-profile-clue {
   min-block-size: 2.2em;
 }
-.px-profile-chronology li {
+.px-profile-chronology {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 2px 12px;
-  align-items: baseline;
+  grid-template-columns: 16ch 48px minmax(0, 1fr);
+  column-gap: 12px;
+}
+.px-profile-chronology li {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 16ch 48px minmax(0, 1fr);
+  grid-template-columns: subgrid;
+  column-gap: 12px;
+  align-items: center;
   padding-block: 4px;
   font-size: 0.79rem;
 }
 .px-profile-chronology li + li {
   border-block-start: 1px solid var(--px-shade);
 }
-.px-profile-chronology li > :last-child {
-  grid-column: 2;
-  color: var(--px-muted);
-}
 .px-profile-date {
   font: 500 0.72rem/1.4 var(--px-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--px-muted);
+}
+.px-profile-org {
+  inline-size: 48px;
+  block-size: 48px;
+  background: center / contain no-repeat var(--px-org);
+  image-rendering: pixelated;
+}
+.px-profile-experience {
+  display: grid;
+}
+.px-profile-experience > span {
   color: var(--px-muted);
 }
 .px-profile-collection {
@@ -583,19 +589,21 @@
     font-size: 0.77rem;
   }
   .px-gallery-lower {
-    padding-inline: 1px;
-    gap: 2px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 3px 4px;
+    padding: 3px 2px 4px;
   }
-  .px-gallery-footer {
-    display: grid;
-    justify-content: stretch;
-    gap: 1px;
-    padding-block-start: 3px;
+  .px-gallery-exif {
+    grid-column: 1 / -1;
   }
-  .px-gallery-actions {
-    justify-content: space-between;
+  .px-gallery-pager {
+    justify-content: start;
   }
-  .px-gallery-actions .px-button {
+  .px-gallery-page-label {
+    display: none;
+  }
+  .px-gallery-darkroom {
+    padding-inline: 7px;
     font-size: 0.75rem;
   }
   .px-profile-content {
@@ -615,8 +623,24 @@
   .px-profile-item {
     min-block-size: 66px;
   }
+  .px-profile-chronology {
+    grid-template-columns: 48px minmax(0, 1fr);
+    column-gap: 8px;
+  }
   .px-profile-chronology li {
-    gap: 2px 6px;
+    grid-template-columns: 48px minmax(0, 1fr);
+    grid-template-columns: subgrid;
+    grid-template-rows: auto auto;
+    gap: 2px 8px;
+  }
+  .px-profile-org {
+    grid-area: 1 / 1 / span 2;
+  }
+  .px-profile-experience {
+    grid-area: 1 / 2;
+  }
+  .px-profile-date {
+    grid-area: 2 / 2;
   }
 }
 

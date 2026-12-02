@@ -1,4 +1,6 @@
 import type { PixelJourneyController, Zone } from "@/lib/pixel-journey";
+import type { WorldRequest } from "@/utils/world-links";
+import type { mountPixelGallery } from "./pixel-gallery";
 
 type Panel = "bag" | "gallery" | "profile";
 
@@ -36,7 +38,14 @@ export function prepareTravelPanels(
   let bagModule: Promise<void> | undefined;
   let galleryModule: Promise<void> | undefined;
   let profileModule: Promise<void> | undefined;
-  let updateGallery: ((zone: Zone) => void) | undefined;
+  let backpack: ((request: WorldRequest) => void) | undefined;
+  let galleryView: ReturnType<typeof mountPixelGallery> | undefined;
+  let bagRequest: WorldRequest | undefined;
+  let galleryRequest: WorldRequest | undefined;
+  const galleryRetry = gallery.querySelector<HTMLButtonElement>(
+    "[data-gallery-retry]"
+  )!;
+  galleryRetry.addEventListener("click", () => load("gallery"), { signal });
   let activateProfile: ((active: boolean) => void) | undefined;
 
   function reflect() {
@@ -49,7 +58,10 @@ export function prepareTravelPanels(
     if (panel === "bag") {
       bagModule ??= import("./pixel-backpack")
         .then(({ mountBackpack }) => {
-          if (!signal.aborted) mountBackpack(bag, signal);
+          if (signal.aborted) return;
+          backpack = mountBackpack(bag, signal);
+          if (bagRequest) backpack(bagRequest);
+          bagRequest = undefined;
         })
         .catch(() => {
           bagModule = undefined;
@@ -57,22 +69,23 @@ export function prepareTravelPanels(
             .querySelector("[data-bag-host]")
             ?.setAttribute("aria-busy", "false");
           const loading = bag.querySelector("[data-bag-loading]");
-          if (loading)
-            loading.textContent =
-              "背包加载失败。关闭后可重试，或使用文章索引。";
+          if (loading) loading.textContent = "背包加载失败。请关闭后重试。";
         });
     }
     if (panel === "gallery") {
       galleryModule ??= import("./pixel-gallery")
         .then(({ mountPixelGallery }) => {
           if (signal.aborted) return;
-          updateGallery = mountPixelGallery(gallery, root, signal, zone);
+          galleryView = mountPixelGallery(gallery, root, signal, zone);
+          if (galleryRequest) galleryView.selectAlbum(galleryRequest.album);
+          galleryRequest = undefined;
         })
         .catch(() => {
           galleryModule = undefined;
           gallery.setAttribute("aria-busy", "false");
-          const loading = gallery.querySelector("[data-gallery-loading]");
-          loading?.prepend("相册加载失败。");
+          gallery.querySelector("[data-gallery-message]")!.textContent =
+            "相册暂时无法打开。";
+          galleryRetry.hidden = false;
         });
     }
     if (panel === "profile") {
@@ -195,9 +208,19 @@ export function prepareTravelPanels(
   return {
     open,
     reflect,
+    configure(request: WorldRequest) {
+      if (request.panel === "bag") {
+        if (backpack) backpack(request);
+        else bagRequest = request;
+      }
+      if (request.panel === "gallery") {
+        if (galleryView) galleryView.selectAlbum(request.album);
+        else galleryRequest = request;
+      }
+    },
     setZone(next: Zone) {
       zone = next;
-      updateGallery?.(next);
+      galleryView?.setZone(next);
     },
   };
 }

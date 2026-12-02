@@ -1,4 +1,5 @@
 import type { ClientDirective } from "astro";
+import { openWorldHere, worldHref } from "@/utils/world-links";
 
 const onCommandIntent: ClientDirective = (load, _options, island) => {
   // Astro reconnects the same island when it preserves it across a swap.
@@ -20,7 +21,10 @@ const onCommandIntent: ClientDirective = (load, _options, island) => {
       .then(hydrate => hydrate())
       .catch(() => {
         hydration = undefined;
-        if (requested) location.assign("/search/");
+        if (!requested) return;
+        requested = false;
+        const href = worldHref({ panel: "bag", focusSearch: true });
+        if (!openWorldHere(href)) location.assign(href);
       });
   }
 

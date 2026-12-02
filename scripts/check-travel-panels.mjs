@@ -90,7 +90,6 @@ export async function checkTravelPanels(page, routes, visit, width, height, them
     const cards = gallery.locator("[data-gallery-album]");
     const photos = gallery.locator("[data-gallery-photo]");
     const scrollArea = gallery.locator("[data-gallery-scroll]");
-    const direct = gallery.locator("[data-gallery-direct]");
     const region = id => gallery.locator(`[data-gallery-region="${id}"]`);
     const city = gallery.locator("[data-gallery-city]");
     const previous = gallery.locator("[data-gallery-prev]");
@@ -118,15 +117,31 @@ export async function checkTravelPanels(page, routes, visit, width, height, them
     assert.equal(await cards.locator("xpath=self::*[@data-gallery-nearby]").count(), 1);
     await cards.first().click();
     await photos.first().waitFor();
-    assert.match(await direct.getAttribute("href"), /Kyoto/);
+    assert.equal(await gallery.locator("[data-gallery-name]").textContent(), "京都");
     assert.equal(await photos.count(), mobile ? 8 : 12);
     const originalPage = await pageNumber.textContent();
     await next.click();
-    assert.match(await pageNumber.textContent(), /^第 2 \/ /);
+    assert.match(await pageNumber.textContent(), /^2 \/ /);
     assert.equal(await photos.first().getAttribute("data-gallery-photo"), mobile ? "8" : "12");
     await previous.click();
     assert.equal(await pageNumber.textContent(), originalPage);
     await gallery.locator(".px-scroll-rail").waitFor();
+    const footer = await gallery.locator(".px-gallery-lower").evaluate(el => {
+      const rect = selector => el.querySelector(selector).getBoundingClientRect();
+      return {
+        divider: getComputedStyle(el).borderBlockStartWidth,
+        exifBottom: rect(".px-gallery-exif").bottom,
+        exifLeft: rect(".px-gallery-exif").left,
+        pagerTop: rect(".px-gallery-pager").top,
+        pagerLeft: rect(".px-gallery-pager").left,
+        actionLeft: rect(".px-gallery-darkroom").left,
+        buttons: [...el.querySelectorAll("button")].map(button => [button.offsetWidth, button.offsetHeight]),
+      };
+    });
+    assert.equal(footer.divider, "2px");
+    assert(footer.buttons.every(([w, h]) => w >= 44 && h >= 44));
+    assert(footer.actionLeft > footer.pagerLeft);
+    assert(mobile ? footer.exifBottom <= footer.pagerTop + 1 : footer.exifLeft < footer.pagerLeft && footer.exifBottom > footer.pagerTop);
     await readyImages(gallery);
     await screenshot("gallery-grid");
 
@@ -218,6 +233,24 @@ export async function checkTravelPanels(page, routes, visit, width, height, them
         .some((value, i) => i % 4 === 3 && value > 0);
     });
     await screenshot("profile");
+    const chronology = profile.locator(".px-profile-chronology");
+    const columns = await chronology.locator("li").evaluateAll(rows =>
+      rows.map(row => {
+        const date = row.querySelector(".px-profile-date").getBoundingClientRect();
+        const badge = row.querySelector(".px-profile-org");
+        const title = row.querySelector(".px-profile-experience strong").getBoundingClientRect();
+        return [date.left, badge.getBoundingClientRect().left, title.left, date.top - title.bottom, getComputedStyle(badge).backgroundImage];
+      })
+    );
+    for (const [date, badge, title, dateAfterTitle, image] of columns) {
+      assert([date, badge, title].every((x, i) => Math.abs(x - columns[0][i]) <= 1));
+      assert(mobile ? title > badge && Math.abs(date - title) <= 1 && dateAfterTitle >= 0 : date < badge && badge < title);
+      assert.match(image, /org-(zuoyebang|lightspeed|hougarden|uoa|swu)\.png/);
+    }
+    assert.equal(new Set(columns.map(row => row[4])).size, 5);
+    await chronology.evaluate(el => el.scrollIntoView({ block: "center" }));
+    await screenshot("chronology");
+    await profile.locator(".px-profile-content").evaluate(el => { el.scrollTop = 0; });
     if (mobile) {
       const content = profile.locator(".px-profile-content");
       await content.evaluate(el => { el.scrollTop = el.scrollHeight; });

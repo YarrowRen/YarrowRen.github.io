@@ -1,17 +1,6 @@
 .reading-page {
-  --reading-measure: var(--container-reading);
-  --reading-gutter: var(--layout-gutter);
-  width: 100%;
-  max-width: min(
-    var(--layout-frame),
-    calc(var(--reading-measure) + 2 * var(--reading-gutter))
-  );
   margin-inline: auto;
-  padding: clamp(2rem, 5vw, 4.5rem) var(--reading-gutter) 5rem;
-}
-
-.reading-page[data-reading="wide"] {
-  --reading-measure: 68rem;
+  padding-block: clamp(1.25rem, 3vw, 2.5rem) 5rem;
 }
 
 .reading-heading {
@@ -299,16 +288,7 @@
     .reading-page[data-reading="standard"][data-reading-has-toc] {
     display: grid;
     justify-content: center;
-    --rail-width: 15rem;
-    --reading-column-gap: 3rem;
-    max-width: min(
-      var(--layout-frame),
-      calc(
-        var(--reading-measure) + var(--rail-width) + var(--reading-column-gap) +
-          2 * var(--reading-gutter)
-      )
-    );
-    grid-template-columns: minmax(0, var(--reading-measure)) var(--rail-width);
+    grid-template-columns: minmax(0, 1fr) var(--rail-width);
     column-gap: var(--reading-column-gap);
   }
 

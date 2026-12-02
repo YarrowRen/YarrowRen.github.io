@@ -101,9 +101,10 @@ export async function mountPixelJourney(
   root.dataset.theme = options.theme;
   if (options.panorama) root.dataset.panorama = "";
   root.setAttribute("aria-label", "像素旅途试玩");
+  const cityTag = options.panorama ? "span" : "a";
   root.innerHTML = `
     <canvas tabindex="0" aria-label="像素旅途。左右键移动，下键蹲下，空格跳跃。">左右键移动，下键蹲下，空格跳跃。</canvas>
-    <div class="pj-hud"><a class="pj-city"></a><span class="pj-hint">← → 移动 · ↓ 下蹲 · 空格 跳跃</span></div>
+    <div class="pj-hud"><${cityTag} class="pj-city"></${cityTag}><span class="pj-hint">← → 移动 · ↓ 下蹲 · 空格 跳跃</span></div>
     <div class="pj-touch" role="group" aria-label="游戏方向键">
       <button type="button" data-action="up" aria-label="跳跃">↑</button>
       <button type="button" data-action="left" aria-label="向左移动">←</button>
@@ -111,7 +112,7 @@ export async function mountPixelJourney(
       <button type="button" data-action="down" aria-label="下蹲">↓</button>
     </div>`;
   const canvas = root.querySelector("canvas")!;
-  const city = root.querySelector<HTMLAnchorElement>(".pj-city")!;
+  const city = root.querySelector<HTMLElement>(".pj-city")!;
   const scene = new Scene(canvas, world, options.panorama);
   const player = new Player(
     world,
@@ -379,7 +380,7 @@ export async function mountPixelJourney(
   }
 
   try {
-    if (manifest.features.landmarkSign)
+    if (manifest.features.landmarkSign && city instanceof HTMLAnchorElement)
       use(landmarkSign(city, options.onLandmark));
     if (collectibles) use(collectibles);
     if (options.onCollect) events.on("collect", options.onCollect);

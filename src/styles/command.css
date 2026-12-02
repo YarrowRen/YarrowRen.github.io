@@ -148,14 +148,14 @@
   color: var(--ink-secondary);
   font-size: var(--text-meta);
 }
-.command-footer a {
+.command-footer button {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
   min-block-size: 44px;
   color: var(--accent-primary);
 }
-.command-footer a svg {
+.command-footer button svg {
   inline-size: 14px;
   block-size: 14px;
 }

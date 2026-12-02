@@ -28,8 +28,7 @@ export async function inspectEditorial(page, name, width) {
         dock: [...world.querySelectorAll(".px-dock .px-button")]
           .filter(button => button.getClientRects().length)
           .map(button => button.textContent.trim().replace(/\s+/g, " ")),
-        links: [...world.querySelectorAll('#world-bag .px-bag-index-link, #world-gallery [data-gallery-direct], #world-profile a[href="/about/"]')]
-          .map(link => link.getAttribute("href")),
+        links: [...world.querySelectorAll("a[href]")].map(link => link.getAttribute("href")),
         replaced: document.querySelectorAll(".site-header, .cover-filmstrip, [data-publication]").length,
         gameRequests: resources.filter(path => path.startsWith("/pixel-journey/")).length,
         originals: resources.filter(path => path.startsWith("/assets/gallery/")).length,
@@ -44,7 +43,7 @@ export async function inspectEditorial(page, name, width) {
     assert.equal(home.tools, 4);
     assert(home.gameRequests > 0);
     assert.equal(home.originals, 0);
-    assert.deepEqual(home.links, ["/posts/", "/gallery/", "/about/"]);
+    assert(!home.links.some(href => /^\/(?:posts(?:\/\d+)?\/?$|(?:gallery|archives|about|search|tags)(?:[/?#]|$))/.test(href)));
     assert.deepEqual(home.dock, ["背包", "相册", "档案", width < 768 ? "地图" : "图鉴 0/5"]);
     if (width < 768) {
       assert(home.slot.top >= 44 && home.slot.bottom <= home.cabinet.top);

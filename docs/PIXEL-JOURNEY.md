@@ -89,3 +89,9 @@ node_modules/.bin/vite preview --config tools/pixel-journey/vite.config.ts
 - 旅拍相册首次打开才请求 `/gallery-index.json`。构建时以画廊清单校验原图、衍生路径与 EXIF。城市通过 Segment 的 `galleryHref` 匹配相册。东京湾与横滨没有独立相册，优先显示附近的东京相册。
 - 档案的经历和装备说明来自 `src/pages/about.md`，社交入口来自站点配置。展台借用当前角色的 Idle 帧，三连击可以切换彩蛋。图鉴与主世界共用收藏存档。
 - 手机的背包、相册、档案共用一扇掌机抽屉。三标签保留各自的分页位置，相册暗房沿用独立展厅的原生灯箱。
+
+## 像素面板入口
+
+首页支持 `/?panel=bag|gallery|profile|map|book`。背包可通过 `tag` 指定标签，通过 `q` 预填搜索，通过 `view=timeline` 打开归档。相册支持 `album` 定位到相册。首页命令面板会原地打开对应窗体。文章尾部标签指向背包筛选。
+
+旅途纪事的机构徽章由 `tools/pixel-journey/scripts/gen-org-badges.mjs` 生成。徽章按 16×16 点阵绘制，使用世界母板，并以最近邻放大至 48×48。

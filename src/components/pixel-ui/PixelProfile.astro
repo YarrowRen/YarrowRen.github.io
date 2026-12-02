@@ -2,7 +2,7 @@
 import PixelButton from "./PixelButton.astro";
 import { SITE } from "@/config";
 import { frontmatter } from "@/pages/about.md";
-import { monthLabel, type AboutFacts } from "@/utils/about-facts";
+import { type AboutFacts } from "@/utils/about-facts";
 import manifest from "@/lib/pixel-journey/manifest.json";
 
 const { chronology, focus } = frontmatter as AboutFacts;
@@ -69,7 +69,6 @@ const application = focus.find(item => !item.equipment);
         }
       </nav>
       <footer class="px-profile-info" aria-label={SITE.brand + " · 站点信息"}>
-        <PixelButton href="/about/">查看关于页面 ↗</PixelButton>
         <div id="busuanzi-stats" style="display:none" class="numeric">
           <span id="busuanzi_container_site_pv"
             >访问量 <span id="busuanzi_value_site_pv"></span></span
@@ -116,22 +115,26 @@ const application = focus.find(item => !item.equipment);
         <h3>旅途纪事</h3>
         <ol class="px-profile-chronology" role="list">
           {
-            chronology.map(({ from, to, title, detail }) => (
+            chronology.map(({ from, to, title, detail, badge }) => (
               <li>
                 <span class="px-profile-date">
-                  <time datetime={from}>{monthLabel(from)}</time>
+                  <time datetime={from}>{from.replace("-", ".")}</time>
+                  <span> – </span>
                   {to ? (
-                    <>
-                      –<time datetime={to}>{monthLabel(to)}</time>
-                    </>
+                    <time datetime={to}>{to.replace("-", ".")}</time>
                   ) : (
                     "至今"
                   )}
                 </span>
-                <>
+                <span
+                  class="px-profile-org"
+                  aria-hidden="true"
+                  style={`--px-org:url('/pixel-journey/ui/org-${badge}.png')`}
+                />
+                <div class="px-profile-experience">
                   <strong>{title}</strong>
                   <span>{detail}</span>
-                </>
+                </div>
               </li>
             ))
           }

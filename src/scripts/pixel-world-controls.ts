@@ -1,5 +1,10 @@
 import { prepareTravelPanels } from "./pixel-travel-panels";
 import { mountPixelScrollbar } from "./pixel-scrollbar";
+import {
+  readWorldRequest,
+  worldOpenEvent,
+  type WorldRequest,
+} from "@/utils/world-links";
 import type {
   PixelJourneyController,
   WeatherMode,
@@ -172,6 +177,30 @@ export function prepareWorldControls(root: HTMLElement, signal: AbortSignal) {
     else game.resume();
   }
 
+  function present(id: string, invoker?: HTMLElement) {
+    const modal = travel.open(id) ?? dialogs.find(dialog => dialog.id === id);
+    if (!modal || modal.open) return;
+    for (const other of dialogs) if (other.open) other.close();
+    if (id === "world-map" || id === "world-book") {
+      const scrollArea = modal.querySelector<HTMLElement>(".px-window-body");
+      if (scrollArea) mountPixelScrollbar(scrollArea, signal);
+    }
+    invoker?.focus({ preventScroll: true });
+    modal.showModal();
+    travel.reflect();
+    audio.play("open");
+    syncModal();
+  }
+
+  function presentRequest(request: WorldRequest) {
+    const id = "world-" + request.panel;
+    const invoker = [
+      ...root.querySelectorAll<HTMLElement>(`[data-world-open="${id}"]`),
+    ].find(button => button.getClientRects().length > 0);
+    present(id, invoker);
+    travel.configure(request);
+  }
+
   drawBook();
   reflectSound();
   for (const button of [...cards, ...weatherButtons]) button.disabled = true;
@@ -219,20 +248,7 @@ export function prepareWorldControls(root: HTMLElement, signal: AbortSignal) {
       }
       const { worldOpen, worldTeleport, worldWeather } = button.dataset;
       if (worldOpen) {
-        const modal =
-          travel.open(worldOpen) ??
-          dialogs.find(dialog => dialog.id === worldOpen);
-        if (!modal || modal.open) return;
-        if (worldOpen === "world-map" || worldOpen === "world-book") {
-          const scrollArea =
-            modal.querySelector<HTMLElement>(".px-window-body");
-          if (scrollArea) mountPixelScrollbar(scrollArea, signal);
-        }
-        button.focus({ preventScroll: true });
-        modal.showModal();
-        travel.reflect();
-        audio.play("open");
-        syncModal();
+        present(worldOpen, button);
         return;
       }
       if (worldWeather && game) {
@@ -285,6 +301,17 @@ export function prepareWorldControls(root: HTMLElement, signal: AbortSignal) {
     },
     { once: true }
   );
+
+  document.addEventListener(
+    worldOpenEvent,
+    event => {
+      event.preventDefault();
+      presentRequest((event as CustomEvent<WorldRequest>).detail);
+    },
+    opts
+  );
+  const request = readWorldRequest(new URLSearchParams(location.search));
+  if (request) presentRequest(request);
 
   return {
     options: {

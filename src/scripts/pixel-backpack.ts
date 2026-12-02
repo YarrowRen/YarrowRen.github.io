@@ -1,6 +1,8 @@
 import { mountPixelScrollbar } from "./pixel-scrollbar";
 import { backpackCategories, type BackpackPost } from "@/utils/backpack-index";
 import { getPagefind } from "@/utils/pagefind";
+import { slugifyStr } from "@/utils/slugify";
+import type { WorldRequest } from "@/utils/world-links";
 import "@/styles/pixel-backpack.css";
 
 let index: Promise<BackpackPost[]> | undefined;
@@ -69,9 +71,12 @@ function filterButton(
 
 export function mountBackpack(dialog: HTMLDialogElement, signal: AbortSignal) {
   const host = dialog.querySelector<HTMLElement>("[data-bag-host]")!;
-  const loading = host.querySelector<HTMLElement>("[data-bag-loading]") ?? node("p");
+  const loading =
+    host.querySelector<HTMLElement>("[data-bag-loading]") ?? node("p");
   loading.dataset.bagLoading = "";
   loading.setAttribute("role", "status");
+  let pending: WorldRequest | undefined;
+  let configure: ((request: WorldRequest) => void) | undefined;
   const open = () => {
     if (signal.aborted) return;
     host.setAttribute("aria-busy", "true");
@@ -80,7 +85,9 @@ export function mountBackpack(dialog: HTMLDialogElement, signal: AbortSignal) {
     void loadIndex()
       .then(posts => {
         if (signal.aborted) return;
-        renderBackpack(host, posts, signal);
+        configure = renderBackpack(host, posts, signal);
+        if (pending) configure(pending);
+        pending = undefined;
         host.setAttribute("aria-busy", "false");
       })
       .catch(() => {
@@ -96,6 +103,10 @@ export function mountBackpack(dialog: HTMLDialogElement, signal: AbortSignal) {
       });
   };
   open();
+  return (request: WorldRequest) => {
+    if (configure) configure(request);
+    else pending = request;
+  };
 }
 
 function renderBackpack(
@@ -151,7 +162,13 @@ function renderBackpack(
     filters.append(
       filterButton(filter.id, filter.label, filter.short, filter.icon)
     );
-  for (const [tag] of popular) tags.append(filterButton("tag:" + tag, tag));
+  const topicButtons = new Map<string, HTMLButtonElement>();
+  for (const [tag] of popular) {
+    const button = filterButton("tag:" + tag, tag);
+    topicButtons.set(tag, button);
+    tags.append(button);
+  }
+  let linkedTopic: HTMLButtonElement | undefined;
   filters.append(tagsTitle, tags);
 
   const list = host.querySelector<HTMLUListElement>("[data-bag-list]")!;
@@ -414,6 +431,17 @@ function renderBackpack(
     { signal }
   );
   query.addEventListener("compositionend", search, { signal });
+  function selectFilter(id: string) {
+    filter = id;
+    for (const button of filters.querySelectorAll<HTMLButtonElement>(
+      "[data-bag-filter]"
+    ))
+      button.setAttribute(
+        "aria-pressed",
+        String(button.dataset.bagFilter === id)
+      );
+  }
+
   filters.addEventListener(
     "click",
     event => {
@@ -421,11 +449,7 @@ function renderBackpack(
       const button =
         event.target.closest<HTMLButtonElement>("[data-bag-filter]");
       if (!button) return;
-      filter = button.dataset.bagFilter!;
-      filters
-        .querySelector('[aria-pressed="true"]')
-        ?.setAttribute("aria-pressed", "false");
-      button.setAttribute("aria-pressed", "true");
+      selectFilter(button.dataset.bagFilter!);
       refreshResults();
     },
     { signal }
@@ -490,4 +514,31 @@ function renderBackpack(
     once: true,
   });
   refreshResults();
+  return ({ tag, query: text, timeline, focusSearch }: WorldRequest) => {
+    let choice = timeline ? "timeline" : "all";
+    linkedTopic?.remove();
+    linkedTopic = undefined;
+    if (tag) {
+      const normalized = slugifyStr(tag);
+      const topic = tagCounts.has(tag)
+        ? tag
+        : ([...tagCounts.keys()].find(
+            name => slugifyStr(name) === normalized
+          ) ?? tag);
+      choice = "tag:" + topic;
+      if (!topicButtons.has(topic)) {
+        linkedTopic = filterButton(choice, topic);
+        tags.prepend(linkedTopic);
+      }
+    }
+    selectFilter(choice);
+    query.value = text ?? "";
+    search();
+    if (pocket.matches && tag)
+      filters
+        .querySelector('[aria-pressed="true"]')
+        ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (focusSearch && query.getClientRects().length)
+      query.focus({ preventScroll: true });
+  };
 }

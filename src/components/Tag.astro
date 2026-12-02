@@ -4,10 +4,11 @@ import Icon from "@/components/icons/Icon.astro";
 export interface Props {
   tag: string;
   tagName: string;
+  href?: string;
   size?: "sm" | "lg";
 }
 
-const { tag, tagName, size = "sm" } = Astro.props;
+const { tag, tagName, href = `/tags/${tag}/`, size = "sm" } = Astro.props;
 ---
 
 <li
@@ -17,7 +18,7 @@ const { tag, tagName, size = "sm" } = Astro.props;
   ]}
 >
   <a
-    href={`/tags/${tag}/`}
+    href={href}
     transition:name={tag}
     class:list={[
       "relative pr-2 text-lg underline decoration-dashed group-hover:-top-0.5 group-hover:text-accent focus-visible:p-1",

@@ -73,6 +73,8 @@ for (const path of filesIn(dist).filter(file => file.endsWith(".html"))) {
 }
 assert(noindexPages > 0);
 
+const legacyEntry = /<a\b[^>]*\bhref="(?:https?:\/\/yarrow\.ren)?\/(?:posts(?:\/\d+)?\/?(?:[?#][^"]*)?|(?:gallery|archives|about|search|tags)(?:[/?#][^"]*)?)"/i;
+
 const articles = [];
 let tocPages = 0;
 for (const path of filesIn(join(dist, "posts")).filter(file =>
@@ -89,6 +91,8 @@ for (const path of filesIn(join(dist, "posts")).filter(file =>
   const body = contentOf(html);
   assert(body, `Missing article container: ${route}`);
   assert.match(html, /data-pixel-reader-bar/, `Missing codex toolbar: ${route}`);
+  assert.doesNotMatch(html, legacyEntry, `Link to a retired V2 entry: ${route}`);
+  assert.match(html, /<button\b[^>]*data-command-trigger/, `Missing reader search button: ${route}`);
   assert.match(html, /href="\/"[^>]*data-reader-home/, `Missing way back to world: ${route}`);
   const text = body
     .replace(
@@ -205,9 +209,10 @@ const index = readFileSync(join(dist, "posts/index.html"), "utf8");
 assert.match(home, /<html\b[^>]*\blang="zh-CN"/);
 assert.match(home, /id="pixel-journey-root"/);
 assert.doesNotMatch(home, /id="avatar-wrapper"/);
-for (const [id, href] of [["bag", "/posts/"], ["gallery", "/gallery/"], ["profile", "/about/"]]) {
-  const dialog = home.match(new RegExp(`<dialog id="world-${id}"[\\s\\S]*?<\\/dialog>`))?.[0];
-  assert(dialog?.includes(`href="${href}"`), `Missing homepage ${id} destination`);
+assert.doesNotMatch(home, legacyEntry, "Homepage links to a retired V2 entry");
+assert.match(home, /<button\b[^>]*data-command-trigger/, "Missing homepage search button");
+for (const id of ["bag", "gallery", "profile", "map", "book"]) {
+  assert(home.includes(`<dialog id="world-${id}"`), `Missing homepage ${id} dialog`);
 }
 const backpackBytes = readFileSync(join(dist, "posts-index.json"));
 const backpack = JSON.parse(backpackBytes);

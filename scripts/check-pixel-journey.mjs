@@ -255,8 +255,14 @@ export async function checkPixelJourney(page, routes, visit, width, artifactDir)
     return window.pixelSpaMarker;
   });
   // Navigate during the active flight so the existing swap cleanup is exercised.
-  await page.locator('#world-bag a[href="/posts/"]').evaluate(link => link.click());
-  await page.waitForURL(/\/posts\/$/);
+  await page.evaluate(path => {
+    const link = document.createElement("a");
+    link.href = path;
+    document.body.append(link);
+    link.click();
+    link.remove();
+  }, routes.memory);
+  await page.waitForURL(/\/posts\/claude-code-memory\/$/);
   assert.equal(await page.locator(".pj-secret-overlay").count(), 0);
   await surface.waitFor({ state: "detached" });
   assert.equal(await page.evaluate(() => window.pixelSpaMarker), navigationKey);
@@ -649,9 +655,13 @@ export async function checkDeferredAnalytics(page, routes, visit) {
     assert.deepEqual(requests, { ga4: 1, counts: 1 });
     await page.keyboard.press("Escape");
     await open("world-bag");
-    await page.locator('#world-bag a[href="/posts/"]').click();
-    await page.waitForURL(/\/posts\/$/);
-    await page.locator(".publication-index").first().waitFor();
+    const row = page.locator("#world-bag [data-bag-row]").first();
+    await row.waitFor();
+    await row.click();
+    const read = page.locator("#world-bag .px-bag-read");
+    if (await read.isVisible()) await read.click();
+    await page.waitForURL(/\/posts\/.+/);
+    await page.locator("#article").waitFor();
     await waitForPageLoad();
     await page.keyboard.press("Shift");
     await page.locator("#busuanzi-stats").waitFor();
@@ -862,14 +872,14 @@ export async function checkWorldHud(page, routes, visit, width, height, capture)
   assert.equal(await page.locator("[data-world-sound]").filter({ visible: true }).last().getAttribute("aria-pressed"), "true");
   await map.locator('button[type="submit"]').click();
   for (const [id, link] of [
-    ["bag", '.px-bag-index-link[href="/posts/"]'],
-    ["gallery", '[data-gallery-direct][href="/gallery/"]'],
-    ["profile", '[data-travel-panel="profile"] a[href="/about/"]'],
+    ["bag", '[data-bag-query]'],
+    ["gallery", '[data-gallery-album]'],
+    ["profile", '[data-profile-figure]'],
   ]) {
     await open("world-" + id).click();
     const shell = page.locator("#world-" + (mobile ? "bag" : id));
     assert(await shell.evaluate(el => el.matches(":modal")));
-    await shell.locator(link).waitFor();
+    await shell.locator(link).first().waitFor();
     await page.keyboard.press("Escape");
     await shell.waitFor({ state: "hidden" });
   }

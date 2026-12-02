@@ -2,13 +2,14 @@
 import { ClientRouter } from "astro:transitions";
 import { getCollection } from "astro:content";
 import CommandPalette from "@/components/command/CommandPalette";
-import { sections, type Destination } from "@/components/command/navigation";
+import { worldDestinations, type Destination } from "@/components/command/navigation";
 import { describeAlbum } from "@/components/gallery/data";
 import gallery from "@/generated/gallery-manifest.json";
 import postFilter from "@/utils/postFilter";
 import { slugifyStr } from "@/utils/slugify";
 import textFont from "@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2?url";
 import { SITE } from "@/config";
+import { worldHref } from "@/utils/world-links";
 import "@/styles/global.css";
 
 const googleSiteVerification = import.meta.env.PUBLIC_GOOGLE_SITE_VERIFICATION;
@@ -50,19 +51,15 @@ for (const post of await getCollection("blog", postFilter)) {
   }
 }
 const destinations: Destination[] = [
-  ...sections.filter(({ href }) => href !== "/archives/" || SITE.showArchives)
-    .map(section => ({ ...section, section: "页面" as const })),
-  { title: "首页", href: "/", section: "页面" },
-  { title: "标签索引", href: "/tags/", section: "页面", keywords: "topics 标签" },
-  { title: "完整搜索", href: "/search/", section: "页面" },
+  ...worldDestinations,
   ...gallery.albums.map(album => ({
     title: describeAlbum(album).name,
-    href: album.href,
+    href: worldHref({ panel: "gallery", album: album.slug }),
     section: "相册" as const,
     keywords: `${album.metadata.title || album.directory} ${describeAlbum(album).countryLabel}`,
   })),
   ...[...tags.entries()].sort((a, b) => b[1].count - a[1].count).slice(0, 12)
-    .map(([slug, tag]) => ({ title: tag.title, href: `/tags/${encodeURIComponent(slug)}/`, section: "标签" as const })),
+    .map(([, tag]) => ({ title: tag.title, href: worldHref({ panel: "bag", tag: tag.title }), section: "标签" as const })),
 ];
 
 const structuredData = pubDatetime ? {

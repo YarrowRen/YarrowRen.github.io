@@ -1,10 +1,14 @@
 ---
 import Icon from "@/components/icons/Icon.astro";
-import { sections } from "@/components/command/navigation";
 import { SITE } from "@/config";
 
 const pathname = Astro.url.pathname.replace(/\/?$/, "/");
-const links = sections.filter(
+const links = [
+  { title: "文章", href: "/posts/" },
+  { title: "画廊", href: "/gallery/" },
+  { title: "归档", href: "/archives/" },
+  { title: "关于", href: "/about/" },
+].filter(
   ({ href }) => href !== "/archives/" || SITE.showArchives
 );
 const isCurrent = (href: string) =>

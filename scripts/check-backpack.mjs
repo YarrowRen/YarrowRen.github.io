@@ -175,9 +175,9 @@ export async function checkBackpack(page, routes, visit, width, height, theme, c
       await page.keyboard.press("ArrowRight");
       const photo = bag.getByRole("tab", { name: "相册" });
       assert.equal(await photo.getAttribute("aria-selected"), "true");
-      await bag.locator("#bag-panel-gallery [data-gallery-direct]").waitFor();
+      await bag.locator("#bag-panel-gallery [data-gallery-album]").first().waitFor();
       await bag.getByRole("tab", { name: "档案" }).click();
-      await bag.locator("#bag-panel-profile a[href='/about/']").waitFor();
+      await bag.locator("#bag-panel-profile [data-profile-figure]").waitFor();
       await bagTab.click();
     }
 

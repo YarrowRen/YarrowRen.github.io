@@ -4,6 +4,7 @@ import { navigate } from "astro:transitions/client";
 import { icons, type IconName } from "../icons/registry";
 import { copyTextToClipboard } from "@/scripts/clipboard";
 import { getPagefind } from "@/utils/pagefind";
+import { openWorldHere, worldHref } from "@/utils/world-links";
 import type { Destination } from "./navigation";
 
 interface ExcerptPart {
@@ -149,7 +150,9 @@ export default function CommandPalette({
       if (!element || element.open || typeof element.showModal !== "function")
         return false;
       document.querySelector<HTMLDialogElement>(".nav-drawer[open]")?.close();
-      document.querySelector<HTMLDialogElement>("[data-pixel-window][open]")?.close();
+      document
+        .querySelector<HTMLDialogElement>("[data-pixel-window][open]")
+        ?.close();
       setIsReading(!!document.querySelector("main[data-reading]"));
       setQuery("");
       setFound(undefined);
@@ -231,13 +234,8 @@ export default function CommandPalette({
   function run(item: Item | undefined, origin?: MouseEvent | KeyboardEvent) {
     if (!item) return;
     if ("href" in item) {
-      if (item.group === "文章")
-        sessionStorage.setItem(
-          "backUrl",
-          `/search/?${new URLSearchParams({ q: term })}`
-        );
       dialog.current?.close();
-      void navigate(item.href);
+      if (!openWorldHere(item.href)) void navigate(item.href);
       return;
     }
     if (item.action === "copy") {
@@ -313,7 +311,7 @@ export default function CommandPalette({
             aria-activedescendant={
               open && selected >= 0 ? `command-option-${selected}` : undefined
             }
-            placeholder="搜索文章或跳转页面…"
+            placeholder="搜索文章或打开面板…"
             autoComplete="off"
             value={query}
             onChange={event => {
@@ -389,14 +387,20 @@ export default function CommandPalette({
             <kbd>↑</kbd>
             <kbd>↓</kbd> 选择 <kbd>↵</kbd> 打开 <kbd>Esc</kbd> 关闭
           </span>
-          <a
-            href={
-              term ? `/search/?${new URLSearchParams({ q: term })}` : "/search/"
-            }
-            onClick={() => dialog.current?.close()}
+          <button
+            type="button"
+            onClick={() => {
+              dialog.current?.close();
+              const href = worldHref({
+                panel: "bag",
+                query: term,
+                focusSearch: true,
+              });
+              if (!openWorldHere(href)) void navigate(href);
+            }}
           >
-            完整搜索 <Glyph name="arrow-up-right" />
-          </a>
+            在背包中搜索 <Glyph name="arrow-up-right" />
+          </button>
         </div>
       </div>
     </dialog>

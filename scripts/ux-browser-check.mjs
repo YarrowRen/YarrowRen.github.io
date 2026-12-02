@@ -15,6 +15,7 @@ import {
 } from "./check-gallery.mjs";
 import { checkBackpack } from "./check-backpack.mjs";
 import { checkTravelPanels } from "./check-travel-panels.mjs";
+import { checkReaderSeams, checkWorldLinks } from "./check-v3-refinements.mjs";
 import { captureReader, checkReader } from "./check-reader.mjs";
 import {
   checkDeferredAnalytics,
@@ -495,14 +496,18 @@ async function inspectMangaImages(page) {
   ]) {
     const image = page.locator(".reading-image-trigger > " + selector);
     const geometry = await image.evaluate(img => {
-      const article = img.closest(".prose").getBoundingClientRect();
+      const article = img.closest(".prose");
+      const frame = article.getBoundingClientRect();
+      const { paddingLeft, paddingRight } = getComputedStyle(article);
+      const contentLeft = frame.left + parseFloat(paddingLeft);
+      const contentWidth = frame.width - parseFloat(paddingLeft) - parseFloat(paddingRight);
       const trigger = img.parentElement;
       const box = img.getBoundingClientRect();
       return {
-        widthRatio: box.width / article.width,
-        centerOffset: box.x + box.width / 2 - (article.x + article.width / 2),
+        widthRatio: box.width / contentWidth,
+        centerOffset: box.x + box.width / 2 - (contentLeft + contentWidth / 2),
         triggerWidthRatio:
-          trigger.getBoundingClientRect().width / article.width,
+          trigger.getBoundingClientRect().width / contentWidth,
         triggerPointer: getComputedStyle(trigger).pointerEvents,
         imagePointer: getComputedStyle(img).pointerEvents,
       };
@@ -615,10 +620,9 @@ async function inspectChineseShell(page, name, width) {
 async function inspectLaptopLayout(page, name) {
   const layout = await page.locator("#main-content").evaluate(main => {
     const body = main.getBoundingClientRect();
-    const { paddingLeft, paddingRight } = getComputedStyle(main);
-    const article = main
-      .querySelector(".reading-body")
-      ?.getBoundingClientRect();
+    const articleElement = main.querySelector(".reading-body");
+    const { paddingLeft, paddingRight } = getComputedStyle(articleElement ?? main);
+    const article = articleElement?.getBoundingClientRect();
     const rail = main.querySelector(".reading-rail")?.getBoundingClientRect();
     return {
       outerWidth: body.width,
@@ -760,7 +764,7 @@ async function inspectRoutes() {
           } catch (error) {
             result.error = error.message;
             result.stack = error.stack;
-            process.stderr.write(`${label}: ${error.message}\n`);
+            process.stderr.write(`${label}: ${error.stack ?? error.message}\n`);
           }
         }
       }
@@ -781,7 +785,7 @@ async function runCheck(width, name, work) {
   } catch (error) {
     result.error = error.message;
     result.stack = error.stack;
-    process.stderr.write(`${label}: ${error.message}\n`);
+    process.stderr.write(`${label}: ${error.stack ?? error.message}\n`);
   }
 }
 
@@ -899,6 +903,29 @@ async function checkTravelViews() {
         await runCheck(width, `Phase 3 travel gallery and profile ${theme}`, () =>
           checkTravelPanels(page, routes, visit, width, height, theme, take)
         );
+      } finally {
+        await context.close();
+      }
+    }
+  }
+}
+
+async function checkV3Refinements() {
+  for (const width of [390, 768, 1024, 1280, 1440]) {
+    const height = width === 390 ? 844 : 900;
+    for (const theme of (width === 390 || width === 1440 ? themes : ["light"])) {
+      const context = await setupContext(theme, width, height);
+      try {
+        const page = await context.newPage();
+        track(page);
+        const take = process.env.UX_NO_SCREENSHOTS ? undefined : file => capture(page, file);
+        await runCheck(width, `Phase 3.5 codex frame alignment ${theme}`, () =>
+          checkReaderSeams(page, routes, visit, width, height, theme, take)
+        );
+        if (theme === "light" && (width === 390 || width === 1440))
+          await runCheck(width, "Phase 3.5 pixel destinations and gallery retry", () =>
+            checkWorldLinks(page, routes, visit)
+          );
       } finally {
         await context.close();
       }
@@ -1092,7 +1119,8 @@ async function checkInteractions() {
           await input.fill("Wellington");
           await page.getByRole("option", { name: /惠灵顿, 相册/ }).waitFor();
           await page.keyboard.press("Enter");
-          await page.waitForURL(/\/gallery\/NZ%20-%20Wellington\//);
+          await page.waitForURL(/\/\?panel=gallery&album=nz-wellington$/);
+          await page.locator("[data-gallery-name]", { hasText: "惠灵顿" }).waitFor();
         }
       );
 
@@ -1335,6 +1363,7 @@ try {
       await checkPixelWorldViews();
       await checkBackpackViews();
       await checkTravelViews();
+      await checkV3Refinements();
       await checkInteractions();
     }
     await checkReader({ routes, setupContext, visit, track, check: runCheck });
