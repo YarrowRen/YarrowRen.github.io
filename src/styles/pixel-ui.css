@@ -19,7 +19,7 @@
   --px-icon-green: #497f87;
   --px-frame-img: url("/pixel-journey/ui/frame-day.png");
   --px-frame-slice: 10;
-  --px-frame-width: 14px;
+  --px-frame-width: 20px;
   --px-btn-img: url("/pixel-journey/ui/btn-day.png");
   --px-btn-active-img: url("/pixel-journey/ui/btn-day-active.png");
   --px-oct-crouch-img: url("/pixel-journey/ui/btn-oct-crouch-day.png");
@@ -66,7 +66,7 @@
   --px-icon-green: #72a6a2;
   --px-frame-img: url("/pixel-journey/ui/frame-night.png");
   --px-frame-slice: 12;
-  --px-frame-width: 22px;
+  --px-frame-width: 24px;
   --px-btn-img: url("/pixel-journey/ui/btn-night.png");
   --px-btn-active-img: url("/pixel-journey/ui/btn-night-active.png");
   --px-oct-crouch-img: url("/pixel-journey/ui/btn-oct-crouch-night.png");
@@ -154,10 +154,10 @@ body:has([data-pixel-world]) {
   position: absolute;
   z-index: -1;
   inset: 0;
-  border: 10px solid transparent;
+  border: 16px solid transparent;
   border-image-source: var(--px-btn-img);
   border-image-slice: 8 fill;
-  border-image-width: 10px;
+  border-image-width: 16px;
   border-image-repeat: stretch;
   image-rendering: pixelated;
   filter: drop-shadow(0 2px 0 rgba(14, 19, 27, 0.34));
@@ -330,7 +330,7 @@ body:has([data-pixel-world]) {
   display: grid;
   grid-template-columns: repeat(4, 96px);
   gap: 9px;
-  padding: 10px;
+  padding: 14px;
   --px-face: var(--px-paper);
 }
 .px-dock .px-button {
@@ -382,7 +382,7 @@ body:has([data-pixel-world]) {
   max-inline-size: calc(100% - 30px);
   inline-size: 510px;
   max-block-size: calc(100dvh - 32px);
-  overflow: auto;
+  overflow: visible;
   background: transparent;
   border: 0;
   padding: 0;
@@ -406,7 +406,7 @@ body:has([data-pixel-world]) {
   }
 }
 .px-window-frame {
-  padding: 10px 12px 12px;
+  padding: 12px 14px 14px;
 }
 .px-window-title {
   display: flex;
@@ -428,6 +428,8 @@ body:has([data-pixel-world]) {
   padding: 0;
 }
 .px-window-body {
+  max-block-size: calc(100dvh - 120px);
+  overflow: auto;
   padding: 16px;
 }
 .px-city-list,
