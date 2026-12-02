@@ -125,8 +125,13 @@ for (const path of [...art].sort()) {
   assert.deepEqual(after.info, before.info, path + " image dimensions");
   assert(before.data.equals(after.data), path + " RGBA pixels changed");
   const destination = join(output, path);
-  await mkdir(dirname(destination), { recursive: true });
-  await writeFile(destination, data);
+  const installed = await readFile(destination).catch(error => {
+    if (error.code !== "ENOENT") throw error;
+  });
+  if (!installed?.equals(data)) {
+    await mkdir(dirname(destination), { recursive: true });
+    await writeFile(destination, data);
+  }
   files.push({
     path,
     before: input.length,

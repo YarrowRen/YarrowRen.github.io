@@ -13,7 +13,8 @@ export class StreetLife {
   private atlas = new Map<string, NpcArt>();
   private pending = new Map<string, Promise<void>>();
   private elapsed = 0;
-  visible: { id: string; lantern: boolean; y: number }[] = [];
+  private previousPlayerX?: number;
+  visible: { id: string; lantern: boolean; y: number; x: number; flash: boolean }[] = [];
 
   constructor(
     private world: WorldAssembler,
@@ -57,8 +58,11 @@ export class StreetLife {
     if (!reduced) this.elapsed += dt;
   }
 
-  draw(view: View, theme: Theme) {
+  draw(view: View, theme: Theme, player: { travelX: number; y: number; grounded: boolean }) {
     this.visible = [];
+    const previousX = this.previousPlayerX ?? player.travelX;
+    this.previousPlayerX = player.travelX;
+    const delta = player.travelX - previousX;
     const { ctx, cameraX, width, reduced } = view;
     const time = reduced ? 0 : this.elapsed;
     const { palette, themes } = this.world.manifest;
@@ -82,11 +86,21 @@ export class StreetLife {
           const {
             frameWidth,
             frameHeight,
+            pixelDensity = 1,
             fps,
             frames,
             lanternAnchor,
+            crossingFlash,
             motion,
           } = npc.config;
+          const period = this.world.width;
+          const gap = wrap(worldX - player.travelX + period / 2, period) - period / 2;
+          const previousGap = gap + delta;
+          const flash = !!crossingFlash && !reduced && !player.grounded &&
+            player.y <= y - 28 && Math.abs(delta) < 12 &&
+            ((previousGap >= 0 && gap < 0) || (previousGap <= 0 && gap > 0));
+          const spriteWidth = frameWidth / pixelDensity;
+          const spriteHeight = frameHeight / pixelDensity;
           const animate =
             !reduced && (motion === "wave" || (moving && progress < 1));
           const frame = animate ? Math.floor(time * fps) % frames : 0;
@@ -101,11 +115,17 @@ export class StreetLife {
             0,
             frameWidth,
             frameHeight,
-            -Math.floor(frameWidth / 2),
-            -frameHeight,
-            frameWidth,
-            frameHeight
+            -Math.floor(spriteWidth / 2),
+            -spriteHeight,
+            spriteWidth,
+            spriteHeight
           );
+          if (flash && crossingFlash) {
+            const [x, top] = crossingFlash;
+            ctx.fillStyle = palette.white;
+            ctx.fillRect(x, top, 1, 1);
+            ctx.fillRect(x + 1, top - 1, 1, 1);
+          }
           if (theme === "dark" && lanternAnchor) {
             const [x, top] = lanternAnchor;
             ctx.fillStyle = palette.ochre;
@@ -122,6 +142,8 @@ export class StreetLife {
             id: spawn.id,
             lantern: theme === "dark" && !!lanternAnchor,
             y,
+            x: worldX,
+            flash,
           });
           screen += this.world.width;
         }

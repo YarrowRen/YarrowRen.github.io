@@ -533,8 +533,8 @@
       "id": "yarrow",
       "label": "Yarrow",
       "sprite": "sheet.png",
-      "frameWidth": 32,
-      "frameHeight": 32,
+      "frameWidth": 64,
+      "frameHeight": 64,
       "footOffsetY": 2,
       "animations": {
         "idle": {
@@ -564,22 +564,23 @@
           "fps": 3
         }
       },
+      "pixelDensity": 2,
       "umbrellaAnchor": {
         "idle": [
-          2,
-          -39
+          0,
+          -35
         ],
         "walk": [
-          2,
-          -38
+          1,
+          -35
         ],
         "crouch": [
-          3,
-          -32
+          2,
+          -30
         ],
         "jump": [
-          3,
-          -42
+          1,
+          -36
         ]
       }
     }
@@ -618,7 +619,7 @@
   },
   "umbrella": {
     "sprite": "umbrella.png",
-    "frameSize": 16,
+    "frameSize": 24,
     "rain": 0,
     "snow": 1
   },
@@ -627,18 +628,20 @@
       "id": "akiba-maid",
       "label": "秋叶原女仆",
       "sprite": "sheet.png",
-      "frameWidth": 20,
-      "frameHeight": 24,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "pixelDensity": 2,
       "frames": 4,
       "fps": 3,
       "motion": "wave"
     },
     "harbor-visitor": {
       "id": "harbor-visitor",
-      "label": "港口游客",
+      "label": "港口水手服少女",
       "sprite": "sheet.png",
-      "frameWidth": 20,
-      "frameHeight": 24,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "pixelDensity": 2,
       "frames": 4,
       "fps": 6
     },
@@ -646,43 +649,51 @@
       "id": "kimono-man",
       "label": "和服男子",
       "sprite": "sheet.png",
-      "frameWidth": 20,
-      "frameHeight": 24,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "pixelDensity": 2,
       "frames": 4,
       "fps": 6,
       "lanternAnchor": [
-        7,
-        -10
+        8,
+        -9
       ]
     },
     "kimono-woman": {
       "id": "kimono-woman",
       "label": "和服女子",
       "sprite": "sheet.png",
-      "frameWidth": 20,
-      "frameHeight": 24,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "pixelDensity": 2,
       "frames": 4,
       "fps": 6,
       "lanternAnchor": [
-        7,
-        -10
+        9,
+        -9
       ]
     },
     "osaka-local": {
       "id": "osaka-local",
       "label": "大阪大哥",
       "sprite": "sheet.png",
-      "frameWidth": 20,
-      "frameHeight": 24,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "pixelDensity": 2,
       "frames": 4,
-      "fps": 6
+      "fps": 6,
+      "crossingFlash": [
+        2,
+        -18
+      ]
     },
     "salaryman": {
       "id": "salaryman",
       "label": "提公文包的上班族",
       "sprite": "sheet.png",
-      "frameWidth": 20,
-      "frameHeight": 24,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "pixelDensity": 2,
       "frames": 4,
       "fps": 6
     }

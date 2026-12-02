@@ -167,8 +167,8 @@ export async function mountPixelJourney(
       y: player.y,
       facing: player.facing,
       grounded: player.grounded,
-      frameWidth: character.config.frameWidth,
-      frameHeight: character.config.frameHeight,
+      frameWidth: character.config.frameWidth / (character.config.pixelDensity ?? 1),
+      frameHeight: character.config.frameHeight / (character.config.pixelDensity ?? 1),
       groundY: manifest.groundY,
       viewWidth: width,
       anchor,
@@ -211,7 +211,7 @@ export async function mountPixelJourney(
     }
     scene.worldLayers(player, weather, blend, theme, still);
     const view = scene.view(player, still);
-    street.draw(view, theme);
+    street.draw(view, theme, player);
     if (companion && companionConfig) {
       scene.drawCharacter(
         companion,

@@ -48,6 +48,7 @@ export interface CharacterConfig {
   sprite: string;
   frameWidth: number;
   frameHeight: number;
+  pixelDensity?: 1 | 2;
   footOffsetY: number;
   animations: Record<"idle" | "walk" | "jump_up" | "jump_fall", Clip> &
     Partial<Record<"run" | "land" | "crouch", Clip>>;
@@ -71,10 +72,12 @@ export interface NpcConfig {
   sprite: string;
   frameWidth: number;
   frameHeight: number;
+  pixelDensity?: 1 | 2;
   frames: number;
   fps: number;
   motion?: "wave";
   lanternAnchor?: [number, number];
+  crossingFlash?: [number, number];
 }
 export interface NpcSpawn {
   id: string;

@@ -4,6 +4,8 @@ import type { Character, LayerId, Theme } from "./types";
 import type { WeatherSystem } from "./weather";
 import type { WorldAssembler, ZoneBlend } from "./world";
 
+const pixelDensity = 2;
+
 export interface View {
   ctx: CanvasRenderingContext2D;
   width: number;
@@ -47,6 +49,7 @@ export class Scene {
   private top = 0;
   private viewportWidth = 0;
   private viewportHeight = 0;
+  private logicalWidth = 1;
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -68,27 +71,31 @@ export class Scene {
       camera.minimumScale,
       Math.ceil(height / virtualHeight)
     );
-    this.canvas.width = Math.max(1, Math.ceil(width / this.scale));
-    this.canvas.height = virtualHeight;
+    this.logicalWidth = Math.max(1, Math.ceil(width / this.scale));
+    this.canvas.width = this.logicalWidth * pixelDensity;
+    this.canvas.height = virtualHeight * pixelDensity;
     this.top =
       -Math.round(
         (Math.max(0, virtualHeight * this.scale - height) *
           camera.verticalCropBias) /
           this.scale
       ) * this.scale;
-    this.canvas.style.width = this.canvas.width * this.scale + "px";
+    this.canvas.style.width = this.logicalWidth * this.scale + "px";
     this.canvas.style.height = virtualHeight * this.scale + "px";
     this.canvas.style.top = this.top + "px";
+    // Keep the camera, landmark layers and particles in world coordinates.
+    // Detailed atlases can address the half pixels between those coordinates.
+    this.context.setTransform(pixelDensity, 0, 0, pixelDensity, 0, 0);
     this.context.imageSmoothingEnabled = false;
-    this.anchor = Math.round(this.canvas.width * camera.anchor);
+    this.anchor = Math.round(this.logicalWidth * camera.anchor);
     return true;
   }
 
   view(player: Player, reduced: boolean): View {
     return {
       ctx: this.context,
-      width: this.canvas.width,
-      height: this.canvas.height,
+      width: this.logicalWidth,
+      height: this.world.manifest.virtualHeight,
       scale: this.scale,
       top: this.top,
       cameraX: player.travelX - this.anchor,
@@ -100,7 +107,7 @@ export class Scene {
   jumpClearance(character: Character) {
     return (
       Math.ceil(-this.top / this.scale) +
-      character.config.frameHeight -
+      character.config.frameHeight / (character.config.pixelDensity ?? 1) -
       character.config.footOffsetY +
       2
     );
@@ -113,7 +120,7 @@ export class Scene {
       y:
         rect.top +
         (player.y -
-          character.config.frameHeight / 2 +
+          character.config.frameHeight / (2 * (character.config.pixelDensity ?? 1)) +
           character.config.footOffsetY) *
           this.scale,
     };
@@ -131,7 +138,7 @@ export class Scene {
 
   private layer(id: LayerId, offset: number, theme: Theme) {
     const left = Math.round(offset);
-    const right = left + this.canvas.width;
+    const right = left + this.logicalWidth;
     const { width, pieces } = this.world;
     for (
       let base = Math.floor(left / width) * width;
@@ -155,7 +162,8 @@ export class Scene {
   ) {
     const { manifest } = this.world;
     const ctx = this.context;
-    const { width, height } = this.canvas;
+    const width = this.logicalWidth;
+    const height = manifest.virtualHeight;
     const sky = manifest.themes[theme].sky;
     const from = blend.from.config.atmosphere;
     const to = blend.to.config.atmosphere;
@@ -192,8 +200,10 @@ export class Scene {
     y = player.y,
     companion = false
   ) {
-    const { animations, frameWidth, frameHeight, footOffsetY } =
+    const { animations, frameWidth, frameHeight, footOffsetY, pixelDensity = 1 } =
       character.config;
+    const width = frameWidth / pixelDensity;
+    const height = frameHeight / pixelDensity;
     const fast = Math.abs(player.vx) > this.world.manifest.physics.walkSpeed;
     let clip = animations[player.animation];
     let time = player.animationTime;
@@ -217,7 +227,7 @@ export class Scene {
     const frame = hold ? clamp(ticks, 0, clip.frames - 1) : ticks % clip.frames;
     const ctx = this.context;
     ctx.save();
-    ctx.translate(Math.round(x), Math.round(y) - frameHeight + footOffsetY);
+    ctx.translate(Math.round(x), Math.round(y) - height + footOffsetY);
     ctx.scale(player.facing, 1);
     ctx.drawImage(
       character.art,
@@ -225,10 +235,10 @@ export class Scene {
       clip.row * frameHeight,
       frameWidth,
       frameHeight,
-      -Math.floor(frameWidth / 2),
+      -Math.floor(width / 2),
       0,
-      frameWidth,
-      frameHeight
+      width,
+      height
     );
     ctx.restore();
   }

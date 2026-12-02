@@ -112,7 +112,8 @@ function watchGameResources() {
         lastFrame = running;
         frameDraws = [];
       }
-      if (src && frameDraws.length < 80) frameDraws.push({ src, sx });
+      if (src && frameDraws.length < 80)
+        frameDraws.push({ src, sx, sourceWidth: args[3], drawWidth: args[7] });
     } else if (src) {
       darkSources.set(this.canvas, src);
     }
@@ -142,6 +143,15 @@ export async function checkPixelJourney(page, routes, visit, width, artifactDir)
     return image.top <= area.top && image.bottom >= area.bottom;
   });
   assert(coverage, "The canvas covers the full stage without empty bands");
+  const backing = await surface.evaluate(el => {
+    const ctx = el.getContext("2d");
+    return { height: el.height, scale: ctx.getTransform().a, smoothing: ctx.imageSmoothingEnabled };
+  });
+  assert.deepEqual(backing, { height: 320, scale: 2, smoothing: false });
+  await page.waitForFunction(() => window.journeyDraws().some(
+    ({ src, sourceWidth, drawWidth }) => src.endsWith("/characters/yarrow/sheet.png") &&
+      sourceWidth === 64 && drawWidth === 32
+  ));
   await page.waitForFunction(
     () => performance.getEntriesByName("first-contentful-paint").length
   );
@@ -161,6 +171,7 @@ export async function checkPixelJourney(page, routes, visit, width, artifactDir)
       }));
     return { firstPaint, ready, assets, cls: window.journeyCLS };
   });
+  assert.ok(initial.assets.every(({ path }) => !path.includes("heroine-")));
   assert(initial.ready >= initial.firstPaint, "The placeholder painted first");
   assert(initial.ready - initial.firstPaint <= 1000, JSON.stringify(initial));
   assert.equal(initial.cls, 0);
@@ -261,24 +272,36 @@ async function captureSheets(directory) {
   const manifest = JSON.parse(await readFile("src/lib/pixel-journey/manifest.json", "utf8"));
   const entries = Object.values(manifest.npcs);
   const matte = "#e0e5e4";
-  const crop = (file, box) => sharp(join(base, file)).extract(box)
-    .resize(box.width * 6, box.height * 6, { kernel: "nearest" }).flatten({ background: matte }).png().toBuffer();
-  const pose = await crop("characters/yarrow/sheet.png", { left: 0, top: 128, width: 64, height: 32 });
-  const umbrella = await crop("gear/umbrella.png", { left: 0, top: 0, width: 32, height: 16 });
-  await sharp({ create: { width: 608, height: 224, channels: 3, background: matte } })
-    .composite([{ input: pose, left: 12, top: 16 }, { input: umbrella, left: 404, top: 16 }])
+  const crop = (file, box, scale = 6) => sharp(join(base, file)).extract(box)
+    .resize(box.width * scale, box.height * scale, { kernel: "nearest" }).flatten({ background: matte }).png().toBuffer();
+  const { frameWidth, frameHeight, animations } = manifest.characters.yarrow;
+  const { frameSize, sprite } = manifest.umbrella;
+  const crouch = animations.crouch;
+  const poseWidth = frameWidth * crouch.frames;
+  const pose = await crop("characters/yarrow/sheet.png", {
+    left: 0, top: frameHeight * crouch.row, width: poseWidth, height: frameHeight,
+  });
+  const umbrella = await crop("gear/" + sprite, { left: 0, top: 0, width: frameSize * 2, height: frameSize }, 12);
+  await sharp({ create: {
+    width: poseWidth * 6 + frameSize * 24 + 32, height: frameHeight * 6 + 32,
+    channels: 3, background: matte,
+  } })
+    .composite([{ input: pose, left: 12, top: 16 }, { input: umbrella, left: poseWidth * 6 + 20, top: 16 }])
     .png().toFile(join(directory, "yarrow-crouch-umbrella-6x.png"));
   const tiles = [];
+  const strideX = Math.max(...entries.map(({ frameWidth, frames }) => frameWidth * frames)) * 6 + 20;
+  const strideY = Math.max(...entries.map(({ frameHeight }) => frameHeight)) * 6 + 34;
   for (const [index, config] of entries.entries()) {
-    const left = 12 + index % 2 * 500;
-    const top = 12 + Math.floor(index / 2) * 178;
+    const left = 12 + index % 2 * strideX;
+    const top = 12 + Math.floor(index / 2) * strideY;
     const file = "npcs/" + config.id + "/" + config.sprite;
     tiles.push({ input: await crop(file, { left: 0, top: 0, width: config.frameWidth * config.frames,
       height: config.frameHeight }), left, top: top + 22 });
     const label = await sharp({ text: { text: `<span foreground="#263749">${config.label}  ${config.id}</span>`, font: "sans 12", rgba: true } }).png().toBuffer();
     tiles.push({ input: label, left, top });
   }
-  await sharp({ create: { width: 1004, height: 548, channels: 3, background: matte } })
+  await sharp({ create: { width: strideX * 2 + 4, height: strideY * Math.ceil(entries.length / 2) + 14,
+    channels: 3, background: matte } })
     .composite(tiles).png().toFile(join(directory, "four-cities-npcs-6x.png"));
 }
 
@@ -309,11 +332,13 @@ async function checkJourneyUpgrades(page, surface, width, directory) {
   await page.keyboard.up("ArrowDown");
   await wait(() => window.journeyGame.inspect().umbrella?.pose === "idle");
   assert.ok(crouchedUmbrella.y > (await inspect()).umbrella.y);
-  await wait(() => window.journeyDraws().some(({ src, sx }) => src.endsWith("/gear/umbrella.png") && sx === 0));
+  await wait(() => window.journeyDraws().some(({ src, sx, sourceWidth, drawWidth }) =>
+    src.endsWith("/gear/umbrella.png") && sx === 0 && sourceWidth === 24 && drawWidth === 24));
   await screenshot("rain-umbrella");
   await setWeather("snow");
   await wait(() => window.journeyGame.inspect().umbrella?.weather === "snow" &&
-    window.journeyDraws().some(({ src, sx }) => src.endsWith("/gear/umbrella.png") && sx === 16));
+    window.journeyDraws().some(({ src, sx, sourceWidth, drawWidth }) =>
+      src.endsWith("/gear/umbrella.png") && sx === 24 && sourceWidth === 24 && drawWidth === 24));
   await setWeather("clear");
   await wait(() => !window.journeyGame.inspect().umbrella);
   await wait(() => window.journeyGame.inspect().npcs.some(npc => npc.id === "salaryman" && npc.y === 137));
@@ -337,13 +362,17 @@ async function checkJourneyUpgrades(page, surface, width, directory) {
   if (touch) {
     const buttons = await page.locator(".pj-touch button").evaluateAll(elements => elements.map(button => {
       const box = button.getBoundingClientRect();
-      return { direction: button.dataset.action, w: box.width, h: box.height, x: box.left, y: box.top };
+      const stage = button.closest(".pj-stage").getBoundingClientRect();
+      return { direction: button.dataset.action, w: box.width, h: box.height,
+        x: box.left, y: box.top, right: stage.right - box.right,
+        bottom: stage.bottom - box.bottom, inset: parseFloat(getComputedStyle(button, "::before").top) };
     }));
     assert.equal(buttons.length, 4);
     assert.ok(buttons.every(({ w, h }) => w >= 44 && h >= 44));
     const byDirection = Object.fromEntries(buttons.map(button => [button.direction, button]));
-    assert.ok(byDirection.left.x < byDirection.up.x && byDirection.up.x < byDirection.right.x);
-    assert.ok(byDirection.up.y < byDirection.left.y && byDirection.left.y < byDirection.down.y);
+    assert.ok(byDirection.left.x < byDirection.down.x && byDirection.down.x < byDirection.right.x);
+    assert.ok(byDirection.up.x - byDirection.right.x > 100 && byDirection.up.right <= 6);
+    assert.ok(buttons.every(({ y, bottom, inset }) => y === byDirection.up.y && bottom <= 4 && inset >= 6));
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
   }
 
@@ -366,16 +395,36 @@ async function checkJourneyUpgrades(page, surface, width, directory) {
       const draws = window.journeyDraws();
       const hero = draws.findIndex(({ src }) => src.endsWith("/characters/yarrow/sheet.png"));
       return ids.every(id => state.npcs.some(npc => npc.id === id && (npc.y === state.groundY - 3 || (id.startsWith("kimono-") && npc.y === state.groundY - 6)) &&
-        npc.lantern === (theme === "dark")) && draws.slice(0, hero).some(({ src }) => src.endsWith("/npcs/" + id + "/sheet.png")));
+        npc.lantern === (theme === "dark")) && draws.slice(0, hero).some(({ src, sourceWidth, drawWidth }) =>
+          src.endsWith("/npcs/" + id + "/sheet.png") && sourceWidth === 64 && drawWidth === 32));
     }, { ids, theme });
     observed[id] = (await inspect()).npcs;
     if (id === "kyoto") await screenshot("kyoto-npc-lanterns");
+    if (id === "tokyo-yokohama") await screenshot("yokohama-npc");
     if (id === "osaka") await screenshot("osaka-npc");
     if (id === "tokyo-east") await screenshot("akihabara-npc");
   }
 
-  await go("tokyo-east");
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  if (!touch) {
+    // Start behind Osaka's moving NPC and cross above him during a second jump.
+    await go("osaka", 520);
+    const local = await inspect();
+    const npc = local.npcs.find(({ id }) => id === "osaka-local");
+    await go("osaka", 520 + npc.x - local.x - 18);
+    await surface.focus();
+    await page.keyboard.down("Space");
+    await wait(() => window.journeyGame.inspect().y < 119);
+    await page.keyboard.up("Space");
+    await page.keyboard.down("w");
+    await wait(() => window.journeyGame.inspect().airJumpUsed);
+    await page.keyboard.down("ArrowRight");
+    await page.waitForFunction(() => window.journeyGame.inspect().npcs.some(({ flash }) => flash), null, { timeout: 2500 });
+    await page.keyboard.up("ArrowRight");
+    await page.keyboard.up("w");
+    await wait(() => window.journeyGame.inspect().npcs.every(({ flash }) => !flash));
+  }
+  await go("tokyo-east");
   await surface.focus();
   await page.keyboard.down("Space");
   await wait(() => {

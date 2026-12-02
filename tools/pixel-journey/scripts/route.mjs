@@ -74,22 +74,28 @@ export const connectors = [
 ];
 export const yarrow = {
   id: 'yarrow', label: 'Yarrow', ...character, sprite: 'sheet.png',
+  frameWidth: 64, frameHeight: 64, pixelDensity: 2,
   animations: { ...character.animations, crouch: { row: 4, frames: 2, fps: 3 } },
-  umbrellaAnchor: { idle: [2, -39], walk: [2, -38], crouch: [3, -32], jump: [3, -42] },
+  umbrellaAnchor: { idle: [0, -35], walk: [1, -35], crouch: [2, -30], jump: [1, -36] },
 };
-export const umbrella = { sprite: 'umbrella.png', frameSize: 16, rain: 0, snow: 1 };
+export const umbrella = { sprite: 'umbrella.png', frameSize: 24, rain: 0, snow: 1 };
 
 const npc = (id, label, extras = {}) => ({
-  id, label, sprite: 'sheet.png', frameWidth: 20, frameHeight: 24, frames: 4, fps: 6, ...extras,
+  id, label, sprite: 'sheet.png', frameWidth: 64, frameHeight: 64, pixelDensity: 2, frames: 4, fps: 6, ...extras,
 });
 export const npcs = [
   npc('akiba-maid', '秋叶原女仆', { fps: 3, motion: 'wave' }),
   npc('salaryman', '提公文包的上班族'),
-  npc('harbor-visitor', '港口游客'),
-  npc('kimono-woman', '和服女子', { lanternAnchor: [7, -10] }),
-  npc('kimono-man', '和服男子', { lanternAnchor: [7, -10] }),
-  npc('osaka-local', '大阪大哥'),
+  npc('harbor-visitor', '港口水手服少女'),
+  npc('kimono-woman', '和服女子', { lanternAnchor: [9, -9] }),
+  npc('kimono-man', '和服男子', { lanternAnchor: [8, -9] }),
+  npc('osaka-local', '大阪大哥', { crossingFlash: [2, -18] }),
 ];
+
+export const candidates = [
+  ['heroine-sailor', 'A 校园水手服'], ['heroine-traveler', 'B 贝雷帽摄影'],
+  ['heroine-hoodie', 'C 元气机能风'], ['heroine-taisho', 'D 大正浪漫'],
+].map(([id, label]) => ({ ...yarrow, id, label }));
 
 export const items = {
   sprite: 'drops.png', frameWidth: 16, frameHeight: 16,

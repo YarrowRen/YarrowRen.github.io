@@ -18,7 +18,7 @@
 32 色母板见 `tools/pixel-journey/scripts/raster.mjs` 的 `palette`，星夜颜色见 `scripts/reference/manifest.json` 的 `themes.dark.remap`（相对于工具目录）。首次绘制夜景时按母板映射图层颜色。夜灯由独立透明 PNG 叠加，与对应的白天图层逐像素对齐。底层色板只使用母板颜色和透明度 0 或 255。
 
 - 虚拟画布高 160px，地面基线 `y=140`，远景地平线 `y=114`。城市宽为 16 的整数倍。各端至少 24px 保持地面和远景接缝，中景核心轮廓留在 `[32, width - 32)`。
-- 舞台以整数像素倍率铺满固定高度，按 `verticalCropBias` 裁切溢出的部分。
+- 舞台以整数像素倍率铺满固定高度，按 `verticalCropBias` 裁切溢出的部分。Canvas 像素密度为 2，保留角色的半逻辑像素细节。地图、道具、天气与碰撞仍使用原有逻辑坐标。
 - 五层按 `far`、`far-lights`、`mid`、`lights`、`ground` 排序。无远景灯时用同尺寸透明图。远景灯跟随 0.2 视差，中景灯跟随 0.5。
 - 城市交界根据 `world.connectors.rules` 的第一条匹配规则选连接片，未匹配使用 `fallback`。末段连接回第一段。
 
@@ -26,9 +26,9 @@
 
 - **城市**　在工具的 `scripts/route.mjs` 新增 `segments` 元数据，把 ID 加入 `world.route`，在 `scripts/landscapes.mjs` 增加绘制。自定义手绘可以覆盖生成目录的 `segments/<id>/` PNG 与 `segment.json`。填写宽度、地貌锚点 `edgeLeft/edgeRight`、初始停靠 `reviewX` 与图层路径。存在对应相册时填写 `galleryHref`。
 - **连接片**　在 `route.mjs` 加入 96×160px 的连接片及规则，在 `landscapes.mjs` 补绘。连接片配置和图层对应 `connectors/<id>/connector.json`。规则可按 `from`、`to` 及 `closing` 匹配，具体规则写在通用规则前面。
-- **角色**　在生成目录添加 `characters/<id>/character.json` 与精灵图集。填写帧宽高、脚底偏移 `footOffsetY`、动作所在行、帧数和帧率。四个必需动作是 `idle`、`walk`、`jump_up` 和 `jump_fall`。将 ID 加入 `world.character.ids`，默认角色由 `defaultId` 决定。`crouch` 是可选动作，按住 ↓ 或 S 时仅在地面播放并停止水平移动。空中再按跳跃键可用一次二段跳，落地后恢复次数。
+- **角色**　在生成目录添加 `characters/<id>/character.json` 与精灵图集。`frameWidth` 和 `frameHeight` 使用 PNG 像素，`footOffsetY` 与挂点使用逻辑像素。`pixelDensity: 2` 时，64×64 的帧显示为 32×32 个逻辑像素。省略该项使用 1 倍密度。Yarrow 由 `scripts/people.mjs` 绘制，候选角色与街景人物由 `scripts/anime-people.mjs` 绘制。填写动作所在行、帧数和帧率。四个必需动作是 `idle`、`walk`、`jump_up` 和 `jump_fall`。将 ID 加入 `world.character.ids`，默认角色由 `defaultId` 决定。`crouch` 是可选动作，按住 ↓ 或 S 时仅在地面播放并停止水平移动。空中再按跳跃键可用一次二段跳，落地后恢复次数。
 - **雨伞**　`world` 之外的 `umbrella` 清单来自 `gear/umbrella.json`，包含 `sprite`、`frameSize` 与 `rain`、`snow` 帧列。角色的 `umbrellaAnchor` 按 `idle`、`walk`、`crouch`、`jump` 配置 `[x, y]` 整数挂点，以角色中心与脚底为原点，向左时镜像。雨雪达到可见混合权重时自动撑伞，落地颗粒使用母板颜色。没有挂点的角色照常运行。
-- **街景人物**　`route.mjs` 的 `npcs` 条目与 `npcs/<id>/sheet.png` 对应，指定 `frameWidth`、`frameHeight`、`frames`、`fps`。图集从左至右沿一行排列。各城市的 `npcSpawns` 引用该 ID，`x` 为区段内坐标，`range` 为左右巡游半径，`speed` 为逻辑像素每秒，`pause` 为折返驻足秒数。`motion: "wave"` 可让固定位置的人物持续挥手，`lanternAnchor: [x, y]` 在星夜绘制手灯。人物绘制在主角之前，脚底位于当地步道面上方 3px，不参与碰撞。
+- **街景人物**　`route.mjs` 的 `npcs` 条目与 `npcs/<id>/sheet.png` 对应，指定 `frameWidth`、`frameHeight`、`frames`、`fps`。图集从左至右沿一行排列。各城市的 `npcSpawns` 引用该 ID，`x` 为区段内坐标，`range` 为左右巡游半径，`speed` 为逻辑像素每秒，`pause` 为折返驻足秒数。`motion: "wave"` 可让固定位置的人物持续挥手，`lanternAnchor: [x, y]` 在星夜绘制手灯，`crossingFlash: [x, y]` 为角色跳越时的一帧反光位置。人物绘制在主角之前，脚底位于当地步道面上方 3px，不参与碰撞。
 - **天气**　在 `route.mjs` 的 `world.weather.profiles` 增加名称、类型、权重、数量、速度、漂移和颜色。权重为 0 的天气仅手动触发。像素图章天气用 `stamps` 记录逐帧字符串，`.` 为透明，数字指向颜色数组。夜间可指定 `nightColors`。
 - **掉落彩蛋**　在 `gen-assets.mjs` 追加一个图格，在 `route.mjs` 的 `items.items` 追加 ID、名称和从 0 起算的 `col/row`。自定义图集与描述放在生成目录的 `items/`。单次挂载使用独立收集记录。插件通过 `use()` 注册，返回的清理函数在卸载时执行。
 
@@ -55,6 +55,12 @@ npm run check:browser
 ```
 
 发布脚本读取分片 JSON，生成 `src/lib/pixel-journey/manifest.json`。Sharp 将原图编码为 8-bit 索引色 PNG。设置 `PIXEL_JOURNEY_PYTHON` 可再用 Zopfli 压缩 DEFLATE 流，保留 8-bit 索引和原始色板。Python 依赖只用于离线生成。每张图在发布前与原始图逐一比对 RGBA 字节，包含 alpha 为 0 的像素。脚本的 JSON 输出记录前后字节数，可重定向到阶段证据目录。
+
+候选角色生成到工作副本的 `candidates/`，生产图集从 `characters/` 打包。NPC 和候选素材的字符点阵位于 `scripts/anime-stamps.mjs`。生成器先在 32×32 逻辑格拼装四肢和服饰，再做 2× 最近邻放大。发布后可生成 6× 人物对照，传入生成目录与审阅目录。
+
+```bash
+node tools/pixel-journey/scripts/review-anime.mjs .cache/pixel-journey-source artifacts/redesign-v2/pixel-journey-v2-3-pixel-stamp
+```
 
 ```bash
 node_modules/.bin/vite build --config tools/pixel-journey/vite.config.ts

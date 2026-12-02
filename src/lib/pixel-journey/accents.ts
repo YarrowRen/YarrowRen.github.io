@@ -90,10 +90,11 @@ export class JourneyAccents {
     const anchor = character.config.umbrellaAnchor?.idle;
     if (!anchor) return;
     const color = this.manifest.palette[weather === "rain" ? "ice" : "paper"];
-    for (const dx of [-6, 4, 7]) {
+    const brim = this.config.frameSize / 2;
+    for (const dx of [1 - brim, brim - 5, brim - 1]) {
       this.particles.push({
         x: player.travelX + player.facing * (anchor[0] + dx),
-        y: player.y + anchor[1] + 6,
+        y: player.y + anchor[1] + 7,
         vx: dx * 2,
         vy: weather === "rain" ? 19 : 4,
         life: 0.38,
