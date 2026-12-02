@@ -1,6 +1,6 @@
 # 像素旅途维护指南
 
-首页按东京、横滨、京都、大阪的线路循环。静态占位预留舞台尺寸，首屏绘制后异步导入画布。首帧读取东京所需图层和主角图集，其他地图和掉落在首帧 1.5 秒后分批空闲预载。启动清单随 JS 模块打包。
+首页按东京、横滨、京都、大阪的线路循环。静态占位预留舞台尺寸，首屏绘制后异步导入画布。首帧读取东京图层、主角、雨伞挂件和东京 NPC。其他城市的图层、NPC 与掉落在首帧 1.5 秒后分批空闲预载。启动清单随 JS 模块打包。
 
 ## 目录与生命周期
 
@@ -11,7 +11,7 @@
 | `public/pixel-journey/assets/` | 索引色 PNG 及其分区路径 |
 | `tools/pixel-journey/` | 独立试玩页、Vite 配置、离线绘图和压缩脚本、原始参考图 |
 
-调用 `mountPixelJourney(container, { assetsBaseUrl, theme, reducedMotion })` 获取控制器。需要取消尚未完成的挂载时可传 `signal`。首页监听 `yarrow:theme-change`，使用 `setTheme()` 同步日景和星夜。路由切换时清理 RAF、事件、观察器和预载队列。浏览器隐藏标签页或舞台离屏时暂停模拟。减少动态效果仍可手动移动与跳跃。键盘由获得焦点的游戏画布接管，打开对话框或编辑输入时由页面处理。
+调用 `mountPixelJourney(container, { assetsBaseUrl, theme, reducedMotion })` 获取控制器。需要取消尚未完成的挂载时可传 `signal`。首页监听 `yarrow:theme-change`，使用 `setTheme()` 同步日景和星夜。路由切换时清理 RAF、事件、观察器和预载队列。浏览器隐藏标签页或舞台离屏时暂停模拟。减少动态效果仍可手动移动、下蹲与二段跳。点击舞台或在首页顶部首次使用方向键后，画布防止方向键和空格滚动页面。点击舞台外、滚轮、按 Esc 或六秒无操作会交还按键。对话框与编辑控件保留原生输入。移动端十字键为四个 44×44 CSS 像素热区，舞台其余部分保留纵向滑动。
 
 ## 色板和画布
 
@@ -26,9 +26,17 @@
 
 - **城市**　在工具的 `scripts/route.mjs` 新增 `segments` 元数据，把 ID 加入 `world.route`，在 `scripts/landscapes.mjs` 增加绘制。自定义手绘可以覆盖生成目录的 `segments/<id>/` PNG 与 `segment.json`。填写宽度、地貌锚点 `edgeLeft/edgeRight`、初始停靠 `reviewX` 与图层路径。存在对应相册时填写 `galleryHref`。
 - **连接片**　在 `route.mjs` 加入 96×160px 的连接片及规则，在 `landscapes.mjs` 补绘。连接片配置和图层对应 `connectors/<id>/connector.json`。规则可按 `from`、`to` 及 `closing` 匹配，具体规则写在通用规则前面。
-- **角色**　在生成目录添加 `characters/<id>/character.json` 与精灵图集。填写帧宽高、脚底偏移 `footOffsetY`、动作所在行、帧数和帧率。四个必需动作是 `idle`、`walk`、`jump_up` 和 `jump_fall`。将 ID 加入 `world.character.ids`，默认角色由 `defaultId` 决定。
+- **角色**　在生成目录添加 `characters/<id>/character.json` 与精灵图集。填写帧宽高、脚底偏移 `footOffsetY`、动作所在行、帧数和帧率。四个必需动作是 `idle`、`walk`、`jump_up` 和 `jump_fall`。将 ID 加入 `world.character.ids`，默认角色由 `defaultId` 决定。`crouch` 是可选动作，按住 ↓ 或 S 时仅在地面播放并停止水平移动。空中再按跳跃键可用一次二段跳，落地后恢复次数。
+- **雨伞**　`world` 之外的 `umbrella` 清单来自 `gear/umbrella.json`，包含 `sprite`、`frameSize` 与 `rain`、`snow` 帧列。角色的 `umbrellaAnchor` 按 `idle`、`walk`、`crouch`、`jump` 配置 `[x, y]` 整数挂点，以角色中心与脚底为原点，向左时镜像。雨雪达到可见混合权重时自动撑伞，落地颗粒使用母板颜色。没有挂点的角色照常运行。
+- **街景人物**　`route.mjs` 的 `npcs` 条目与 `npcs/<id>/sheet.png` 对应，指定 `frameWidth`、`frameHeight`、`frames`、`fps`。图集从左至右沿一行排列。各城市的 `npcSpawns` 引用该 ID，`x` 为区段内坐标，`range` 为左右巡游半径，`speed` 为逻辑像素每秒，`pause` 为折返驻足秒数。`motion: "wave"` 可让固定位置的人物持续挥手，`lanternAnchor: [x, y]` 在星夜绘制手灯。人物绘制在主角之前，脚底位于当地步道面上方 3px，不参与碰撞。
 - **天气**　在 `route.mjs` 的 `world.weather.profiles` 增加名称、类型、权重、数量、速度、漂移和颜色。权重为 0 的天气仅手动触发。像素图章天气用 `stamps` 记录逐帧字符串，`.` 为透明，数字指向颜色数组。夜间可指定 `nightColors`。
 - **掉落彩蛋**　在 `gen-assets.mjs` 追加一个图格，在 `route.mjs` 的 `items.items` 追加 ID、名称和从 0 起算的 `col/row`。自定义图集与描述放在生成目录的 `items/`。单次挂载使用独立收集记录。插件通过 `use()` 注册，返回的清理函数在卸载时执行。
+
+## 秘籍与浏览器恢复
+
+`route.mjs` 的 `world.secretUrl` 单独配置跳转目的地。方向键、W/S/A/D 和移动端十字键识别 ↑ ↑ ↓ ↓ ← → ← →，相邻两键最多间隔 1.2 秒。`Space` 仍可跳跃。命中后锁定移动、收伞并开始 2.2 秒演出，减弱动态效果时使用 0.6 秒的淡白过渡。叠层按视口坐标定位并挂在 `body`。
+
+在跳转前，舞台派发可取消的 `pixel-journey:secret-navigate` 事件，`detail.url` 为配置地址。自动化用此事件拦截跳转。直接触发 `pageshow` 可清理演出并复位角色，主页在 `pagehide` 清理挂载，缓存恢复后重新挂载。Astro 路由切换继续在 `astro:before-swap` 销毁游戏。
 
 ## 重新生成、压缩及验收
 

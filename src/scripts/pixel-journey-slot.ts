@@ -1,6 +1,6 @@
 import type { Theme } from "@/lib/pixel-journey";
 
-document.addEventListener("astro:page-load", () => {
+function mountJourneySlot() {
   const root = document.querySelector<HTMLElement>("#pixel-journey-root");
   const assetsBaseUrl = root?.dataset.assetsBase;
   if (!root || !assetsBaseUrl || root.querySelector("[data-pixel-host]"))
@@ -19,6 +19,10 @@ document.addEventListener("astro:page-load", () => {
   let idle = 0;
   let fallback = 0;
   document.addEventListener("astro:before-swap", () => controller.abort(), {
+    once: true,
+    signal,
+  });
+  window.addEventListener("pagehide", () => controller.abort(), {
     once: true,
     signal,
   });
@@ -41,7 +45,7 @@ document.addEventListener("astro:page-load", () => {
       const game = await mountPixelJourney(host, {
         assetsBaseUrl,
         theme: theme(),
-        reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
+        keyboardOnTop: true,
         signal,
       });
       if (signal.aborted) {
@@ -59,6 +63,14 @@ document.addEventListener("astro:page-load", () => {
       root.dataset.pixelReady = "";
       host.style.visibility = "";
       performance.mark("pixel-journey-ready");
+      if (new URLSearchParams(location.search).has("pixel-journey-review")) {
+        root.dispatchEvent(
+          new CustomEvent("pixel-journey:review", {
+            bubbles: true,
+            detail: game,
+          })
+        );
+      }
     } catch {
       if (!signal.aborted) root.dataset.pixelJourneyError = "";
       controller.abort();
@@ -73,4 +85,8 @@ document.addEventListener("astro:page-load", () => {
       else fallback = window.setTimeout(() => void mount(), 0);
     });
   });
+}
+document.addEventListener("astro:page-load", mountJourneySlot);
+window.addEventListener("pageshow", event => {
+  if (event.persisted) mountJourneySlot();
 });

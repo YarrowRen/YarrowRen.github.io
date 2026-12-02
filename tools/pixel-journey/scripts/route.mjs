@@ -18,7 +18,8 @@ export const world = {
   seam: { horizonY: 114, terrainClearance: 24, buildingClearance: 32, blendDistance: 64, connectorWidth: 96 },
   camera: { anchor: base.cameraAnchor, minimumScale: base.minimumPixelScale, verticalCropBias: base.verticalCropBias },
   route: ['tokyo-east', 'tokyo-yokohama', 'kyoto', 'osaka'],
-  layers, palette, themes, physics, dust,
+  layers, palette, themes, physics: { ...physics, airJumpRatio: 0.8, maxJumpRise: 55 }, dust,
+  secretUrl: 'https://nohentai.com',
   character: { defaultId: 'yarrow', ids: ['yarrow'] },
   features: { collectibleDrops: true, landmarkSign: true },
   connectors: {
@@ -51,18 +52,44 @@ function segment(id, label, width, edgeLeft, edgeRight, reviewX, galleryHref, at
 
 export const segments = [
   { ...segment('tokyo-east', '日本 · 东京', 768, 'waterfront', 'urban', 315, '/gallery/Japan%20-%20Asakusa/'),
-    layers: unlitLayers(768) },
-  segment('tokyo-yokohama', '日本 · 东京湾与横滨', 640, 'urban', 'waterfront', 219, undefined, { light: '#BBD9E3', dark: '#2F3F5D', strength: 0.20 }),
+    layers: unlitLayers(768), npcSpawns: [
+      { id: 'salaryman', x: 365, range: 28, speed: 11 },
+      { id: 'akiba-maid', x: 684, range: 0, speed: 0 },
+    ] },
+  { ...segment('tokyo-yokohama', '日本 · 东京湾与横滨', 640, 'urban', 'waterfront', 219, undefined, { light: '#BBD9E3', dark: '#2F3F5D', strength: 0.20 }),
+    npcSpawns: [{ id: 'harbor-visitor', x: 272, range: 28, speed: 10 }] },
   { ...segment('kyoto', '日本 · 京都', 896, 'historic', 'historic', 329, '/gallery/Japan%20-%20Kyoto/', { light: '#E3DBCC', dark: '#48445E', strength: 0.21 }),
-    raisedPaving: [{ startX: 390, endX: 419, rise: 3 }] },
-  segment('osaka', '日本 · 大阪', 768, 'urban', 'waterfront', 315, '/gallery/Japan%20-%20Osaka/', { light: '#DFD8DF', dark: '#443D61', strength: 0.17 }),
+    raisedPaving: [{ startX: 390, endX: 419, rise: 3 }],
+    npcSpawns: [
+      { id: 'kimono-woman', x: 361, range: 24, speed: 7 },
+      { id: 'kimono-man', x: 410, range: 24, speed: 8 },
+    ] },
+  { ...segment('osaka', '日本 · 大阪', 768, 'urban', 'waterfront', 315, '/gallery/Japan%20-%20Osaka/', { light: '#DFD8DF', dark: '#443D61', strength: 0.17 }),
+    npcSpawns: [{ id: 'osaka-local', x: 540, range: 19, speed: 10, pause: 1.4 }] },
 ];
 export const connectors = [
   { id: 'connector-rail', label: '铁道踏切', width: 96, groundY, layers: unlitLayers(96) },
   { id: 'connector-alley', label: '石阶町屋', width: 96, groundY, layers: unlitLayers(96) },
   { id: 'connector-bridge', label: '海湾长桥', width: 96, groundY, layers: unlitLayers(96) },
 ];
-export const yarrow = { id: 'yarrow', label: 'Yarrow', ...character, sprite: 'sheet.png' };
+export const yarrow = {
+  id: 'yarrow', label: 'Yarrow', ...character, sprite: 'sheet.png',
+  animations: { ...character.animations, crouch: { row: 4, frames: 2, fps: 3 } },
+  umbrellaAnchor: { idle: [2, -39], walk: [2, -38], crouch: [3, -32], jump: [3, -42] },
+};
+export const umbrella = { sprite: 'umbrella.png', frameSize: 16, rain: 0, snow: 1 };
+
+const npc = (id, label, extras = {}) => ({
+  id, label, sprite: 'sheet.png', frameWidth: 20, frameHeight: 24, frames: 4, fps: 6, ...extras,
+});
+export const npcs = [
+  npc('akiba-maid', '秋叶原女仆', { fps: 3, motion: 'wave' }),
+  npc('salaryman', '提公文包的上班族'),
+  npc('harbor-visitor', '港口游客'),
+  npc('kimono-woman', '和服女子', { lanternAnchor: [7, -10] }),
+  npc('kimono-man', '和服男子', { lanternAnchor: [7, -10] }),
+  npc('osaka-local', '大阪大哥'),
+];
 
 export const items = {
   sprite: 'drops.png', frameWidth: 16, frameHeight: 16,

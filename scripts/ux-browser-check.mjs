@@ -866,13 +866,19 @@ async function checkInteractions() {
       try {
         await check(
           "pixel journey canvas, theme, loading and SPA cleanup",
-          () => checkPixelJourney(journeyPage, routes, visit, width)
-        );
-        await check("GA4 and visit counts defer until interaction", () =>
-          checkDeferredAnalytics(journeyPage, routes, visit)
+          () => checkPixelJourney(journeyPage, routes, visit, width, artifactDir)
         );
       } finally {
         await journeyPage.close();
+      }
+      const analyticsPage = await context.newPage();
+      track(analyticsPage);
+      try {
+        await check("GA4 and visit counts defer until interaction", () =>
+          checkDeferredAnalytics(analyticsPage, routes, visit)
+        );
+      } finally {
+        await analyticsPage.close();
       }
 
       await check("navigation, scroll and theme persistence", async () => {

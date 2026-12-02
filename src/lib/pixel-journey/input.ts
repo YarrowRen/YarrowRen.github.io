@@ -1,28 +1,43 @@
-type Action = "left" | "right" | "jump";
+export type Direction = "left" | "right" | "up" | "down";
+type Action = Direction | "space";
 
 const keys: Record<string, Action> = {
   ArrowLeft: "left",
   ArrowRight: "right",
+  ArrowUp: "up",
+  ArrowDown: "down",
   KeyA: "left",
   KeyD: "right",
-  KeyW: "jump",
-  ArrowUp: "jump",
-  Space: "jump",
+  KeyW: "up",
+  KeyS: "down",
+  Space: "space",
 };
+const jumps = (action: Action) => action === "up" || action === "space";
 
 export class JourneyInput {
+  active = false;
+  private canWake: boolean;
+  private idle = 0;
   private pendingJump = false;
-  private pulse?: { action: Action; time: number };
+  private pulse?: { action: Direction; time: number };
   private held = new Map<string | number, Action>();
   private buttons: HTMLButtonElement[];
 
   constructor(
     root: HTMLElement,
-    canvas: HTMLCanvasElement,
+    private canvas: HTMLCanvasElement,
     signal: AbortSignal,
-    keyboardOnTop: boolean,
-    visible: () => boolean
+    private config: {
+      keyboardOnTop: boolean;
+      idleDelay: number;
+      visible: () => boolean;
+      locked: () => boolean;
+      onActivate: () => void;
+      onDirection: (direction: Direction) => void;
+      onRelease: () => void;
+    }
   ) {
+    this.canWake = config.keyboardOnTop;
     this.buttons = [
       ...root.querySelectorAll<HTMLButtonElement>("[data-action]"),
     ];
@@ -30,6 +45,10 @@ export class JourneyInput {
     window.addEventListener(
       "keydown",
       event => {
+        if (event.code === "Escape") {
+          this.release();
+          return;
+        }
         const action = keys[event.code];
         if (
           !action ||
@@ -37,29 +56,28 @@ export class JourneyInput {
           event.ctrlKey ||
           event.metaKey ||
           event.altKey ||
-          this.blocked()
+          this.blocked() ||
+          !config.visible() ||
+          (event.target instanceof HTMLElement &&
+            (event.target.isContentEditable ||
+              event.target.closest(
+                "input, textarea, select, button, summary, a[href], dialog"
+              )))
         )
           return;
-        const focused = document.activeElement;
+
         if (
-          focused !== canvas &&
+          document.activeElement !== canvas &&
           !(
-            keyboardOnTop &&
-            focused === document.body &&
-            window.scrollY === 0 &&
-            visible()
+            this.canWake &&
+            document.activeElement === document.body &&
+            window.scrollY === 0
           )
         )
           return;
-        if (
-          event.target instanceof HTMLElement &&
-          (event.target.isContentEditable ||
-            event.target.closest(
-              "input, textarea, select, button, summary, a[href]"
-            ))
-        )
-          return;
         event.preventDefault();
+        if (event.repeat || config.locked()) return;
+        this.activate();
         this.press(event.code, action);
       },
       options
@@ -71,7 +89,32 @@ export class JourneyInput {
       },
       options
     );
-    window.addEventListener("blur", () => this.clear(), options);
+    window.addEventListener("blur", () => this.release(), options);
+    window.addEventListener("wheel", () => this.release(), {
+      signal,
+      passive: true,
+    });
+    document.addEventListener(
+      "pointerdown",
+      event => {
+        if (event.target instanceof Node && !root.contains(event.target))
+          this.release();
+      },
+      { signal, capture: true }
+    );
+    root.addEventListener(
+      "pointerdown",
+      event => {
+        if (
+          event.target === canvas &&
+          event.button === 0 &&
+          !this.blocked() &&
+          !config.locked()
+        )
+          this.activate();
+      },
+      options
+    );
     root.addEventListener(
       "focusout",
       event => {
@@ -79,20 +122,22 @@ export class JourneyInput {
           !(event.relatedTarget instanceof Node) ||
           !root.contains(event.relatedTarget)
         )
-          this.clear();
+          this.release();
       },
       options
     );
 
     for (const button of this.buttons) {
-      const action = button.dataset.action as Action;
+      const action = button.dataset.action as Direction;
       button.addEventListener(
         "pointerdown",
         event => {
-          if (event.button !== 0 || this.blocked()) return;
+          if (event.button !== 0 || this.blocked() || config.locked()) return;
+          event.preventDefault();
           button.setPointerCapture(event.pointerId);
-          this.press(event.pointerId, action);
+          this.activate();
           button.setAttribute("data-held", "");
+          this.press(event.pointerId, action);
         },
         options
       );
@@ -105,11 +150,18 @@ export class JourneyInput {
       button.addEventListener("pointercancel", release, options);
       button.addEventListener("lostpointercapture", release, options);
       button.addEventListener(
+        "contextmenu",
+        event => event.preventDefault(),
+        options
+      );
+      button.addEventListener(
         "click",
         event => {
-          if (event.detail !== 0 || this.blocked()) return;
-          if (action === "jump") this.pendingJump = true;
+          if (event.detail !== 0 || this.blocked() || config.locked()) return;
+          this.activate();
           this.pulse = { action, time: 0.18 };
+          if (action === "up") this.pendingJump = true;
+          config.onDirection(action);
         },
         options
       );
@@ -120,11 +172,19 @@ export class JourneyInput {
     return document.querySelector("dialog[open]") !== null;
   }
 
+  private activate() {
+    this.active = true;
+    this.idle = 0;
+    this.config.onActivate();
+    if (document.activeElement !== this.canvas)
+      this.canvas.focus({ preventScroll: true });
+  }
+
   private press(id: string | number, action: Action) {
     if (this.held.has(id)) return;
-    if (action === "jump" && ![...this.held.values()].includes("jump"))
-      this.pendingJump = true;
+    if (jumps(action)) this.pendingJump = true;
     this.held.set(id, action);
+    if (action !== "space") this.config.onDirection(action);
   }
 
   clear() {
@@ -134,9 +194,16 @@ export class JourneyInput {
     this.buttons.forEach(button => button.removeAttribute("data-held"));
   }
 
+  release() {
+    this.canWake = false;
+    this.active = false;
+    this.clear();
+    this.config.onRelease();
+    if (document.activeElement === this.canvas) this.canvas.blur();
+  }
+
   consume(dt: number) {
-    if ((this.held.size || this.pendingJump || this.pulse) && this.blocked())
-      this.clear();
+    if (this.active && this.blocked()) this.release();
     const actions = [...this.held.values()];
     if (this.pulse) {
       actions.push(this.pulse.action);
@@ -145,11 +212,16 @@ export class JourneyInput {
     }
     const pressed = this.pendingJump;
     this.pendingJump = false;
+    if (this.active) {
+      this.idle = actions.length || pressed ? 0 : this.idle + dt;
+      if (this.idle >= this.config.idleDelay) this.release();
+    }
     return {
       direction:
         Number(actions.includes("right")) - Number(actions.includes("left")),
       pressed,
-      jump: actions.includes("jump"),
+      jump: actions.some(jumps),
+      crouch: actions.includes("down"),
     };
   }
 }

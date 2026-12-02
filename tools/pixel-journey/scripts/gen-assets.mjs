@@ -1,8 +1,9 @@
-import { copyFile, mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { Raster, palette } from './raster.mjs';
 import { paint } from './landscapes.mjs';
-import { connectors, items, segments, world, yarrow } from './route.mjs';
+import { connectors, items, npcs, segments, umbrella, world, yarrow } from './route.mjs';
+import { crouchSheet, drawNpc, drawUmbrella } from './people.mjs';
 
 const base = resolve(process.argv[2] ?? '.cache/pixel-journey-source');
 const json = (path, value) => writeFile(path, JSON.stringify(value, null, 2) + '\n');
@@ -43,7 +44,15 @@ await writeFile(resolve(itemDir, items.sprite), await atlas.encode());
 await json(resolve(itemDir, 'items.json'), items);
 const yarrowDir = await directory('characters/yarrow');
 await json(resolve(yarrowDir, 'character.json'), yarrow);
-await copyFile(new URL('./reference/heroine.png', import.meta.url), resolve(yarrowDir, 'sheet.png'));
+await writeFile(resolve(yarrowDir, yarrow.sprite), await (await crouchSheet(yarrow)).encode());
+const gearDir = await directory('gear');
+await json(resolve(gearDir, 'umbrella.json'), umbrella);
+await writeFile(resolve(gearDir, umbrella.sprite), await drawUmbrella(umbrella).encode());
+for (const config of npcs) {
+  const folder = await directory('npcs/' + config.id);
+  await json(resolve(folder, 'npc.json'), config);
+  await writeFile(resolve(folder, config.sprite), await drawNpc(config).encode());
+}
 const layerOutputs = new Set();
 for (const [pieces, type, file] of [[segments, 'segments', 'segment.json'], [connectors, 'connectors', 'connector.json']]) {
   for (const piece of pieces) {
@@ -60,4 +69,4 @@ for (const [pieces, type, file] of [[segments, 'segments', 'segment.json'], [con
   }
 }
 await json(resolve(base, 'world.json'), world);
-process.stdout.write((layerOutputs.size + 2) + ' deterministic RGBA PNGs, ' + Object.keys(palette).length + ' mother colors. Errors: 0\n');
+process.stdout.write((layerOutputs.size + npcs.length + 3) + ' deterministic RGBA PNGs, ' + Object.keys(palette).length + ' mother colors. Errors: 0\n');

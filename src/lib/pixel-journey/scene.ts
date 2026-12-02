@@ -97,6 +97,28 @@ export class Scene {
     };
   }
 
+  jumpClearance(character: Character) {
+    return (
+      Math.ceil(-this.top / this.scale) +
+      character.config.frameHeight -
+      character.config.footOffsetY +
+      2
+    );
+  }
+
+  screenPosition(player: Player, character: Character) {
+    const rect = this.canvas.getBoundingClientRect();
+    return {
+      x: rect.left + this.anchor * this.scale,
+      y:
+        rect.top +
+        (player.y -
+          character.config.frameHeight / 2 +
+          character.config.footOffsetY) *
+          this.scale,
+    };
+  }
+
   offsets(player: Player) {
     const lag = this.world.parallaxLag(player.travelX);
     return Object.fromEntries(

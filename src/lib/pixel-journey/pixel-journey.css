@@ -73,10 +73,6 @@
 .pj-touch {
   display: none;
 }
-.pj-touch > div {
-  display: flex;
-  gap: 8px;
-}
 .pj-touch button {
   box-sizing: border-box;
   display: grid;
@@ -88,9 +84,31 @@
   border: 1px solid #f8f7f38c;
   color: #fff;
   background: #26364c9e;
-  font: 0.85rem var(--font-sans, system-ui, sans-serif);
-  touch-action: pan-y;
+  font: 700 1rem var(--font-sans, system-ui, sans-serif);
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   pointer-events: auto;
+}
+.pj-touch [data-action="up"] {
+  grid-area: 1 / 2;
+}
+.pj-touch [data-action="left"] {
+  grid-area: 2 / 1;
+}
+.pj-touch [data-action="right"] {
+  grid-area: 2 / 3;
+}
+.pj-touch [data-action="down"] {
+  grid-area: 3 / 2;
+}
+.pj-touch::before {
+  content: "";
+  grid-area: 2 / 2;
+  margin: 2px;
+  border-radius: 6px;
+  border: 1px solid #f8f7f34d;
+  background: #26364c80;
 }
 .pj-touch button[data-held] {
   background: #2954a3ee;
@@ -160,9 +178,10 @@
   }
   .pj-touch {
     position: absolute;
-    inset: auto 10px 10px;
-    display: flex;
-    justify-content: space-between;
+    inset: auto 10px 10px auto;
+    display: grid;
+    grid-template: repeat(3, 44px) / repeat(3, 44px);
+    gap: 2px;
     pointer-events: none;
   }
   .pj-collection {
@@ -172,4 +191,42 @@
     min-height: 30px;
     align-content: center;
   }
+}
+
+.pj-secret-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  overflow: hidden;
+}
+.pj-secret-overlay::before,
+.pj-secret-overlay::after {
+  content: "";
+  position: absolute;
+}
+.pj-secret-overlay::before {
+  left: var(--pj-glow-x, 50%);
+  top: var(--pj-glow-y, 50%);
+  width: var(--pj-glow-diameter, 0px);
+  height: var(--pj-glow-diameter, 0px);
+  background: radial-gradient(
+    circle,
+    #fffdf3 46%,
+    #fffdf3e8 56%,
+    #fde3a500 71%
+  );
+  transform: translate(-50%, -50%) scale(var(--pj-glow-scale, 0));
+}
+.pj-secret-overlay::after {
+  inset: 0;
+  background: #fffdf3;
+  opacity: var(--pj-wash-opacity, 0);
+}
+.pj-secret-overlay[data-reduced] {
+  background: #fffdf3;
+}
+.pj-secret-overlay[data-reduced]::before,
+.pj-secret-overlay[data-reduced]::after {
+  display: none;
 }

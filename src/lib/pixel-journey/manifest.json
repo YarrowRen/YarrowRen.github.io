@@ -201,7 +201,9 @@
       "jumpBuffer": 0.1,
       "jumpCutSpeed": -79,
       "autoStrollDelay": 6,
-      "maxDelta": 0.05
+      "maxDelta": 0.05,
+      "airJumpRatio": 0.8,
+      "maxJumpRise": 55
     },
     "dust": {
       "count": 3,
@@ -214,6 +216,7 @@
       "gravity": 105,
       "color": "#E5D1BA"
     },
+    "secretUrl": "https://nohentai.com",
     "character": {
       "defaultId": "yarrow",
       "ids": [
@@ -376,6 +379,20 @@
           "endX": 419,
           "rise": 3
         }
+      ],
+      "npcSpawns": [
+        {
+          "id": "kimono-woman",
+          "x": 361,
+          "range": 24,
+          "speed": 7
+        },
+        {
+          "id": "kimono-man",
+          "x": 410,
+          "range": 24,
+          "speed": 8
+        }
       ]
     },
     "osaka": {
@@ -398,7 +415,16 @@
         "light": "#DFD8DF",
         "dark": "#443D61",
         "strength": 0.17
-      }
+      },
+      "npcSpawns": [
+        {
+          "id": "osaka-local",
+          "x": 540,
+          "range": 19,
+          "speed": 10,
+          "pause": 1.4
+        }
+      ]
     },
     "tokyo-east": {
       "id": "tokyo-east",
@@ -415,7 +441,21 @@
         "ground": "ground.png"
       },
       "reviewX": 315,
-      "galleryHref": "/gallery/Japan%20-%20Asakusa/"
+      "galleryHref": "/gallery/Japan%20-%20Asakusa/",
+      "npcSpawns": [
+        {
+          "id": "salaryman",
+          "x": 365,
+          "range": 28,
+          "speed": 11
+        },
+        {
+          "id": "akiba-maid",
+          "x": 684,
+          "range": 0,
+          "speed": 0
+        }
+      ]
     },
     "tokyo-yokohama": {
       "id": "tokyo-yokohama",
@@ -436,7 +476,15 @@
         "light": "#BBD9E3",
         "dark": "#2F3F5D",
         "strength": 0.2
-      }
+      },
+      "npcSpawns": [
+        {
+          "id": "harbor-visitor",
+          "x": 272,
+          "range": 28,
+          "speed": 10
+        }
+      ]
     }
   },
   "connectors": {
@@ -509,7 +557,30 @@
           "row": 3,
           "frames": 2,
           "fps": 8
+        },
+        "crouch": {
+          "row": 4,
+          "frames": 2,
+          "fps": 3
         }
+      },
+      "umbrellaAnchor": {
+        "idle": [
+          2,
+          -39
+        ],
+        "walk": [
+          2,
+          -38
+        ],
+        "crouch": [
+          3,
+          -32
+        ],
+        "jump": [
+          3,
+          -42
+        ]
       }
     }
   },
@@ -544,5 +615,76 @@
         "col": 4
       }
     ]
+  },
+  "umbrella": {
+    "sprite": "umbrella.png",
+    "frameSize": 16,
+    "rain": 0,
+    "snow": 1
+  },
+  "npcs": {
+    "akiba-maid": {
+      "id": "akiba-maid",
+      "label": "秋叶原女仆",
+      "sprite": "sheet.png",
+      "frameWidth": 20,
+      "frameHeight": 24,
+      "frames": 4,
+      "fps": 3,
+      "motion": "wave"
+    },
+    "harbor-visitor": {
+      "id": "harbor-visitor",
+      "label": "港口游客",
+      "sprite": "sheet.png",
+      "frameWidth": 20,
+      "frameHeight": 24,
+      "frames": 4,
+      "fps": 6
+    },
+    "kimono-man": {
+      "id": "kimono-man",
+      "label": "和服男子",
+      "sprite": "sheet.png",
+      "frameWidth": 20,
+      "frameHeight": 24,
+      "frames": 4,
+      "fps": 6,
+      "lanternAnchor": [
+        7,
+        -10
+      ]
+    },
+    "kimono-woman": {
+      "id": "kimono-woman",
+      "label": "和服女子",
+      "sprite": "sheet.png",
+      "frameWidth": 20,
+      "frameHeight": 24,
+      "frames": 4,
+      "fps": 6,
+      "lanternAnchor": [
+        7,
+        -10
+      ]
+    },
+    "osaka-local": {
+      "id": "osaka-local",
+      "label": "大阪大哥",
+      "sprite": "sheet.png",
+      "frameWidth": 20,
+      "frameHeight": 24,
+      "frames": 4,
+      "fps": 6
+    },
+    "salaryman": {
+      "id": "salaryman",
+      "label": "提公文包的上班族",
+      "sprite": "sheet.png",
+      "frameWidth": 20,
+      "frameHeight": 24,
+      "frames": 4,
+      "fps": 6
+    }
   }
 }

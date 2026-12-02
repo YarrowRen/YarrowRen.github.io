@@ -108,6 +108,12 @@ export class WeatherSystem {
     }
   }
 
+  precipitation() {
+    const { rain = 0, snow = 0 } = this.weights();
+    if (Math.max(rain, snow) < 0.35) return undefined;
+    return rain >= snow ? "rain" : "snow";
+  }
+
   snapshot() {
     return { mode: this.mode, target: this.target, weights: this.weights() };
   }

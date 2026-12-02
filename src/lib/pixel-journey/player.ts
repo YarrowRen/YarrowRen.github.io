@@ -1,5 +1,6 @@
 import type { Animation } from "./types";
 import { wrap } from "./assets";
+import type { JourneyInput } from "./input";
 import type { WorldAssembler } from "./world";
 
 interface Dust {
@@ -25,6 +26,9 @@ export class Player {
   animationTime = 0;
   landTime = Infinity;
   jumpedThisStep = false;
+  airJumpThisStep = false;
+  airJumpUsed = false;
+  crouched = false;
   dust: Dust[] = [];
 
   private idleTime: number;
@@ -41,6 +45,11 @@ export class Player {
     this.idleTime = world.manifest.physics.autoStrollDelay;
   }
 
+  takeControl() {
+    this.idleTime = 0;
+    this.auto = false;
+  }
+
   teleport(position: number) {
     this.travelX = position;
     this.x = wrap(position, this.world.width);
@@ -48,7 +57,8 @@ export class Player {
     this.vx = this.vy = 0;
     this.grounded = true;
     this.coyote = this.buffer = 0;
-    this.jumped = false;
+    this.jumped = this.airJumpUsed = this.crouched = this.auto = false;
+    this.jumpedThisStep = this.airJumpThisStep = false;
     this.idleTime = 0;
     this.animation = "idle";
     this.animationTime = 0;
@@ -58,35 +68,69 @@ export class Player {
 
   step(
     dt: number,
-    direction: number,
-    jumpPressed: boolean,
-    jumpHeld: boolean,
-    reducedMotion: boolean
+    {
+      direction,
+      pressed,
+      jump: jumpHeld,
+      crouch,
+    }: ReturnType<JourneyInput["consume"]>,
+    reducedMotion: boolean,
+    spriteTopClearance: number
   ) {
     const { physics, dust } = this.world.manifest;
     this.landTime += dt;
-    this.jumpedThisStep = false;
-    if (direction || jumpPressed || jumpHeld) this.idleTime = 0;
+    this.jumpedThisStep = this.airJumpThisStep = false;
+    this.crouched = crouch && this.grounded;
+    if (direction || pressed || jumpHeld || crouch) this.idleTime = 0;
     else this.idleTime += dt;
     this.auto = !reducedMotion && this.idleTime >= physics.autoStrollDelay;
     const target = this.auto ? physics.walkSpeed : direction * physics.runSpeed;
     const rate = target === 0 ? physics.friction : physics.acceleration;
     const delta = target - this.vx;
     this.vx += Math.sign(delta) * Math.min(Math.abs(delta), rate * dt);
-    if (direction) this.facing = Math.sign(direction);
+    if (this.crouched) this.vx = 0;
+    if (direction && !this.crouched) this.facing = Math.sign(direction);
     else if (this.auto && this.vx > 0) this.facing = 1;
 
     if (this.grounded) this.coyote = physics.coyoteTime;
     else this.coyote = Math.max(0, this.coyote - dt);
-    this.buffer = jumpPressed
-      ? physics.jumpBuffer
-      : Math.max(0, this.buffer - dt);
+    this.buffer = this.crouched
+      ? 0
+      : pressed
+        ? physics.jumpBuffer
+        : Math.max(0, this.buffer - dt);
     if (this.buffer > 0 && (this.grounded || this.coyote > 0)) {
       this.vy = physics.jumpVelocity;
       this.grounded = false;
       this.jumped = true;
       this.jumpedThisStep = true;
       this.coyote = this.buffer = 0;
+    }
+    if (
+      pressed &&
+      !this.grounded &&
+      !this.jumpedThisStep &&
+      !this.airJumpUsed
+    ) {
+      const ceiling = Math.max(
+        spriteTopClearance,
+        this.world.manifest.groundY - physics.maxJumpRise
+      );
+      const room = Math.max(0, this.y - ceiling);
+      if (room > 0) {
+        this.vy = -Math.min(
+          -physics.jumpVelocity * Math.sqrt(physics.airJumpRatio),
+          Math.sqrt(2 * physics.gravity * room)
+        );
+        this.jumped =
+          this.jumpedThisStep =
+          this.airJumpThisStep =
+          this.airJumpUsed =
+            true;
+        this.coyote = this.buffer = 0;
+      }
+    } else if (!this.grounded && this.airJumpUsed) {
+      this.buffer = 0;
     }
     if (!jumpHeld) this.vy = Math.max(this.vy, physics.jumpCutSpeed);
 
@@ -104,14 +148,17 @@ export class Player {
         this.vy = 0;
         this.grounded = true;
         if (this.jumped) this.land();
-        this.jumped = false;
+        this.jumped = this.airJumpUsed = false;
       }
     }
 
+    this.crouched = crouch && this.grounded;
     const next = this.grounded
-      ? Math.abs(this.vx) > 0
-        ? "walk"
-        : "idle"
+      ? this.crouched
+        ? "crouch"
+        : Math.abs(this.vx) > 0
+          ? "walk"
+          : "idle"
       : this.vy < 0
         ? "jump_up"
         : "jump_fall";

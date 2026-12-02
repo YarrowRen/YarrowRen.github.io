@@ -13,7 +13,8 @@ export type Animation =
   | "run"
   | "jump_up"
   | "jump_fall"
-  | "land";
+  | "land"
+  | "crouch";
 export type LayerId = "far" | "far-lights" | "mid" | "lights" | "ground";
 
 export interface Zone {
@@ -30,6 +31,7 @@ export interface SegmentConfig extends Zone {
   edgeRight?: string;
   reviewX?: number;
   atmosphere?: Record<Theme, string> & { strength: number };
+  npcSpawns?: NpcSpawn[];
   raisedPaving?: { startX: number; endX: number; rise: number }[];
 }
 
@@ -47,12 +49,39 @@ export interface CharacterConfig {
   frameWidth: number;
   frameHeight: number;
   footOffsetY: number;
-  animations: Record<Exclude<Animation, "run" | "land">, Clip> &
-    Partial<Record<"run" | "land", Clip>>;
+  animations: Record<"idle" | "walk" | "jump_up" | "jump_fall", Clip> &
+    Partial<Record<"run" | "land" | "crouch", Clip>>;
+  umbrellaAnchor?: Record<UmbrellaPose, [number, number]>;
 }
 export interface Character {
   art: HTMLImageElement;
   config: CharacterConfig;
+}
+
+export type UmbrellaPose = "idle" | "walk" | "crouch" | "jump";
+export type Precipitation = "rain" | "snow";
+export interface UmbrellaConfig extends Record<Precipitation, number> {
+  sprite: string;
+  frameSize: number;
+}
+
+export interface NpcConfig {
+  id: string;
+  label: string;
+  sprite: string;
+  frameWidth: number;
+  frameHeight: number;
+  frames: number;
+  fps: number;
+  motion?: "wave";
+  lanternAnchor?: [number, number];
+}
+export interface NpcSpawn {
+  id: string;
+  x: number;
+  range: number;
+  speed: number;
+  pause?: number;
 }
 
 export interface WeatherProfile {
@@ -121,6 +150,7 @@ export interface WorldManifest {
   };
   camera: { anchor: number; minimumScale: number; verticalCropBias: number };
   route: string[];
+  secretUrl?: string;
   layers: Record<
     LayerId,
     { file: string; parallax: number; nightOnly?: boolean }
@@ -134,6 +164,8 @@ export interface WorldManifest {
     friction: number;
     gravity: number;
     jumpVelocity: number;
+    airJumpRatio: number;
+    maxJumpRise: number;
     coyoteTime: number;
     jumpBuffer: number;
     jumpCutSpeed: number;
@@ -190,4 +222,6 @@ export interface JourneyBundle {
   connectors: Record<string, SegmentConfig>;
   characters: Record<string, CharacterConfig>;
   items: ItemManifest;
+  umbrella: UmbrellaConfig;
+  npcs: Record<string, NpcConfig>;
 }

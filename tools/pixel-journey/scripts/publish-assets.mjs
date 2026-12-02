@@ -30,6 +30,8 @@ const bundle = {
   connectors: await configs("connectors", "connector.json"),
   characters: await configs("characters", "character.json"),
   items: await json("items/items.json"),
+  umbrella: await json("gear/umbrella.json"),
+  npcs: await configs("npcs", "npc.json"),
 };
 assert.equal(Object.keys(bundle.world.palette).length, 32, "Mother palette");
 const art = new Set();
@@ -52,6 +54,15 @@ for (const group of ["segments", "connectors"]) {
 for (const [id, config] of Object.entries(bundle.characters))
   addAsset(join("characters", id), config.sprite);
 addAsset("items", bundle.items.sprite);
+addAsset("gear", bundle.umbrella.sprite);
+for (const [id, config] of Object.entries(bundle.npcs)) addAsset(join("npcs", id), config.sprite);
+for (const segment of Object.values(bundle.segments)) {
+  for (const spawn of segment.npcSpawns ?? []) {
+    assert(Object.hasOwn(bundle.npcs, spawn.id), "Unknown NPC " + spawn.id);
+    assert(spawn.range >= 0 && spawn.x - spawn.range >= 0 &&
+      spawn.x + spawn.range < segment.width && spawn.speed >= 0, "Invalid NPC route " + spawn.id);
+  }
+}
 
 function crc32(buffer) {
   let checksum = 0xffffffff;

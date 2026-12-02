@@ -1,4 +1,5 @@
 import "./pixel-journey.css";
+import { JourneyAccents } from "./accents";
 import { CharacterRegistry } from "./assets";
 import bundled from "./manifest.json";
 import { CollectibleDropsPlugin } from "./drops";
@@ -6,6 +7,8 @@ import { JourneyInput } from "./input";
 import { Player } from "./player";
 import { landmarkSign, PluginBus, type PixelJourneyPlugin } from "./plugins";
 import { Scene } from "./scene";
+import { SecretFlight } from "./secret";
+import { StreetLife } from "./street-life";
 import type {
   Character,
   JourneyBundle,
@@ -43,14 +46,21 @@ export async function mountPixelJourney(
   const { manifest } = world;
   const registry = new CharacterRegistry(base, bundle.characters, signal);
   const companionConfig = manifest.character.companion;
+  const street = new StreetLife(world, base, bundle.npcs, signal);
+  async function loadPiece(
+    piece: (typeof world.pieces)[number],
+    theme?: Theme
+  ) {
+    await Promise.all([
+      world.loadArt(piece, signal, theme),
+      street.load(piece),
+    ]);
+  }
   const first = world.segments[0];
-  const [initial] = await Promise.all([
+  const [initial, accents] = await Promise.all([
     registry.load(options.characterId ?? manifest.character.defaultId),
-    world.loadArt(
-      first,
-      signal,
-      options.preload === "all" ? undefined : options.theme
-    ),
+    JourneyAccents.load(base, bundle.umbrella, manifest, signal),
+    loadPiece(first, options.preload === "all" ? undefined : options.theme),
   ]);
   let companion: Character | undefined;
   let collectibles: CollectibleDropsPlugin | undefined;
@@ -70,7 +80,7 @@ export async function mountPixelJourney(
   }
   if (options.preload === "all") {
     await Promise.all([
-      ...world.pieces.slice(1).map(piece => world.loadArt(piece, signal)),
+      ...world.pieces.slice(1).map(piece => loadPiece(piece)),
       loadExtras(),
     ]);
   }
@@ -80,12 +90,13 @@ export async function mountPixelJourney(
   root.dataset.theme = options.theme;
   root.setAttribute("aria-label", "像素旅途试玩");
   root.innerHTML = `
-    <canvas tabindex="0" aria-label="像素旅途。方向键移动，空格跳跃。">方向键移动，空格跳跃。</canvas>
-    <div class="pj-hud"><a class="pj-city"></a><span class="pj-hint">← → 移动 · 空格 跳跃</span></div>
-    <div class="pj-touch">
-      <div><button type="button" data-action="left" aria-label="向左移动">◀</button>
-      <button type="button" data-action="right" aria-label="向右移动">▶</button></div>
-      <button type="button" data-action="jump" aria-label="跳跃">▲</button>
+    <canvas tabindex="0" aria-label="像素旅途。左右键移动，下键蹲下，空格跳跃。">左右键移动，下键蹲下，空格跳跃。</canvas>
+    <div class="pj-hud"><a class="pj-city"></a><span class="pj-hint">← → 移动 · ↓ 下蹲 · 空格 跳跃</span></div>
+    <div class="pj-touch" role="group" aria-label="游戏方向键">
+      <button type="button" data-action="up" aria-label="跳跃">↑</button>
+      <button type="button" data-action="left" aria-label="向左移动">←</button>
+      <button type="button" data-action="right" aria-label="向右移动">→</button>
+      <button type="button" data-action="down" aria-label="下蹲">↓</button>
     </div>`;
   const canvas = root.querySelector("canvas")!;
   const city = root.querySelector<HTMLAnchorElement>(".pj-city")!;
@@ -115,13 +126,33 @@ export async function mountPixelJourney(
   let lastDraw = -Infinity;
   const reduced = () => options.reducedMotion ?? media.matches;
   weather.setMode(options.weather ?? "auto", reduced());
-  const input = new JourneyInput(
-    root,
-    canvas,
-    signal,
-    options.keyboardOnTop ?? false,
-    () => visible && !paused
-  );
+  const flight = new SecretFlight(root, manifest.secretUrl, manifest.palette);
+  const input = new JourneyInput(root, canvas, signal, {
+    keyboardOnTop: options.keyboardOnTop ?? false,
+    idleDelay: manifest.physics.autoStrollDelay,
+    visible: () => visible && !paused,
+    locked: () => flight.active,
+    onActivate: () => player.takeControl(),
+    onDirection(direction) {
+      if (!flight.input(direction)) return;
+      input.clear();
+      accents.clear();
+      flight.start(player, reduced());
+      redraw();
+      schedule();
+    },
+    onRelease: () => flight.clearKeys(),
+  });
+
+  function resetFlight() {
+    if (!flight.active) return;
+    flight.reset(player);
+    input.release();
+    previous = undefined;
+    lastDraw = -Infinity;
+    redraw();
+    schedule();
+  }
 
   function reportError(error: unknown) {
     root.dataset.pixelError =
@@ -180,6 +211,7 @@ export async function mountPixelJourney(
     }
     scene.worldLayers(player, weather, blend, theme, still);
     const view = scene.view(player, still);
+    street.draw(view, theme);
     if (companion && companionConfig) {
       scene.drawCharacter(
         companion,
@@ -190,6 +222,15 @@ export async function mountPixelJourney(
         true
       );
     }
+    accents.draw(view);
+    accents.drawUmbrella(
+      view,
+      player,
+      character,
+      theme,
+      flight.active ? undefined : weather.precipitation()
+    );
+    flight.paint(view, player);
     scene.drawCharacter(character, player, still);
     weather.foreground(view.ctx, view.width, theme, still);
     events.emit("draw", view);
@@ -201,7 +242,7 @@ export async function mountPixelJourney(
   }
 
   function loadInBackground() {
-    const queue = world.pieces.map(piece => () => world.loadArt(piece, signal));
+    const queue = world.pieces.map(piece => () => loadPiece(piece));
     queue.push(async () => {
       await loadExtras();
       if (!destroyed && collectibles) use(collectibles);
@@ -224,7 +265,11 @@ export async function mountPixelJourney(
   }
 
   function schedule() {
-    if (!destroyed && visible && !paused && !document.hidden) {
+    if (
+      !destroyed &&
+      ((visible && !paused) || flight.active) &&
+      !document.hidden
+    ) {
       if (!frame) frame = requestAnimationFrame(tick);
       return;
     }
@@ -242,11 +287,24 @@ export async function mountPixelJourney(
         ? 0
         : Math.min((now - previous) / 1000, manifest.physics.maxDelta);
     previous = now;
-    const { direction, pressed, jump } = input.consume(dt);
+    if (flight.active) {
+      flight.advance(player, now, () =>
+        scene.screenPosition(player, character)
+      );
+      if (now - lastDraw >= 1000 / 30 - 1) {
+        lastDraw = now;
+        redraw();
+      }
+      schedule();
+      return;
+    }
     const oldX = player.travelX;
     const grounded = player.grounded;
     const still = reduced();
-    player.step(dt, direction, pressed, jump, still);
+    player.step(dt, input.consume(dt), still, scene.jumpClearance(character));
+    street.step(dt, still);
+    accents.step(dt, still);
+    if (!still && player.airJumpThisStep) accents.jumpRing(player);
     if (companionConfig) {
       const target = player.travelX - player.facing * companionConfig.gap;
       companionX +=
@@ -256,7 +314,11 @@ export async function mountPixelJourney(
     const snapshot = state();
     if (player.travelX !== oldX) events.emit("playerMove", snapshot);
     if (player.jumpedThisStep) events.emit("playerJump", snapshot);
-    if (!grounded && player.grounded) events.emit("playerLand", snapshot);
+    if (!grounded && player.grounded) {
+      const wet = weather.precipitation();
+      if (!still && wet) accents.shed(player, character, wet);
+      events.emit("playerLand", snapshot);
+    }
     events.emit("tick", { dt, player: snapshot });
     // The pixel-art stage paints at 30 FPS while physics keeps its original cadence.
     if (now - lastDraw >= 1000 / 30 - 1) {
@@ -275,6 +337,8 @@ export async function mountPixelJourney(
   function destroy() {
     if (destroyed) return;
     destroyed = true;
+    flight.reset(player);
+    input.release();
     schedule();
     clearTimeout(preloadTimer);
     if (preloadIdle) window.cancelIdleCallback(preloadIdle);
@@ -303,6 +367,7 @@ export async function mountPixelJourney(
     const listenerOptions = { signal };
     signal.addEventListener("abort", destroy, { once: true });
     document.addEventListener("visibilitychange", schedule, listenerOptions);
+    window.addEventListener("pageshow", resetFlight, listenerOptions);
     media.addEventListener("change", redraw, listenerOptions);
     container.append(root);
     started = true;
@@ -324,6 +389,8 @@ export async function mountPixelJourney(
       piece.start +
       (offset ?? piece.config.reviewX ?? piece.config.width * 0.5);
     if (!Number.isFinite(position)) throw new Error("无效的路线坐标");
+    flight.reset(player);
+    accents.clear();
     input.clear();
     player.teleport(position);
     companionX = position - (companionConfig?.gap ?? 0);
@@ -385,6 +452,13 @@ export async function mountPixelJourney(
         vx: player.vx,
         vy: player.vy,
         auto: player.auto,
+        focused: input.active,
+        crouched: player.crouched,
+        airJumpUsed: player.airJumpUsed,
+        particles: accents.count,
+        umbrella: accents.umbrella,
+        npcs: street.visible,
+        flight: flight.active,
         dust: player.dust.length,
         characterId: character.config.id,
         cameraX: scene.view(player, reduced()).cameraX,

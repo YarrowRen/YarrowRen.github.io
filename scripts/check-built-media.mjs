@@ -67,7 +67,11 @@ for (const album of manifest.albums) {
 assert(exif > 0, "Expected some gallery photos with EXIF");
 
 const journey = JSON.parse(readFileSync("src/lib/pixel-journey/manifest.json", "utf8"));
-const journeyArt = new Set([join("items", journey.items.sprite)]);
+const journeyArt = new Set([
+  join("items", journey.items.sprite),
+  join("gear", journey.umbrella.sprite),
+  ...Object.entries(journey.npcs).map(([id, config]) => join("npcs", id, config.sprite)),
+]);
 assert.equal(Object.keys(journey.world.palette).length, 32);
 for (const group of ["segments", "connectors"]) {
   for (const [id, piece] of Object.entries(journey[group])) {
