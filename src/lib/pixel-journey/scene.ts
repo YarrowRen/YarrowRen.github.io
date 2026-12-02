@@ -39,7 +39,7 @@ function skyTint(
         second[i] * weightB
     )
   );
-  return "rgb(" + rgb.join(",") + ")";
+  return "#" + rgb.map(value => value.toString(16).padStart(2, "0")).join("");
 }
 
 const skyRandom = pick(9217);
@@ -202,12 +202,24 @@ export class Scene {
             (to?.strength ?? 0) * blend.progress
           )
         : color;
-    for (const [i, [y, color]] of sky.entries()) {
-      ctx.fillStyle = atmosphere(color);
-      ctx.fillRect(0, y, width, (sky[i + 1]?.[0] ?? height) - y);
+    const colors = sky.map(([y, color]) => [y, atmosphere(color)] as const);
+    for (const [i, [y, color]] of colors.entries()) {
+      const next = colors[i + 1];
+      if (this.skyRows && i < 2 && next) {
+        // Blend only the upper bands, on whole logical rows. The first row is
+        // exactly the extension colour, and the lower skyline keeps its palette.
+        const span = next[0] - y;
+        for (let row = 0; row < span; row++) {
+          ctx.fillStyle = skyTint(color, next[1], row / span, color, 0);
+          ctx.fillRect(0, y + row, width, 1);
+        }
+      } else {
+        ctx.fillStyle = color;
+        ctx.fillRect(0, y, width, (next?.[0] ?? height) - y);
+      }
     }
     if (this.skyRows) {
-      ctx.fillStyle = atmosphere(sky[0][1]);
+      ctx.fillStyle = colors[0][1];
       ctx.fillRect(0, -this.skyRows, width, this.skyRows);
       this.extendedSky(theme, weather, reduced);
     }
@@ -232,9 +244,6 @@ export class Scene {
     const time = reduced ? 0 : (performance.now() - this.started) / 1000;
     const wet = weather.precipitation();
     ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, -height, width, height);
-    ctx.clip();
     if (theme === "dark") {
       const colors = this.world.manifest.themes.dark.stars!.colors;
       const density = Math.min(skyStars.length, Math.ceil(width * height / 950));

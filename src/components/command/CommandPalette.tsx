@@ -3,6 +3,7 @@ import type { KeyboardEvent, MouseEvent } from "react";
 import { navigate } from "astro:transitions/client";
 import { icons, type IconName } from "../icons/registry";
 import { copyTextToClipboard } from "@/scripts/clipboard";
+import { getPagefind } from "@/utils/pagefind";
 import type { Destination } from "./navigation";
 
 interface ExcerptPart {
@@ -13,17 +14,6 @@ interface SearchResult {
   title: string;
   href: string;
   parts: ExcerptPart[];
-}
-interface Pagefind {
-  search(term: string): Promise<{
-    results: Array<{
-      data(): Promise<{
-        url: string;
-        excerpt: string;
-        meta: { title?: string };
-      }>;
-    }>;
-  }>;
 }
 type Action = "theme" | "copy" | "zen";
 type Item =
@@ -59,17 +49,6 @@ const actions: Item[] = [
     icon: "copy-code",
   },
 ];
-const indexPath = "/pagefind/pagefind.js";
-let index: Promise<Pagefind> | undefined;
-
-function getPagefind() {
-  index ??= import(/* @vite-ignore */ indexPath).catch(error => {
-    index = undefined;
-    throw error;
-  });
-  return index;
-}
-
 function readExcerpt(html: string) {
   const document = new DOMParser().parseFromString(html, "text/html");
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -183,7 +162,7 @@ export default function CommandPalette({
       return true;
     }
     function bindPage() {
-      controller?.abort();
+      if (controller && !controller.signal.aborted) return;
       controller = new AbortController();
       const { signal } = controller;
       page.current = signal;
@@ -305,7 +284,10 @@ export default function CommandPalette({
       className="command-palette"
       aria-labelledby="command-title"
       data-pagefind-ignore
-      onClose={() => setOpen(false)}
+      onClose={event => {
+        // A queued native close event can arrive after a shortcut reopens it.
+        if (!event.currentTarget.open) setOpen(false);
+      }}
       onPointerDown={event => {
         backdropPointer.current = event.currentTarget === event.target;
       }}

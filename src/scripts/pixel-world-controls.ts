@@ -106,6 +106,7 @@ export function prepareWorldControls(root: HTMLElement, signal: AbortSignal) {
   const collected = new Set(prefs.collected.filter(id => itemIds.has(id)));
   let game: PixelJourneyController | undefined;
   let modalPaused = false;
+  let bagModule: Promise<void> | undefined;
 
   function save() {
     try {
@@ -205,6 +206,22 @@ export function prepareWorldControls(root: HTMLElement, signal: AbortSignal) {
         const modal = dialogs.find(dialog => dialog.id === worldOpen);
         if (!modal || modal.open) return;
         modal.showModal();
+        if (worldOpen === "world-bag") {
+          bagModule ??= import("./pixel-backpack")
+            .then(({ mountBackpack }) => {
+              if (!signal.aborted) mountBackpack(modal, signal);
+            })
+            .catch(() => {
+              bagModule = undefined;
+              modal
+                .querySelector("[data-bag-host]")
+                ?.setAttribute("aria-busy", "false");
+              const loading = modal.querySelector("[data-bag-loading]");
+              if (loading)
+                loading.textContent =
+                  "背包加载失败。关闭后可重试，或使用下方文章索引。";
+            });
+        }
         audio.play("open");
         syncModal();
         return;

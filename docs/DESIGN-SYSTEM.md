@@ -23,8 +23,8 @@
 
 ## Pixel UI
 
-首页的 `src/styles/pixel-ui.css` 按 `data-theme` 切换晴昼羊皮纸和星夜炭灰。桌面画布占满 `100dvh`，手机把画布、十字键和动作键分在独立区域。窗口和按键使用硬边阶梯切角与内描边。按键按下沉降 2px。界面沿用站点无衬线字体，计数和键帽使用 IBM Plex Mono。
+首页的 `src/styles/pixel-ui.css` 按 `data-theme` 切换晴昼羊皮纸和星夜炭灰。桌面画布占满 `100dvh`，手机把画布、十字键和动作键分在独立区域。窗口和按键使用 `public/pixel-journey/ui/` 的 9-slice PNG 硬边窗框与按键贴图。按键按下沉降 2px。界面沿用站点无衬线字体，计数和键帽使用 IBM Plex Mono。
 
 - `PixelWindow` 使用原生模态对话框管理焦点与 Esc。常规动画用四阶步进，减少动态效果时直接显示。
 - `PixelButton` 可渲染为按钮或链接。使用 `aria-pressed` 表达可切换的状态。
-- `pixel-icons.ts` 使用 16×16 网格内的整数像素矩形生成 SVG 图标。图标按钮通过 `aria-label` 提供可访问名称。
+- `PixelIcon` 优先使用 48×48 透明 PNG。方向键等少量符号使用整数网格 SVG。图标按钮通过 `aria-label` 提供可访问名称。

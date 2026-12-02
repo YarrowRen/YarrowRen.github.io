@@ -1,0 +1,177 @@
+.px-reader-skip {
+  position: fixed;
+  inset-block-start: -10rem;
+  inset-inline-start: 1rem;
+  z-index: var(--z-skip-link);
+  padding: 0.65rem 0.9rem;
+  color: var(--px-text);
+  background: var(--px-paper);
+  border: 2px solid var(--px-selected);
+}
+.px-reader-skip:focus {
+  inset-block-start: 0.5rem;
+}
+
+.pixel-reader-bar {
+  position: sticky;
+  z-index: var(--z-header);
+  inset-block-start: 0;
+  block-size: var(--header-height);
+  inline-size: 100%;
+  padding: 4px max(8px, var(--layout-gutter));
+  background: var(--px-paper);
+  color: var(--px-text);
+}
+
+.px-reader-tools,
+.px-reader-trail,
+.px-reader-actions {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.px-reader-tools {
+  max-inline-size: var(--layout-frame);
+  height: 100%;
+  margin-inline: auto;
+  padding-inline: 10px;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.px-reader-trail,
+.px-reader-actions {
+  gap: 6px;
+}
+.px-reader-trail .px-button {
+  white-space: nowrap;
+}
+.px-reader-where {
+  color: var(--px-muted);
+  font-size: 0.82rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.px-reader-where span {
+  padding-inline: 2px;
+}
+.px-reader-actions .px-button {
+  min-inline-size: 44px;
+  padding-inline: 7px;
+}
+.px-reader-actions .px-icon {
+  width: 24px;
+  height: 24px;
+}
+:root[data-theme="dark"]
+  .px-reader-actions
+  [data-theme-toggle]
+  .px-icon:not(.px-alternate) {
+  display: none;
+}
+.px-reader-progress {
+  display: inline-block;
+  min-width: 4ch;
+  text-align: end;
+  color: var(--px-muted);
+  font: 500 0.75rem var(--px-mono);
+}
+.px-reader-progress-static {
+  margin-inline: 6px;
+}
+.px-reader-actions [aria-expanded="true"] {
+  color: var(--px-selected);
+}
+
+.pixel-codex .reading-heading {
+  isolation: isolate;
+}
+
+.pixel-codex .reading-heading::before {
+  inset: -12px -15px -13px;
+  opacity: 0.55;
+}
+
+.pixel-codex .reading-body {
+  position: relative;
+}
+
+.pixel-codex .reading-body::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: -14px -15px;
+  border: var(--px-frame-width) solid transparent;
+  border-image: var(--px-frame-img) var(--px-frame-slice) /
+    var(--px-frame-width) stretch;
+  image-rendering: pixelated;
+  opacity: 0.35;
+}
+
+.pixel-codex .reading-sheet {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+
+.pixel-codex .reading-sheet-frame {
+  padding: 7px 15px max(14px, env(safe-area-inset-bottom));
+}
+
+html[data-reading-zen] .pixel-reader-bar {
+  display: none;
+}
+html[data-reading-zen] .pixel-codex .reading-body::before {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .pixel-codex .reading-sheet {
+    inset: calc(var(--header-height) + 8px) max(12px, var(--layout-gutter)) auto
+      auto;
+    width: min(500px, 80vw);
+  }
+  .pixel-codex .reading-sheet-handle {
+    display: none;
+  }
+  .pixel-codex .reading-sheet-frame {
+    padding-top: 14px;
+  }
+}
+
+@media (max-width: 767px) {
+  .pixel-reader-bar {
+    padding-inline: 5px;
+  }
+  .px-reader-tools {
+    padding-inline: 6px;
+  }
+  .px-reader-where {
+    display: none;
+  }
+  .px-reader-trail .px-button {
+    padding-inline: 7px;
+  }
+  .px-reader-actions {
+    gap: 3px;
+  }
+  .px-reader-actions [data-reader-toc-trigger] {
+    gap: 2px;
+  }
+  .px-reader-toc-text {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .px-reader-actions .px-icon {
+    width: 20px;
+    height: 20px;
+  }
+  .pixel-codex .reading-heading::before {
+    inset-inline: -8px;
+  }
+  .pixel-codex .reading-body::before {
+    display: none;
+  }
+}

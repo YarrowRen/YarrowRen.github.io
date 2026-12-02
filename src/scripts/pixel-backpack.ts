@@ -1,0 +1,489 @@
+import { backpackCategories, type BackpackPost } from "@/utils/backpack-index";
+import { getPagefind } from "@/utils/pagefind";
+import "@/styles/pixel-backpack.css";
+
+let index: Promise<BackpackPost[]> | undefined;
+
+function loadIndex() {
+  index ??= fetch("/posts-index.json")
+    .then(response => {
+      if (!response.ok) throw new Error("文章索引加载失败");
+      return response.json() as Promise<BackpackPost[]>;
+    })
+    .catch(error => {
+      index = undefined;
+      throw error;
+    });
+  return index;
+}
+
+const allFilters = [
+  { id: "all", label: "全部文章", short: "全部", icon: "scroll" },
+  { id: "featured", label: "精选推荐", short: "精选", icon: "book" },
+  ...Object.entries(backpackCategories).map(([id, details]) => ({
+    id,
+    ...details,
+    icon:
+      id === "llm" ? "equip-llm" : id === "mas" ? "equip-mas" : "equip-train",
+  })),
+  { id: "timeline", label: "归档时光", short: "时间线", icon: "backpack" },
+];
+
+function node<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className?: string,
+  text?: string
+) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text) element.textContent = text;
+  return element;
+}
+
+function icon(name: string) {
+  const image = node("img", "px-icon px-icon-img");
+  image.src = "/pixel-journey/ui/" + name + ".png";
+  image.width = image.height = 48;
+  image.alt = "";
+  image.decoding = "async";
+  image.draggable = false;
+  return image;
+}
+
+function filterButton(
+  id: string,
+  label: string,
+  short = label,
+  glyph?: string
+) {
+  const button = node("button", "px-button px-bag-filter");
+  button.type = "button";
+  button.dataset.bagFilter = id;
+  button.setAttribute("aria-pressed", String(id === "all"));
+  if (glyph) button.append(icon(glyph));
+  button.append(node("span", "px-bag-filter-label", label));
+  button.append(node("span", "px-bag-filter-short", short));
+  return button;
+}
+
+function tabControls(dialog: HTMLDialogElement, signal: AbortSignal) {
+  const bar = dialog.querySelector<HTMLElement>(".px-bag-tabs")!;
+  const tabs = [...bar.querySelectorAll<HTMLButtonElement>("[data-bag-tab]")];
+  const panels = tabs.map(
+    tab =>
+      dialog.querySelector<HTMLElement>(
+        "#" + tab.getAttribute("aria-controls")
+      )!
+  );
+  const select = (index: number) => {
+    tabs.forEach((tab, i) => {
+      tab.setAttribute("aria-selected", String(i === index));
+      tab.tabIndex = i === index ? 0 : -1;
+      panels[i].hidden = i !== index;
+    });
+  };
+  bar.addEventListener(
+    "click",
+    event => {
+      if (!(event.target instanceof Element)) return;
+      const tab = event.target.closest<HTMLButtonElement>("[data-bag-tab]");
+      if (tab) select(tabs.indexOf(tab));
+    },
+    { signal }
+  );
+  bar.addEventListener(
+    "keydown",
+    event => {
+      const from = tabs.indexOf(event.target as HTMLButtonElement);
+      if (from < 0) return;
+      const shortcuts: Record<string, number | undefined> = {
+        ArrowLeft: (from + tabs.length - 1) % tabs.length,
+        ArrowRight: (from + 1) % tabs.length,
+        Home: 0,
+        End: tabs.length - 1,
+      };
+      const to = shortcuts[event.key];
+      if (to === undefined) return;
+      event.preventDefault();
+      select(to);
+      tabs[to].focus();
+    },
+    { signal }
+  );
+  dialog.addEventListener("close", () => select(0), { signal });
+  const pocket = matchMedia("(max-width: 767px)");
+  pocket.addEventListener(
+    "change",
+    () => {
+      if (!pocket.matches) select(0);
+    },
+    { signal }
+  );
+}
+
+export function mountBackpack(dialog: HTMLDialogElement, signal: AbortSignal) {
+  tabControls(dialog, signal);
+  const host = dialog.querySelector<HTMLElement>("[data-bag-host]")!;
+  const loading = host.querySelector<HTMLElement>("[data-bag-loading]")!;
+  const open = () => {
+    if (signal.aborted) return;
+    host.setAttribute("aria-busy", "true");
+    loading.textContent = "正在打开文章手账…";
+    void loadIndex()
+      .then(posts => {
+        if (signal.aborted) return;
+        renderBackpack(host, posts, signal);
+        host.setAttribute("aria-busy", "false");
+      })
+      .catch(() => {
+        if (signal.aborted) return;
+        host.setAttribute("aria-busy", "false");
+        const retry = node("button", "px-button", "重新加载");
+        retry.type = "button";
+        retry.addEventListener("click", open, { once: true, signal });
+        loading.replaceChildren(
+          document.createTextNode("文章索引暂时无法读取。"),
+          retry
+        );
+      });
+  };
+  open();
+}
+
+function renderBackpack(
+  host: HTMLElement,
+  posts: BackpackPost[],
+  signal: AbortSignal
+) {
+  const pocket = matchMedia("(max-width: 767px)");
+  const collator = new Intl.Collator("zh-CN");
+  const tagCounts = new Map<string, number>();
+  for (const { tags } of posts) {
+    for (const tag of new Set(tags))
+      tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
+  }
+  const popular = [...tagCounts]
+    .sort(
+      ([tagA, countA], [tagB, countB]) =>
+        countB - countA || collator.compare(tagA, tagB)
+    )
+    .slice(0, 7);
+
+  host.innerHTML = `
+    <div class="px-bag-layout">
+      <div class="px-bag-sidebar">
+        <label class="px-bag-search px-button">
+          <span class="sr-only">搜索文章</span>
+          <input data-bag-query type="search" autocomplete="off" spellcheck="false">
+        </label>
+        <nav class="px-bag-filters" aria-label="文章筛选"></nav>
+      </div>
+      <div class="px-bag-results">
+        <h3 class="px-bag-results-title" data-bag-result-heading>文章列表 <span data-bag-count></span></h3>
+        <p class="sr-only" data-bag-status role="status"></p>
+        <p class="px-bag-empty" data-bag-empty hidden>未找到相符的文章。试试其他关键词或筛选。</p>
+        <ul class="px-bag-list" role="list" aria-labelledby="world-bag-title" data-bag-list></ul>
+      </div>
+      <div class="px-bag-preview px-frame" role="region" aria-label="典籍预览" data-bag-preview></div>
+    </div>`;
+  const query = host.querySelector<HTMLInputElement>("[data-bag-query]")!;
+  query.placeholder = "搜索 " + posts.length + " 篇文章…";
+  host.querySelector(".px-bag-search")!.prepend(icon("search"));
+  const filters = host.querySelector<HTMLElement>(".px-bag-filters")!;
+  const tagsTitle = node("span", "px-bag-tags-label", "热门标签");
+  const tags = node("div", "px-bag-tags");
+  for (const filter of allFilters)
+    filters.append(
+      filterButton(filter.id, filter.label, filter.short, filter.icon)
+    );
+  for (const [tag] of popular) tags.append(filterButton("tag:" + tag, tag));
+  filters.append(tagsTitle, tags);
+
+  const list = host.querySelector<HTMLUListElement>("[data-bag-list]")!;
+  const preview = host.querySelector<HTMLElement>("[data-bag-preview]")!;
+  const count = host.querySelector<HTMLElement>("[data-bag-count]")!;
+  const status = host.querySelector<HTMLElement>("[data-bag-status]")!;
+  const empty = host.querySelector<HTMLElement>("[data-bag-empty]")!;
+  const matches = posts.map(post => ({
+    post,
+    searchable: [
+      post.title,
+      post.summary,
+      post.slug,
+      ...post.tags,
+      ...post.outline.map(item => item.text),
+    ]
+      .join(" ")
+      .toLocaleLowerCase(),
+  }));
+  const positions = new Map<string, number>();
+  let selection = "";
+  let filter = "all";
+  let term = "";
+  let results: BackpackPost[] = [];
+  let links: HTMLAnchorElement[] = [];
+  let searchId = 0;
+  let timer = 0;
+
+  function drawPreview(post?: BackpackPost) {
+    preview.replaceChildren();
+    if (!post) return;
+    const header = node("div", "px-bag-preview-title");
+    header.append(icon("scroll"), node("h3", undefined, post.title));
+    const meta = node(
+      "p",
+      "px-bag-preview-meta",
+      post.date + " · " + post.minutes + " 分钟"
+    );
+    const labels = node("div", "px-bag-preview-tags");
+    for (const tag of post.tags)
+      labels.append(node("span", "px-bag-label", tag));
+    const contents = node("div", "px-bag-preview-content");
+    contents.append(
+      header,
+      meta,
+      labels,
+      node("p", "px-bag-summary", post.summary)
+    );
+    if (post.outline.length) {
+      const outline = node("ol", "px-bag-outline");
+      for (const item of post.outline)
+        outline.append(
+          node(
+            "li",
+            undefined,
+            item.text.replace(/^\d+(?:\.\d+)*[.、)]\s*/, "")
+          )
+        );
+      contents.append(node("h4", "px-bag-outline-label", "目录"), outline);
+    }
+    const link = node("a", "px-button px-bag-read", "展开全文阅读 ↗");
+    link.dataset.variant = "blue";
+    link.href = post.url;
+    preview.append(contents, link);
+  }
+
+  function select(row: number, focus = false) {
+    const post = results[row];
+    if (!post) return;
+    const before = links.find(link => link.hasAttribute("aria-current"));
+    before?.removeAttribute("aria-current");
+    if (before && !pocket.matches) before.tabIndex = -1;
+    selection = post.slug;
+    const link = links[row];
+    link.setAttribute("aria-current", "true");
+    link.tabIndex = 0;
+    drawPreview(post);
+    if (focus) link.focus();
+  }
+
+  function inFilter(post: BackpackPost) {
+    if (filter === "all" || filter === "timeline") return true;
+    if (filter === "featured") return post.featured;
+    if (filter.startsWith("tag:")) return post.tags.includes(filter.slice(4));
+    return post.categories.some(category => category === filter);
+  }
+
+  function drawRows(resetScroll: boolean) {
+    const oldScroll = list.scrollTop;
+    const restoreFocus = list.contains(document.activeElement);
+    results = matches
+      .filter(
+        ({ post, searchable }) =>
+          inFilter(post) &&
+          (!term ||
+            positions.has(post.url) ||
+            term.split(/\s+/).every(word => searchable.includes(word)))
+      )
+      .map(({ post }) => post);
+    if (filter === "timeline")
+      results.sort((a, b) => b.date.localeCompare(a.date));
+    else if (positions.size)
+      results.sort(
+        (a, b) =>
+          (positions.get(a.url) ?? posts.length) -
+          (positions.get(b.url) ?? posts.length)
+      );
+    const rows = document.createDocumentFragment();
+    let lastYear = "";
+    links = results.map((post, i) => {
+      const year = post.date.slice(0, 4);
+      if (filter === "timeline" && year !== lastYear) {
+        rows.append(node("li", "px-bag-year", year));
+        lastYear = year;
+      }
+      const row = node("li", "px-bag-entry");
+      const link = node("a", "px-bag-row");
+      link.href = post.url;
+      link.dataset.bagRow = String(i);
+      link.tabIndex = pocket.matches ? 0 : -1;
+      const details = node("span", "px-bag-row-details");
+      const meta = node(
+        "span",
+        "px-bag-row-meta",
+        post.date + " · " + post.minutes + " 分钟"
+      );
+      const chips = node("span", "px-bag-row-chips");
+      for (const tag of post.tags.slice(0, 3))
+        chips.append(node("span", "px-bag-label", tag));
+      details.append(
+        node("strong", "px-bag-row-title", post.title),
+        node("span", "px-bag-row-summary", post.summary),
+        meta,
+        chips
+      );
+      link.append(
+        icon("scroll"),
+        details,
+        node("span", "px-bag-row-arrow", "→")
+      );
+      row.append(link);
+      rows.append(row);
+      return link;
+    });
+    list.replaceChildren(rows);
+    count.textContent = "· " + results.length + " 篇";
+    status.textContent = results.length + " 篇文章";
+    empty.hidden = results.length > 0;
+    preview.hidden = !results.length;
+    if (results.length) {
+      const previous = results.findIndex(post => post.slug === selection);
+      select(Math.max(0, previous));
+      list.scrollTop = resetScroll ? 0 : oldScroll;
+      if (restoreFocus)
+        links[Math.max(0, previous)].focus({ preventScroll: true });
+    } else {
+      selection = "";
+      if (restoreFocus) query.focus({ preventScroll: true });
+    }
+  }
+
+  function search() {
+    window.clearTimeout(timer);
+    const id = ++searchId;
+    term = query.value.trim().toLocaleLowerCase();
+    selection = "";
+    positions.clear();
+    drawRows(true);
+    if (!term) return;
+    timer = window.setTimeout(async () => {
+      try {
+        const pagefind = await getPagefind();
+        if (id !== searchId || signal.aborted) return;
+        const { results } = await pagefind.search(term);
+        for (let i = 0; i < results.length; i += 18) {
+          if (id !== searchId || signal.aborted) return;
+          const hits = await Promise.allSettled(
+            results.slice(i, i + 18).map(hit => hit.data())
+          );
+          if (id !== searchId || signal.aborted) return;
+          hits.forEach((hit, position) => {
+            if (hit.status === "rejected") return;
+            const url = new URL(hit.value.url, location.origin);
+            if (url.origin === location.origin)
+              positions.set(
+                decodeURI(url.pathname).replace(/\/?$/, "/"),
+                i + position
+              );
+          });
+          const pinned = list.contains(document.activeElement);
+          if (!pinned && i === 0) selection = "";
+          drawRows(!pinned && i === 0);
+        }
+      } catch {
+        // The static index already provides immediate search and remains usable offline.
+      }
+    }, 240);
+  }
+
+  query.addEventListener(
+    "input",
+    event => {
+      if (!(event as InputEvent).isComposing) search();
+    },
+    { signal }
+  );
+  query.addEventListener("compositionend", search, { signal });
+  filters.addEventListener(
+    "click",
+    event => {
+      if (!(event.target instanceof Element)) return;
+      const button =
+        event.target.closest<HTMLButtonElement>("[data-bag-filter]");
+      if (!button) return;
+      filter = button.dataset.bagFilter!;
+      filters
+        .querySelector('[aria-pressed="true"]')
+        ?.setAttribute("aria-pressed", "false");
+      button.setAttribute("aria-pressed", "true");
+      selection = "";
+      drawRows(true);
+    },
+    { signal }
+  );
+  list.addEventListener(
+    "click",
+    event => {
+      const link =
+        event.target instanceof Element &&
+        event.target.closest<HTMLAnchorElement>("[data-bag-row]");
+      if (
+        pocket.matches ||
+        !link ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.shiftKey ||
+        event.button
+      )
+        return;
+      event.preventDefault();
+      select(Number(link.dataset.bagRow), true);
+    },
+    { signal }
+  );
+  list.addEventListener(
+    "keydown",
+    event => {
+      if (
+        !(event.target instanceof HTMLAnchorElement) ||
+        !event.target.hasAttribute("data-bag-row")
+      )
+        return;
+      const row = Number(event.target.dataset.bagRow);
+      const shortcuts: Record<string, number | undefined> = {
+        ArrowUp: row - 1,
+        ArrowDown: row + 1,
+        Home: 0,
+        End: results.length - 1,
+      };
+      const target = shortcuts[event.key];
+      if (target === undefined) return;
+      event.preventDefault();
+      select(Math.min(results.length - 1, Math.max(0, target)), true);
+    },
+    { signal }
+  );
+  query.addEventListener(
+    "keydown",
+    event => {
+      if (event.key !== "ArrowDown" || !links.length) return;
+      event.preventDefault();
+      select(0, true);
+    },
+    { signal }
+  );
+  pocket.addEventListener(
+    "change",
+    () => {
+      for (const link of links)
+        link.tabIndex =
+          pocket.matches || link.hasAttribute("aria-current") ? 0 : -1;
+    },
+    { signal }
+  );
+  signal.addEventListener("abort", () => window.clearTimeout(timer), {
+    once: true,
+  });
+  drawRows(true);
+}

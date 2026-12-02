@@ -2,7 +2,9 @@
 import { render, type CollectionEntry } from "astro:content";
 import Layout from "@/layouts/Layout.astro";
 import "katex/dist/katex.min.css";
-import Header from "@/components/Header.astro";
+import PixelReaderBar from "@/components/pixel-ui/PixelReaderBar.astro";
+import "@/styles/pixel-ui.css";
+import "@/styles/pixel-reader.css";
 import Footer from "@/components/Footer.astro";
 import Tag from "@/components/Tag.astro";
 import ExhibitionLightbox from "@/components/gallery/ExhibitionLightbox.astro";
@@ -95,16 +97,16 @@ const nextPost =
 ---
 
 <Layout {...layoutProps}>
-  <Header />
+  <PixelReaderBar {hasToc} />
   <main
     id="main-content"
-    class="reading-page"
+    class="reading-page pixel-codex"
     data-reading={reading}
     data-reading-has-toc={hasToc ? "" : undefined}
     data-exhibition-root
     data-pagefind-body
   >
-    <header class="reading-heading">
+    <header class="reading-heading px-frame">
       <h1
         id="reading-top"
         tabindex="-1"
@@ -137,7 +139,7 @@ const nextPost =
       </div>
     </header>
     {hasToc && <ReadingToc headings={toc} />}
-    <article id="article" class="reading-body prose">
+    <article id="article" class="reading-body prose" tabindex="-1">
       <Content />
     </article>
     <div class="reading-end" data-pagefind-ignore>

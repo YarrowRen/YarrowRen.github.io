@@ -271,10 +271,10 @@ async function checkZen(page, routes, visit, width) {
   await dialog.getByText("切换专注阅读模式", { exact: true }).waitFor();
   await page.keyboard.press("Enter");
   await exit.waitFor();
-  assert.equal(await page.locator(".site-header").isVisible(), false);
+  assert.equal(await page.locator(".pixel-reader-bar").isVisible(), false);
   assert(await exit.evaluate(el => el === document.activeElement));
   await exit.click();
-  await page.locator(".site-header").waitFor();
+  await page.locator(".pixel-reader-bar").waitFor();
   assert.equal(await html.getAttribute("data-reading-zen"), null);
 }
 
@@ -336,7 +336,7 @@ async function checkSpecialArticles(page, routes, visit, width) {
     );
 
   await visit(page, routes["wide-math-table"]);
-  assert((await page.locator(".reading-table-scroll").count()) > 0);
+  await page.locator(".reading-table-scroll").first().waitFor({ state: "attached" });
   assert((await page.locator(".katex-display").count()) > 0);
   const reader = width < 768 ? sheet : rail;
   if (width < 768) {
@@ -438,7 +438,7 @@ async function checkReaderLifecycle(page, routes, visit) {
       .count();
     assert.deepEqual(stats, {
       listeners: 1,
-      scrollListeners: hasToc,
+      scrollListeners: 1,
       observers: hasToc,
       attached: i + 1,
       aborted: i,
@@ -452,7 +452,7 @@ async function checkReaderLifecycle(page, routes, visit) {
   );
   await page.locator(".reading-zen-exit").waitFor();
   await page
-    .locator(".site-header a[href='/']")
+    .locator("[data-reader-home]")
     .first()
     .evaluate(link => link.click());
   await page.waitForURL(url => url.pathname === "/");

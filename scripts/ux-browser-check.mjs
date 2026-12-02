@@ -13,6 +13,7 @@ import {
   installLayoutShiftObserver,
   measureGallery,
 } from "./check-gallery.mjs";
+import { checkBackpack } from "./check-backpack.mjs";
 import { captureReader, checkReader } from "./check-reader.mjs";
 import {
   checkDeferredAnalytics,
@@ -563,7 +564,9 @@ async function inspectChineseShell(page, name, width) {
   const menu = await page.locator(".chapter-nav a").allTextContents();
   assert.deepEqual(
     menu.map(label => label.replace(/\s/g, "")),
-    name === "home" ? [] : ["01文章", "02画廊", "03归档", "04关于"]
+    name === "home" || (await page.locator("main[data-reading]").count())
+      ? []
+      : ["01文章", "02画廊", "03归档", "04关于"]
   );
   assert.equal(
     await page
@@ -864,6 +867,25 @@ async function checkPixelWorldViews() {
   }
 }
 
+async function checkBackpackViews() {
+  for (const [width, height] of [[1440, 900], [390, 844]]) {
+    for (const theme of themes) {
+      const context = await setupContext(theme, width, height);
+      label = `Pixel Backpack ${theme} ${width}×${height}`;
+      try {
+        const page = await context.newPage();
+        track(page);
+        const take = process.env.UX_NO_SCREENSHOTS ? undefined : file => capture(page, file);
+        await runCheck(width, `Phase 2 backpack and codex ${theme}`, () =>
+          checkBackpack(page, routes, visit, width, height, theme, take)
+        );
+      } finally {
+        await context.close();
+      }
+    }
+  }
+}
+
 async function checkInteractions() {
   for (const width of [390, 1440]) {
     const context = await setupContext("light", width, 900);
@@ -1029,6 +1051,11 @@ async function checkInteractions() {
           await dialog.waitFor({ state: "hidden" });
           assert(await invoker.evaluate(el => document.activeElement === el));
           await page.keyboard.press("Control+k");
+          await input.waitFor();
+          await dialog.evaluate(element => {
+            element.close();
+            document.dispatchEvent(new Event("yarrow:open-command"));
+          });
           await input.fill("Claude");
           await page.locator("#command-results mark").first().waitFor();
           await page.keyboard.press("ArrowDown");
@@ -1286,6 +1313,7 @@ try {
     );
     if (!process.env.UX_READER_ONLY) {
       await checkPixelWorldViews();
+      await checkBackpackViews();
       await checkInteractions();
     }
     await checkReader({ routes, setupContext, visit, track, check: runCheck });

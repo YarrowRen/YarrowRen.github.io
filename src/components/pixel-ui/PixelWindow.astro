@@ -7,19 +7,21 @@ interface Props {
   id: string;
   title: string;
   icon: PixelIconName;
+  class?: string;
 }
-const { id, title, icon } = Astro.props;
+const { id, title, icon, class: className } = Astro.props;
 ---
 
 <dialog
   id={id}
-  class="px-window"
+  class:list={["px-window", className]}
   aria-labelledby={id + "-title"}
   data-pixel-window
 >
   <div class="px-window-frame px-frame">
     <header class="px-window-title">
       <h2 id={id + "-title"}><PixelIcon name={icon} />{title}</h2>
+      <slot name="title-tools" />
       <form method="dialog">
         <PixelButton
           icon="close"

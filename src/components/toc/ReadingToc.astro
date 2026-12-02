@@ -64,6 +64,7 @@ const { headings } = Astro.props;
   <button
     type="button"
     class="reading-pill"
+    data-reader-toc-trigger
     aria-haspopup="dialog"
     aria-controls="reading-sheet"
     aria-expanded="false"
@@ -96,7 +97,7 @@ const { headings } = Astro.props;
     closedby="any"
     aria-labelledby="reading-sheet-label"
   >
-    <div class="reading-sheet-frame">
+    <div class="reading-sheet-frame px-frame">
       <div class="reading-sheet-handle" aria-hidden="true"></div>
       <div class="reading-sheet-heading">
         <h2 id="reading-sheet-label">本页目录</h2>

@@ -752,6 +752,22 @@ export async function checkWorldHud(page, routes, visit, width, height, capture)
     if (theme === "dark") await page.locator("[data-theme-toggle]").filter({ visible: true }).click();
     await page.locator(`.pj-stage[data-theme="${theme}"]`).waitFor();
     await page.waitForFunction(() => window.journeyDraws().some(({ src }) => src.includes("/segments/tokyo-east/mid.png")));
+    const sky = await page.evaluate(() => {
+      const { skyRows } = window.journeyGame.inspect().view;
+      const canvas = document.querySelector(".pj-stage canvas");
+      const ctx = canvas.getContext("2d");
+      const base = y => {
+        const colors = new Map();
+        for (const rgb of ctx.getImageData(0, y * 2, canvas.width, 1).data.reduce((rows, _, i, bytes) => {
+          if (i % 8 === 0) rows.push([...bytes.slice(i, i + 3)].join(","));
+          return rows;
+        }, [])) colors.set(rgb, (colors.get(rgb) ?? 0) + 1);
+        return [...colors].sort((a, b) => b[1] - a[1])[0][0].split(",").map(Number);
+      };
+      return [base(skyRows - 1), base(skyRows), base(skyRows + 1)];
+    });
+    assert.deepEqual(sky[0], sky[1], "Extended and original sky meet on the same RGB row");
+    assert(sky[1].every((channel, i) => Math.abs(channel - sky[2][i]) <= 2));
     await capture?.(`world-${width}x${height}-${theme === "dark" ? "night" : "day"}.png`);
   }
 

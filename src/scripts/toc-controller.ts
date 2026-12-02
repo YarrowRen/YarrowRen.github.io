@@ -2,7 +2,20 @@ import { bindReadingDialog } from "./reading-dialog";
 
 const root = document.documentElement;
 const tablet = matchMedia("(min-width: 768px) and (max-width: 1279px)");
-const mobile = matchMedia("(max-width: 767px)");
+function readingProgress(article: HTMLElement, offset: number) {
+  const { bottom, height, top } = article.getBoundingClientRect();
+  return bottom <= innerHeight + 2
+    ? 100
+    : Math.min(
+        100,
+        Math.max(
+          0,
+          Math.round(
+            ((offset - top) / Math.max(1, height - innerHeight + offset)) * 100
+          )
+        )
+      );
+}
 
 export function initReadingToc(
   page: HTMLElement,
@@ -15,6 +28,12 @@ export function initReadingToc(
   const summary = section?.querySelector<HTMLElement>("summary");
   const sheet = toc?.querySelector<HTMLDialogElement>(".reading-sheet");
   const pill = toc?.querySelector<HTMLButtonElement>(".reading-pill");
+  const topBar = document.querySelector<HTMLElement>("[data-pixel-reader-bar]");
+  const triggers = [
+    pill,
+    topBar?.querySelector<HTMLButtonElement>("[data-reader-toc-trigger]"),
+  ].filter((button): button is HTMLButtonElement => !!button);
+  let sheetInvoker: HTMLButtonElement | undefined;
   const handle = sheet?.querySelector<HTMLElement>(".reading-sheet-handle");
   const toggles = page.querySelectorAll<HTMLButtonElement>(
     "[data-reading-zen-toggle][aria-pressed]"
@@ -44,7 +63,7 @@ export function initReadingToc(
       restore?.focus({ preventScroll: true });
     } else {
       focusBeforeZen = focus?.closest(".reading-sheet")
-        ? (pill ?? null)
+        ? (sheetInvoker ?? pill ?? null)
         : focus?.closest(".reading-section")
           ? (summary ?? null)
           : focus;
@@ -116,21 +135,45 @@ export function initReadingToc(
     },
     { once: true }
   );
-  if (!entries.length || !toc || !section || !sheet || !pill || !handle) return;
+  if (!entries.length || !toc || !section || !sheet || !pill || !handle) {
+    const output = topBar?.querySelector("[data-reading-progress]");
+    if (!output) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const offset = parseFloat(getComputedStyle(root).scrollPaddingBlockStart);
+      output.textContent = readingProgress(article, offset) + "%";
+    };
+    const queue = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    window.addEventListener("scroll", queue, { passive: true, signal });
+    window.addEventListener("resize", queue, { signal });
+    signal.addEventListener("abort", () => cancelAnimationFrame(frame), {
+      once: true,
+    });
+    queue();
+    return;
+  }
 
   bindReadingDialog(sheet, signal);
-  pill.addEventListener(
-    "click",
-    () => {
-      sheet.showModal();
-      pill.setAttribute("aria-expanded", "true");
-    },
-    { signal }
-  );
+  for (const trigger of triggers) {
+    trigger.addEventListener(
+      "click",
+      () => {
+        sheetInvoker = trigger;
+        sheet.showModal();
+        trigger.setAttribute("aria-expanded", "true");
+      },
+      { signal }
+    );
+  }
   sheet.addEventListener(
     "close",
     () => {
-      pill.setAttribute("aria-expanded", "false");
+      for (const trigger of triggers)
+        trigger.setAttribute("aria-expanded", "false");
+      sheetInvoker = undefined;
       resetDrag();
     },
     { signal }
@@ -214,7 +257,13 @@ export function initReadingToc(
 
   const title = page.querySelector<HTMLElement>(".reading-heading")!;
   const current = toc.querySelectorAll<HTMLElement>("[data-reading-current]");
-  const percent = toc.querySelectorAll<HTMLElement>("[data-reading-progress]");
+  const percent = [
+    ...toc.querySelectorAll<HTMLElement>("[data-reading-progress]"),
+  ];
+  const barProgress = topBar?.querySelector<HTMLElement>(
+    "[data-reading-progress]"
+  );
+  if (barProgress) percent.push(barProgress);
   const rail = toc.querySelector<HTMLElement>(".reading-rail-scroll")!;
   const track = rail.querySelector<HTMLElement>(".reading-rail-track")!;
   let frame = 0;
@@ -225,18 +274,8 @@ export function initReadingToc(
     frame = 0;
     const offset =
       parseFloat(getComputedStyle(root).scrollPaddingBlockStart) + 2;
-    const bounds = article.getBoundingClientRect();
-    const bottom = bounds.bottom <= window.innerHeight + 2;
-    const distance = bounds.height - window.innerHeight + offset;
-    const progress = bottom
-      ? 100
-      : Math.min(
-          100,
-          Math.max(
-            0,
-            Math.round(((offset - bounds.top) / Math.max(1, distance)) * 100)
-          )
-        );
+    const bottom = article.getBoundingClientRect().bottom <= innerHeight + 2;
+    const progress = readingProgress(article, offset);
     if (progress !== lastProgress) {
       lastProgress = progress;
       percent.forEach(element => {
@@ -248,7 +287,7 @@ export function initReadingToc(
       "data-reading-past-title",
       title.getBoundingClientRect().bottom <= offset
     );
-    if (!pill.getClientRects().length && sheet.open) sheet.close();
+    if (sheet.open && !sheetInvoker?.getClientRects().length) sheet.close();
 
     // Select the last heading above the sticky chrome, even when several short headings share a frame.
     let lo = 0;
@@ -313,7 +352,6 @@ export function initReadingToc(
   window.addEventListener(
     "resize",
     () => {
-      if (!mobile.matches) sheet.close();
       if (!tablet.matches && page.dataset.reading !== "wide")
         section.open = false;
       refresh();

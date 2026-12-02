@@ -299,28 +299,94 @@ const total = manifest.items.items.length;
       </ul>
     </PixelWindow>
 
+    <PixelWindow
+      id="world-bag"
+      title="知识背包 · 文章手账"
+      icon="backpack"
+      class="px-backpack"
+    >
+      <div
+        slot="title-tools"
+        class="px-bag-tabs"
+        role="tablist"
+        aria-label="旅途菜单"
+      >
+        {
+          windows.map(({ id, title, icon }) => (
+            <PixelButton
+              id={`bag-tab-${id}`}
+              icon={icon}
+              role="tab"
+              aria-selected={id === "bag" ? "true" : "false"}
+              aria-controls={`bag-panel-${id}`}
+              tabindex={id === "bag" ? 0 : -1}
+              data-bag-tab={id}
+            >
+              {title}
+            </PixelButton>
+          ))
+        }
+      </div>
+      <div
+        id="bag-panel-bag"
+        class="px-bag-panel"
+        role="tabpanel"
+        aria-labelledby="bag-tab-bag"
+      >
+        <div data-bag-host aria-busy="true">
+          <p data-bag-loading role="status">正在打开文章手账…</p>
+        </div>
+        <a class="px-bag-index-link" href="/posts/">查看独立文章索引 ↗</a>
+      </div>
+      {
+        windows
+          .filter(({ id }) => id !== "bag")
+          .map(({ id, text, href, action }) => (
+            <div
+              id={`bag-panel-${id}`}
+              role="tabpanel"
+              aria-labelledby={`bag-tab-${id}`}
+              class="px-bag-companion"
+              hidden
+            >
+              <p>{text}</p>
+              <PixelButton href={href} icon="arrow-right" variant="blue">
+                {action}
+              </PixelButton>
+            </div>
+          ))
+      }
+      <form method="dialog" class="px-bag-return">
+        <PixelButton type="submit" icon="arrow-left" variant="blue"
+          >返回像素旅途</PixelButton
+        >
+      </form>
+    </PixelWindow>
+
     {
-      windows.map(({ id, title, icon, text, href, action }) => (
-        <PixelWindow id={`world-${id}`} title={title} icon={icon}>
-          <p class="px-shell-summary">{text}</p>
-          <PixelButton href={href} icon="arrow-right">
-            {action}
-          </PixelButton>
-          {id === "profile" && (
-            <footer class="px-profile-footer">
-              <a href="/rss.xml">RSS 订阅</a>
-              <div id="busuanzi-stats" style="display:none" class="numeric">
-                <span id="busuanzi_container_site_pv">
-                  访问量 <span id="busuanzi_value_site_pv" />
-                </span>
-                <span id="busuanzi_container_site_uv">
-                  访客数 <span id="busuanzi_value_site_uv" />
-                </span>
-              </div>
-            </footer>
-          )}
-        </PixelWindow>
-      ))
+      windows
+        .filter(({ id }) => id !== "bag")
+        .map(({ id, title, icon, text, href, action }) => (
+          <PixelWindow id={`world-${id}`} title={title} icon={icon}>
+            <p class="px-shell-summary">{text}</p>
+            <PixelButton href={href} icon="arrow-right">
+              {action}
+            </PixelButton>
+            {id === "profile" && (
+              <footer class="px-profile-footer">
+                <a href="/rss.xml">RSS 订阅</a>
+                <div id="busuanzi-stats" style="display:none" class="numeric">
+                  <span id="busuanzi_container_site_pv">
+                    访问量 <span id="busuanzi_value_site_pv" />
+                  </span>
+                  <span id="busuanzi_container_site_uv">
+                    访客数 <span id="busuanzi_value_site_uv" />
+                  </span>
+                </div>
+              </footer>
+            )}
+          </PixelWindow>
+        ))
     }
   </main>
 </Layout>

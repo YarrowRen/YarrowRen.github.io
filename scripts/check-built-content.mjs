@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { gzipSync } from "node:zlib";
 import { join } from "node:path";
 
 const dist = "dist";
@@ -87,6 +88,8 @@ for (const path of filesIn(join(dist, "posts")).filter(file =>
 
   const body = contentOf(html);
   assert(body, `Missing article container: ${route}`);
+  assert.match(html, /data-pixel-reader-bar/, `Missing codex toolbar: ${route}`);
+  assert.match(html, /href="\/"[^>]*data-reader-home/, `Missing way back to world: ${route}`);
   const text = body
     .replace(
       /<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1>|<[^>]+>/g,
@@ -206,6 +209,21 @@ for (const [id, href] of [["bag", "/posts/"], ["gallery", "/gallery/"], ["profil
   const dialog = home.match(new RegExp(`<dialog id="world-${id}"[\\s\\S]*?<\\/dialog>`))?.[0];
   assert(dialog?.includes(`href="${href}"`), `Missing homepage ${id} destination`);
 }
+const backpackBytes = readFileSync(join(dist, "posts-index.json"));
+const backpack = JSON.parse(backpackBytes);
+assert.equal(backpack.length, 155);
+assert.deepEqual(backpack.map(post => new URL(post.url, "https://yarrow.ren").pathname).sort(), [...articles].sort());
+assert(backpack.some(post => post.featured), "The featured collection must be browsable");
+for (const post of backpack) {
+  assert.equal(post.url, "/posts/" + post.slug + "/");
+  assert.match(post.date, /^\d{4}-\d{2}-\d{2}$/);
+  assert(post.title && post.summary && post.minutes >= 1);
+  assert(Array.isArray(post.tags) && Array.isArray(post.categories));
+  assert.equal(typeof post.featured, "boolean");
+  assert(post.outline.length <= 5 && post.outline.every(item => item.text && item.slug));
+}
+assert.doesNotMatch(home, /(?:href|src)="[^"]*posts-index\.json/);
+process.stdout.write(`Verified ${backpack.length} lazy backpack entries, ${gzipSync(backpackBytes).length} gzip bytes.\n`);
 const about = readFileSync(join(dist, "about/index.html"), "utf8");
 assert.match(about, /id="avatar-wrapper"/);
 assert.match(about, /images\/profile-portrait\.webp/);

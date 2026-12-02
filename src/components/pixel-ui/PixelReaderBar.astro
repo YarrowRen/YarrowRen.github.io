@@ -1,0 +1,63 @@
+---
+import PixelButton from "./PixelButton.astro";
+
+interface Props {
+  hasToc: boolean;
+}
+const { hasToc } = Astro.props;
+---
+
+<a id="skip-to-content" href="#article" class="px-reader-skip">跳至正文</a>
+<header class="pixel-reader-bar" data-pixel-reader-bar data-pagefind-ignore>
+  <div class="px-reader-tools px-frame">
+    <nav class="px-reader-trail" aria-label="典籍导航">
+      <PixelButton href="/" icon="arrow-left" data-reader-home
+        >返回像素旅途</PixelButton
+      >
+      <span class="px-reader-where"
+        ><span aria-hidden="true">/</span> 像素典籍</span
+      >
+    </nav>
+    <div class="px-reader-actions">
+      <PixelButton
+        href="/search/"
+        icon="search"
+        data-command-trigger
+        aria-label="搜索与快捷操作"
+        aria-keyshortcuts="Meta+K Control+K /"
+      />
+      <PixelButton
+        icon="moon"
+        alternateIcon="sun"
+        data-theme-toggle
+        aria-label="切换深色主题"
+      />
+      {
+        hasToc ? (
+          <PixelButton
+            icon="book"
+            data-reader-toc-trigger
+            aria-haspopup="dialog"
+            aria-controls="reading-sheet"
+            aria-expanded="false"
+          >
+            <>
+              <span class="px-reader-toc-text">目录</span>
+              <span class="px-reader-progress numeric" data-reading-progress>
+                0%
+              </span>
+            </>
+          </PixelButton>
+        ) : (
+          <span
+            class="px-reader-progress px-reader-progress-static numeric"
+            aria-label="阅读进度"
+            data-reading-progress
+          >
+            0%
+          </span>
+        )
+      }
+    </div>
+  </div>
+</header>
