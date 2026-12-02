@@ -1,24 +1,42 @@
 ---
-import { pixelIcon, type PixelIconName } from "./pixel-icons";
+import {
+  isRasterPixelIcon,
+  pixelIcon,
+  type PixelIconName,
+} from "./pixel-icons";
 interface Props {
   name: PixelIconName;
   class?: string;
 }
 const { name, class: className } = Astro.props;
+const raster = isRasterPixelIcon(name);
 ---
 
-<svg
-  viewBox="0 0 16 16"
-  width="16"
-  height="16"
-  shape-rendering="crispEdges"
-  aria-hidden="true"
-  focusable="false"
-  class:list={["px-icon", className]}
->
-  {
-    pixelIcon(name).map(({ d, tone }) => (
-      <path class={`px-icon-${tone}`} d={d} />
-    ))
-  }
-</svg>
+{
+  raster ? (
+    <img
+      src={`/pixel-journey/ui/${name}.png`}
+      width="48"
+      height="48"
+      alt=""
+      aria-hidden="true"
+      decoding="async"
+      draggable="false"
+      class:list={["px-icon", "px-icon-img", className]}
+    />
+  ) : (
+    <svg
+      viewBox="0 0 16 16"
+      width="16"
+      height="16"
+      shape-rendering="crispEdges"
+      aria-hidden="true"
+      focusable="false"
+      class:list={["px-icon", className]}
+    >
+      {pixelIcon(name).map(({ d, tone }) => (
+        <path class={`px-icon-${tone}`} d={d} />
+      ))}
+    </svg>
+  )
+}

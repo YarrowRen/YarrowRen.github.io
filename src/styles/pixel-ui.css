@@ -86,6 +86,10 @@ body:has([data-pixel-world]) {
   inline-size: 24px;
   block-size: 24px;
 }
+.px-icon-img {
+  image-rendering: pixelated;
+  object-fit: contain;
+}
 .px-icon-ink {
   fill: var(--px-icon-ink);
 }
@@ -331,8 +335,8 @@ body:has([data-pixel-world]) {
   margin: auto;
 }
 .px-dock .px-icon {
-  inline-size: 32px;
-  block-size: 32px;
+  inline-size: 36px;
+  block-size: 36px;
 }
 [data-world-count] {
   font-family: var(--px-mono);
@@ -502,13 +506,12 @@ body:has([data-pixel-world]) {
   color: var(--px-muted);
 }
 .px-item-art {
-  inline-size: 32px;
-  block-size: 32px;
+  inline-size: 40px;
+  block-size: 40px;
   image-rendering: pixelated;
 }
 .px-window[open] .px-item-art {
-  background: url("/pixel-journey/assets/items/drops.png") var(--px-item-x) 0 /
-    160px 32px no-repeat;
+  background: var(--px-item-img) center / contain no-repeat;
 }
 [data-collected="false"] .px-item-art {
   opacity: 0.45;

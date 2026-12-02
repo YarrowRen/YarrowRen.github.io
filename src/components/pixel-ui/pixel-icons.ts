@@ -219,9 +219,40 @@ const icons = {
   "arrow-left": rotate(3),
 } satisfies Record<string, PixelRect[]>;
 
-export type PixelIconName = keyof typeof icons;
+export const rasterPixelIcons = new Set([
+  "backpack",
+  "camera",
+  "profile",
+  "book",
+  "map",
+  "search",
+  "sound-on",
+  "sound-off",
+  "sun",
+  "moon",
+  "scroll",
+  "pin",
+  "equip-llm",
+  "equip-train",
+  "equip-mas",
+  "drop-omamori",
+  "drop-takeuma",
+  "drop-takoyaki",
+  "drop-ochoko",
+  "drop-goshuincho",
+] as const);
 
-export function pixelIcon(name: PixelIconName) {
+export type RasterPixelIconName =
+  typeof rasterPixelIcons extends Set<infer T> ? T : never;
+export type PixelIconName = keyof typeof icons | RasterPixelIconName;
+
+export function isRasterPixelIcon(
+  name: PixelIconName
+): name is RasterPixelIconName {
+  return (rasterPixelIcons as ReadonlySet<string>).has(name);
+}
+
+export function pixelIcon(name: keyof typeof icons) {
   // Consecutive rectangles of the same tone may share a path. Keep layer order
   // so highlights and outlines can be placed over the preceding colour.
   const paths: { tone: Tone; d: string }[] = [];
