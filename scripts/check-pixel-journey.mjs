@@ -137,12 +137,17 @@ export async function checkPixelJourney(page, routes, visit, width, artifactDir)
   await visit(page, routes.home + "?pixel-journey-review");
   const surface = page.locator(canvas);
   await surface.waitFor();
-  const coverage = await surface.evaluate(el => {
+  const crop = await surface.evaluate(el => {
     const area = el.parentElement.getBoundingClientRect();
     const image = el.getBoundingClientRect();
-    return image.top <= area.top && image.bottom >= area.bottom;
+    const scale = image.height / 160;
+    return { height: area.height, scale, top: (area.top - image.top) / scale,
+      bottom: (image.bottom - area.bottom) / scale };
   });
-  assert(coverage, "The canvas covers the full stage without empty bands");
+  assert(crop.top >= 0 && crop.bottom >= 0, "The canvas covers the full stage without empty bands");
+  assert.equal(crop.scale, 2);
+  if (width >= 768) assert.deepEqual(crop, { height: 320, scale: 2, top: 0, bottom: 0 });
+  else assert(crop.top <= 7 && crop.top < 9, "Mobile crop must leave the Skytree tip at y=9 visible");
   const backing = await surface.evaluate(el => {
     const ctx = el.getContext("2d");
     return { height: el.height, scale: ctx.getTransform().a, smoothing: ctx.imageSmoothingEnabled };
@@ -264,7 +269,7 @@ export async function checkPixelJourney(page, routes, visit, width, artifactDir)
   assert.equal(afterSwap.listeners, 0);
   assert.equal(afterSwap.intersection, 0);
   assert.equal(afterSwap.resize, 0);
-  return { ...initial, startup, active, afterSwap, light, dark, upgrades };
+  return { ...initial, crop, startup, active, afterSwap, light, dark, upgrades };
 }
 
 async function captureSheets(directory) {
@@ -303,6 +308,58 @@ async function captureSheets(directory) {
   await sharp({ create: { width: strideX * 2 + 4, height: strideY * Math.ceil(entries.length / 2) + 14,
     channels: 3, background: matte } })
     .composite(tiles).png().toFile(join(directory, "four-cities-npcs-6x.png"));
+}
+
+async function captureTowers(page, width, go, screenshot) {
+  const disk = "public/pixel-journey/assets/segments";
+  const manifest = JSON.parse(await readFile("src/lib/pixel-journey/manifest.json", "utf8"));
+  const towers = [
+    ["tokyo-east", "skytree", 479, 9, 315, 560],
+    ["tokyo-yokohama", "tokyo-tower", 124, 11, 219, 78],
+    ["kyoto", "kyoto-tower", 151, 20, 230, 130],
+    ["osaka", "tsutenkaku", 348, 22, 237, 343],
+  ];
+  for (const [id, name, x, y, desktop, mobile] of towers) {
+    const local = width >= 768 ? desktop : mobile;
+    const theme = id === "kyoto" ? "dark" : "light";
+    const { data } = await sharp(join(disk, id, "mid.png"))
+      .extract({ left: x, top: y, width: 1, height: 1 }).ensureAlpha().raw()
+      .toBuffer({ resolveWithObject: true });
+    assert.equal(data[3], 255, name + " tip exists in the atlas");
+    const original = "#" + data.subarray(0, 3).toString("hex").toUpperCase();
+    const colorName = Object.keys(manifest.world.palette).find(key => manifest.world.palette[key] === original);
+    const mapped = theme === "dark" ? (manifest.world.themes.dark.remap[colorName] ?? original) : original;
+    const expected = [...Buffer.from(mapped.slice(1), "hex")];
+    await go(id, local);
+    await page.evaluate(theme => {
+      if (document.documentElement.dataset.theme !== theme)
+        document.dispatchEvent(new CustomEvent("yarrow:toggle-theme"));
+    }, theme);
+    await page.waitForFunction(({ x, y, local, theme, expected }) => {
+      const game = window.journeyGame.inspect();
+      if (game.theme !== theme) return false;
+      const canvas = document.querySelector(".pj-stage canvas");
+      const stage = canvas.parentElement.getBoundingClientRect();
+      const box = canvas.getBoundingClientRect();
+      const zoom = box.height / 160;
+      const dx = game.travelX - local + x - Math.round(game.offsets.mid);
+      const screenX = box.left + dx * zoom;
+      const screenY = box.top + y * zoom;
+      if (screenX < stage.left || screenX + zoom > stage.right ||
+        screenY < stage.top || screenY + zoom > stage.bottom) return false;
+      const hud = document.querySelector(".pj-city").getBoundingClientRect();
+      if (screenX < hud.right && screenX + zoom > hud.left &&
+        screenY < hud.bottom && screenY + zoom > hud.top) return false;
+      const pixel = canvas.getContext("2d").getImageData(dx * 2, y * 2, 1, 1).data;
+      return expected.every((channel, i) => pixel[i] === channel);
+    }, { x, y, local, theme, expected }, { timeout: 5000 });
+    await screenshot(name);
+    if (id === "kyoto" && width >= 768) {
+      await go(id, 480);
+      await screenshot("kyoto-east-pines");
+    }
+  }
+  return towers.map(([, name]) => name);
 }
 
 async function checkJourneyUpgrades(page, surface, width, directory) {
@@ -360,11 +417,14 @@ async function checkJourneyUpgrades(page, surface, width, directory) {
   assert.equal((await inspect()).focused, false);
 
   if (touch) {
+    assert.deepEqual(await surface.evaluate(el => [
+      el.parentElement.scrollTop, el.closest(".pixel-hero-stage").scrollTop,
+    ]), [0, 0], "Canvas focus keeps both clipping containers at their original offsets");
     const buttons = await page.locator(".pj-touch button").evaluateAll(elements => elements.map(button => {
       const box = button.getBoundingClientRect();
       const stage = button.closest(".pj-stage").getBoundingClientRect();
       return { direction: button.dataset.action, w: box.width, h: box.height,
-        x: box.left, y: box.top, right: stage.right - box.right,
+        x: box.left, y: box.top - stage.top, right: stage.right - box.right,
         bottom: stage.bottom - box.bottom, inset: parseFloat(getComputedStyle(button, "::before").top) };
     }));
     assert.equal(buttons.length, 4);
@@ -372,7 +432,9 @@ async function checkJourneyUpgrades(page, surface, width, directory) {
     const byDirection = Object.fromEntries(buttons.map(button => [button.direction, button]));
     assert.ok(byDirection.left.x < byDirection.down.x && byDirection.down.x < byDirection.right.x);
     assert.ok(byDirection.up.x - byDirection.right.x > 100 && byDirection.up.right <= 6);
-    assert.ok(buttons.every(({ y, bottom, inset }) => y === byDirection.up.y && bottom <= 4 && inset >= 6));
+    assert.ok(buttons.every(({ y, bottom, inset }) =>
+      Math.abs(y - byDirection.up.y) <= 0.25 && bottom >= 0 && bottom <= 4 && inset >= 6),
+    JSON.stringify(buttons));
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
   }
 
@@ -404,6 +466,7 @@ async function checkJourneyUpgrades(page, surface, width, directory) {
     if (id === "osaka") await screenshot("osaka-npc");
     if (id === "tokyo-east") await screenshot("akihabara-npc");
   }
+  const towers = await captureTowers(page, width, go, screenshot);
 
   await page.emulateMedia({ reducedMotion: "no-preference" });
   if (!touch) {
@@ -553,7 +616,7 @@ async function checkJourneyUpgrades(page, surface, width, directory) {
   assert.ok((await inspect()).grounded);
   await enterSecret();
   await overlay.waitFor();
-  return { firstApex, secondApex: secondApex.y, observed, glow, navigation, unloaded };
+  return { firstApex, secondApex: secondApex.y, observed, towers, glow, navigation, unloaded };
 }
 
 export async function checkDeferredAnalytics(page, routes, visit) {

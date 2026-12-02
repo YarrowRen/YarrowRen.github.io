@@ -7,7 +7,7 @@
   "cameraAnchor": 0.34,
   "compositionWidth": 620,
   "minimumPixelScale": 2,
-  "verticalCropBias": 0.6,
+  "verticalCropBias": 0.22,
   "raisedPaving": {
     "startX": 296,
     "endX": 326,

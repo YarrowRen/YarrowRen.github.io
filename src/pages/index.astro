@@ -157,9 +157,10 @@ const previews = [
 
   .pixel-hero-stage {
     position: relative;
-    block-size: clamp(260px, 30vw, 380px);
+    block-size: 320px;
     overflow: hidden;
-    border: 1px solid var(--border-hairline);
+    overflow: clip;
+    outline: 1px solid var(--border-hairline);
     border-radius: var(--radius-frame);
     background: var(--bg-surface);
   }
@@ -267,6 +268,11 @@ const previews = [
     --pj-stage-radius: 0;
   }
 
+  .pixel-hero-stage :global(.pj-stage) {
+    /* Keyboard focus must leave the canvas crop and HUD in place. */
+    overflow: clip;
+  }
+
   .pixel-hero-stage[data-pixel-ready] .pixel-hero-placeholder {
     position: absolute;
     width: 1px;
@@ -284,15 +290,11 @@ const previews = [
     .home-cover > .editorial-section + .editorial-section {
       margin-block-start: 2.25rem;
     }
-
-    .pixel-hero-stage {
-      block-size: clamp(260px, min(30vw, 50svh), 380px);
-    }
   }
 
   @media (max-width: 767px) {
     .pixel-hero-stage {
-      block-size: clamp(220px, 54vw, 280px);
+      block-size: clamp(260px, 68vw, 288px);
     }
   }
 

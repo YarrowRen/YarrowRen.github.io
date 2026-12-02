@@ -197,12 +197,14 @@ function house(a, l, x, y, w, type = 'house') {
     if ((xx + x) % 3 !== 0) l.rect(xx + 1, y + 9, 3, 4, 'cream');
   }
   if (traditional) {
+    const latticeY = y + 19;
+    const latticeHeight = Math.max(1, 112 - latticeY);
     a.rect(x + 2, y + 16, w - 4, 2, 'deep');
-    a.rect(x + 3, y + 19, w - 7, 8, 'ochre');
-    for (let xx = x + 3; xx < x + w - 3; xx += 3) a.rect(xx, y + 19, 1, 10, 'wine');
+    a.rect(x + 3, latticeY, w - 7, Math.min(8, latticeHeight), 'ochre');
+    for (let xx = x + 3; xx < x + w - 3; xx += 3) a.rect(xx, latticeY, 1, Math.min(10, latticeHeight), 'wine');
     a.rect(x + 4, y + 18, Math.min(9, w - 9), 4, 'mauve');
     a.rect(x + 7, y + 18, 1, 4, 'paper');
-    l.rect(x + w - 8, y + 20, 2, 5, 'amber');
+    l.rect(x + w - 8, latticeY + 1, 2, Math.min(5, latticeHeight - 1), 'amber');
   } else {
     a.rect(x + 3, y + 14, w - 6, 4, 'blue');
     for (let xx = x + 4; xx < x + w - 4; xx += 3) a.pixel(xx, y + 15, 'ice');
@@ -210,6 +212,11 @@ function house(a, l, x, y, w, type = 'house') {
     a.rect(x + 15, y + 22, w - 19, 4, 'teal');
   }
   a.rect(x - 1, 112, w + 2, 2, 'stone');
+}
+
+function plantedCherry(art, x, seed, size) {
+  art.rect(x - 10, 132, 22, 2, 'stone');
+  tree(art, x, 133 - Math.round(27 * size), seed, size);
 }
 
 function pine(art, x, y, height) {
@@ -390,7 +397,7 @@ function bay({ mid, lights, ground }) {
   mid.rect(584, 115, 4, 2, 'blue');
   mid.rect(581, 126, 21, 1, 'ice');
   for (const x of [67, 210, 324, 443, 576]) lamp(ground, x, 31);
-  tree(ground, 263, 104, 866, 0.82);
+  plantedCherry(ground, 263, 866, 0.82);
   for (const x of [452, 589]) {
     ground.rect(x, 128, 17, 2, 'deep');
     ground.rect(x, 125, 17, 2, 'ochre');
@@ -622,8 +629,11 @@ function kyoto({ mid, lights, ground }, segment) {
   stoneLamp(mid, 644, 93);
   stoneLamp(mid, 702, 96);
   for (const x of [116, 299, 462, 617, 811]) lamp(ground, x, 26);
-  for (const x of [59, 320, 575, 787]) pine(ground, x, 131, 28);
-  tree(ground, 192, 107, 964, 0.71);
+  for (const x of [59, 320, 575, 787]) {
+    ground.rect(x - 3, 133, 8, 1, 'slate');
+    pine(ground, x, 133, 30);
+  }
+  plantedCherry(ground, 192, 964, 0.71);
   const willow = 435;
   ground.line(willow, 132, willow - 3, 104, 'ochre');
   ground.line(willow, 131, willow + 10, 105, 'plum');
@@ -880,16 +890,16 @@ function osaka({ mid, lights, ground }) {
   wheel(mid, lights, 605, 59);
   dotonboriSigns(mid, lights);
   for (const x of [91, 199, 314, 461, 559, 679]) lamp(ground, x, 30);
-  tree(ground, 51, 104, 803, 0.71);
-  tree(ground, 368, 111, 769, 0.62);
+  plantedCherry(ground, 51, 803, 0.71);
+  plantedCherry(ground, 368, 769, 0.62);
   vending(ground, 691);
 }
 
 function rail({ far, mid, lights, ground }) {
   far.rect(21, 106, 56, 8, 'ice');
   far.rect(32, 102, 15, 4, 'pale');
-  pole(mid, 26, 64, 111);
-  pole(mid, 70, 59, 111);
+  pole(mid, 26, 64, 105);
+  pole(mid, 70, 59, 105);
   mid.line(23, 67, 47, 70, 'slate');
   mid.line(47, 70, 76, 62, 'slate');
   mid.rect(15, 104, 67, 4, 'slate');
@@ -935,7 +945,8 @@ function seaBridge({ far, mid, lights, ground }) {
   mid.rect(10, 109, 76, 1, 'ice');
   for (const x of [26, 70]) {
     mid.rect(x - 1, 84, 3, 34, 'slate');
-    mid.rect(x, 82, 1, 36, 'ice');
+    mid.rect(x - 1, 118, 2, 12, 'slate');
+    mid.rect(x, 82, 1, 48, 'ice');
   }
   for (let x = 10; x <= 86; x++) {
     const arch = x >= 26 && x <= 70 ? Math.round(89 + 13 * (1 - ((x - 48) / 22) ** 2)) : 89 + Math.round(Math.min(Math.abs(x - 26), Math.abs(x - 70)) / 2);
@@ -943,8 +954,8 @@ function seaBridge({ far, mid, lights, ground }) {
     if (x % 5 === 0) mid.rect(x, arch, 1, 109 - arch, 'blue');
   }
   for (const x of [16, 76]) lamp(ground, x, 25);
-  mid.rect(25, 119, 15, 1, 'paper');
-  mid.rect(53, 125, 23, 1, 'ice');
+  // Retain the reflection in the right seam strip, clear of the tower foot.
+  mid.rect(72, 125, 4, 1, 'ice');
   lights.rect(26, 110, 1, 1, 'cream');
   lights.rect(70, 110, 1, 1, 'cream');
 }

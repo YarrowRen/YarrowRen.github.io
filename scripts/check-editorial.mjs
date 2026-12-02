@@ -69,19 +69,7 @@ export async function inspectEditorial(page, name, width) {
     assert(
       home.latest.length > 0 && home.latest.every(minutes => minutes >= 1)
     );
-    const viewportHeight = page.viewportSize().height;
-    const height =
-      width < 768
-        ? Math.min(280, Math.max(220, width * 0.54))
-        : Math.min(
-            380,
-            Math.max(
-              260,
-              width >= 1024 && viewportHeight <= 768
-                ? Math.min(width * 0.3, viewportHeight * 0.5)
-                : width * 0.3
-            )
-          );
+    const height = width < 768 ? Math.min(288, Math.max(260, width * 0.68)) : 320;
     assert(
       Math.abs(home.slot.height - height) < 1,
       "Game slot height contract"
