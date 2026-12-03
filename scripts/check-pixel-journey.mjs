@@ -666,7 +666,7 @@ export async function checkDeferredAnalytics(page, routes, visit) {
     await page.keyboard.press("Shift");
     await page.locator("#busuanzi-stats").waitFor();
     assert.deepEqual(requests, { ga4: 1, counts: 2 });
-    await visit(page, routes.about);
+    await visit(page, routes.memory);
     await waitForPageLoad();
     await page.evaluate(
       () =>
@@ -677,7 +677,7 @@ export async function checkDeferredAnalytics(page, routes, visit) {
     assert.deepEqual(
       requests,
       { ga4: 1, counts: 2 },
-      "Quiet initial About page"
+      "Quiet initial reader page"
     );
     await Promise.all([
       page.waitForRequest(/www\.googletagmanager\.com\/gtag\/js/),
@@ -885,4 +885,53 @@ export async function checkWorldHud(page, routes, visit, width, height, capture)
   }
   assert.equal(await page.evaluate(() => window.journeyCLS), 0);
   return { ...geometry, saved, toneCount };
+}
+
+export async function checkNativeGameCache(page, routes, visit) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addInitScript(watchGameResources);
+  await page.addInitScript(() => {
+    window.nativeWorldCache = { restored: false };
+    window.addEventListener("pageshow", event => {
+      window.nativeWorldCache.restored = event.persisted;
+    });
+  });
+
+  await visit(page, routes.home + "?pixel-journey-review");
+  const surface = page.locator(canvas);
+  await surface.waitFor();
+  await page.evaluate(() => {
+    // Register after the world's own pagehide cleanup.
+    window.addEventListener("pagehide", event => {
+      window.nativeWorldCache.left = event.persisted;
+      window.nativeWorldCache.cleanup = window.journeyResources();
+    }, { once: true });
+  });
+  await surface.focus();
+  for (const key of ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown",
+    "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight"])
+    await page.keyboard.press(key);
+  await page.locator(".pj-secret-overlay").waitFor();
+
+  await visit(page, routes.memory);
+  await page.goBack({ waitUntil: "commit" });
+  await page.waitForFunction(() => window.nativeWorldCache?.restored === true);
+  await surface.waitFor();
+  await page.waitForFunction(() => window.journeyResources().raf === 1);
+  const restored = await page.evaluate(() => {
+    const { cleanup, left, restored } = window.nativeWorldCache;
+    const current = window.journeyResources();
+    const { grounded, flight, destroyed } = window.journeyGame.inspect();
+    return { cleanup, left, restored, current, grounded, flight: Boolean(flight), destroyed };
+  });
+  assert(restored.left && restored.restored && restored.grounded && !restored.flight && !restored.destroyed);
+  assert.deepEqual(
+    [restored.cleanup.raf, restored.cleanup.listeners, restored.cleanup.resize, restored.cleanup.intersection],
+    [0, 0, 0, 0]
+  );
+  assert.equal(restored.current.raf, 1);
+  assert.equal(restored.current.resize, 1);
+  assert.equal(restored.current.intersection, 1);
+  assert.equal(await page.locator(".pj-secret-overlay").count(), 0);
+  return restored;
 }

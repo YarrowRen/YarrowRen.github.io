@@ -1,67 +1,68 @@
 ---
 import Layout from "@/layouts/Layout.astro";
-import Header from "@/components/Header.astro";
-import Footer from "@/components/Footer.astro";
-import Icon from "@/components/icons/Icon.astro";
+import PixelButton from "@/components/pixel-ui/PixelButton.astro";
+import PixelIcon from "@/components/pixel-ui/PixelIcon.astro";
 import { SITE } from "@/config";
 ---
 
-<Layout title={`404 页面未找到 | ${SITE.title}`} noindex={true}>
-  <Header />
-  <main
-    id="main-content"
-    class="editorial-page editorial-standard missing-page"
-    data-editorial
-  >
-    <div class="missing-edition">
-      <h1 class="numeric">404</h1>
-      <div>
-        <p class="editorial-display">页面未找到</p>
-        <p class="missing-copy">这个地址没有对应的页面。</p>
-        <div class="missing-actions">
-          <a class="editorial-action" data-primary href="/"
-            ><Icon name="arrow-left" /> 返回首页</a
-          >
-          <a class="editorial-link" href="/search/"
-            >搜索文章 <Icon name="cmd-search" /></a
-          >
-        </div>
+<Layout title={`404 · 迷路了 | ${SITE.title}`} noindex={true}>
+  <main id="main-content" class="px-missing" data-pixel-404>
+    <div class="px-missing-card px-frame">
+      <div class="px-missing-mark">
+        <PixelIcon name="map" />
+        <span>404</span>
+      </div>
+      <h1>迷路了</h1>
+      <p>地图上没有这个地点。回到主世界，或搜索要找的典籍。</p>
+      <div class="px-missing-actions">
+        <PixelButton href="/" icon="arrow-left" variant="blue"
+          >返回像素旅途</PixelButton
+        >
+        <PixelButton icon="search" data-command-trigger
+          >打开文章搜索</PixelButton
+        >
       </div>
     </div>
   </main>
-  <Footer />
 </Layout>
 
 <style>
-  .missing-page {
+  .px-missing {
+    display: grid;
     flex: 1;
-    display: grid;
-    align-content: center;
+    place-items: center;
+    padding: 1rem;
+    color: var(--px-text);
+    background: var(--px-paper);
   }
-  .missing-edition {
+  .px-missing-card {
+    inline-size: min(100%, 32rem);
     display: grid;
+    gap: 0.75rem;
+    padding: clamp(1.5rem, 6vw, 3rem);
+  }
+  .px-missing-mark {
+    display: flex;
     align-items: center;
-    gap: 1rem clamp(2rem, 8vw, 7rem);
-    border-block: 1px solid var(--border-hairline);
-    padding-block: clamp(1.5rem, 6vw, 4rem);
+    gap: 0.75rem;
+    color: var(--px-selected);
+    font: 700 2.25rem / 1 var(--px-mono);
   }
-  .missing-edition h1 {
-    font: 400 clamp(5rem, 17vw, 12rem) / 0.83 var(--font-display);
-    color: var(--accent-primary);
+  .px-missing-mark :global(.px-icon) {
+    inline-size: 48px;
+    block-size: 48px;
   }
-  .missing-copy {
-    margin-block-start: 0.65rem;
-    color: var(--ink-secondary);
+  h1 {
+    font-size: 1.75rem;
+    font-weight: 750;
   }
-  .missing-actions {
+  p {
+    color: var(--px-muted);
+  }
+  .px-missing-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem 1rem;
-    margin-block-start: 1.25rem;
-  }
-  @media (min-width: 680px) {
-    .missing-edition {
-      grid-template-columns: max-content minmax(0, 1fr);
-    }
+    gap: 0.75rem;
+    margin-block-start: 0.5rem;
   }
 </style>

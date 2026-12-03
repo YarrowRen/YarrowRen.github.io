@@ -291,3 +291,12 @@
     animation: none;
   }
 }
+
+.exhibition-lightbox-stage,
+.exhibition-filmstrip {
+  scrollbar-width: none;
+}
+.exhibition-lightbox-stage::-webkit-scrollbar,
+.exhibition-filmstrip::-webkit-scrollbar {
+  display: none;
+}

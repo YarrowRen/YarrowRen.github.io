@@ -1,11 +1,10 @@
 ---
 import PixelButton from "./PixelButton.astro";
 import { SITE } from "@/config";
-import { frontmatter } from "@/pages/about.md";
-import { type AboutFacts } from "@/utils/about-facts";
+import { profile } from "@/data/profile";
 import manifest from "@/lib/pixel-journey/manifest.json";
 
-const { chronology, focus } = frontmatter as AboutFacts;
+const { chronology, focus } = profile;
 const socials = [
   { label: "GitHub", id: "github", href: SITE.socials.github },
   { label: "X", id: "x", href: "https://x.com/" + SITE.xHandle },

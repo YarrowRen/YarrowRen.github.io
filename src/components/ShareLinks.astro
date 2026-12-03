@@ -1,26 +1,25 @@
 ---
 import { SHARE_LINKS } from "@/constants";
 import Icon from "@/components/icons/Icon.astro";
-import LinkButton from "./LinkButton.astro";
+import PixelButton from "./pixel-ui/PixelButton.astro";
 
 const URL = Astro.url;
 ---
 
-<div
-  class="flex flex-col flex-wrap items-center justify-center gap-1 sm:items-start"
->
+<div class="px-reader-sharing">
   <span>分享本文</span>
-  <div class="text-center">
+  <div>
     {
       SHARE_LINKS.map(social => (
-        <LinkButton
-          href={`${social.href + URL}`}
-          class="social-icon"
+        <PixelButton
+          href={social.href + encodeURIComponent(URL.href)}
           title={social.linkTitle}
+          aria-label={social.linkTitle}
+          target="_blank"
+          rel="noopener noreferrer"
         >
           <Icon name={social.icon} class="size-5" />
-          <span class="sr-only">{social.linkTitle}</span>
-        </LinkButton>
+        </PixelButton>
       ))
     }
   </div>

@@ -78,51 +78,6 @@
 .reading-end {
   min-width: 0;
   margin-block-start: 3rem;
-  border-block-start: 1px solid var(--border-hairline);
-}
-
-.reading-share {
-  display: flex;
-  gap: 0.75rem 1.5rem;
-  flex-wrap: wrap;
-  align-items: end;
-  justify-content: space-between;
-}
-
-.reading-share > a {
-  color: var(--ink-secondary);
-  font-size: var(--text-meta);
-}
-
-.reading-neighbors {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.25rem;
-  margin-block: 1.5rem;
-  padding-block: 1.25rem;
-  border-block: 1px solid var(--border-hairline);
-}
-
-.reading-neighbors a {
-  display: flex;
-  align-items: start;
-  gap: 0.5rem;
-  overflow-wrap: anywhere;
-  font-size: var(--text-meta);
-  color: var(--accent-primary);
-}
-
-.reading-neighbors a[data-reading-next] {
-  grid-column: 2;
-  justify-content: end;
-  text-align: end;
-}
-
-.reading-neighbors a span {
-  display: block;
-  margin-block-end: 0.25rem;
-  color: var(--ink-secondary);
-  font-family: var(--font-mono);
 }
 
 .reading-toc {
@@ -467,7 +422,7 @@ html[data-reading-zen]:has(.reading-page) {
   scroll-padding-block-start: 1.25rem;
 }
 
-html[data-reading-zen] :is(.site-header, .reading-toc) {
+html[data-reading-zen] .reading-toc {
   display: none;
 }
 
@@ -477,15 +432,6 @@ html[data-reading-zen] .reading-zen-exit {
   inset-inline-end: var(--layout-gutter);
   z-index: var(--z-header);
   display: inline-flex;
-  min-height: 2.25rem;
-  align-items: center;
-  gap: 0.375rem;
-  padding-inline: 0.5rem;
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-control);
-  background: var(--bg-surface);
-  color: var(--ink-secondary);
-  font-size: var(--text-meta);
 }
 
 .reading-zen-exit svg {

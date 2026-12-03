@@ -34,11 +34,7 @@ if (!cli || !process.env.CHROME_PATH) {
 
 const routes = [
   { name: "home", path: "/" },
-  { name: "posts", path: "/posts/", noindex: true },
   { name: "memory", path: "/posts/claude-code-memory/" },
-  { name: "gallery", path: "/gallery/", noindex: true },
-  { name: "asakusa", path: "/gallery/Japan%20-%20Asakusa/", noindex: true },
-  { name: "about", path: "/about/" },
 ];
 const forms = ["mobile", "desktop"];
 const thresholds = {

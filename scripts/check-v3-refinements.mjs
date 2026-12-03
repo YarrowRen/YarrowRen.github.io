@@ -76,6 +76,7 @@ export async function checkReaderSeams(page, routes, visit, width, height, theme
 }
 
 export async function checkWorldLinks(page, routes, visit) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   const gallery = page.locator('[data-travel-panel="gallery"]');
   const profile = page.locator('[data-travel-panel="profile"]');
   const bag = page.locator("#world-bag");
@@ -130,13 +131,15 @@ export async function checkWorldLinks(page, routes, visit) {
   assert(await page.evaluate(() => window.phase35Home));
   await page.keyboard.press("Escape");
   await page.keyboard.press("Control+k");
-  await query.fill("Claude");
+  const fullText = "memdir.ts";
+  await query.fill(fullText);
   await modal.getByRole("button", { name: "在背包中搜索" }).click();
   const bagSearch = bag.getByRole("searchbox", { name: "搜索文章" });
   await bagSearch.waitFor();
   await page.waitForFunction(() => document.activeElement?.matches("[data-bag-query]"));
-  assert.equal(await bagSearch.inputValue(), "Claude");
+  assert.equal(await bagSearch.inputValue(), fullText);
   assert.equal(page.url(), home);
+  await bag.locator(`[data-bag-row][href="${routes.memory}"]`).waitFor();
   await assertNoOldEntries(page);
 
   await visit(page, routes.memory);

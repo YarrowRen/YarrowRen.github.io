@@ -481,7 +481,7 @@ export async function checkReader({
   track,
   check,
 }) {
-  for (const width of [390, 1024, 1440]) {
+  for (const width of [390, 768, 1440]) {
     const context = await setupContext("light", width, 900);
     try {
       const page = await context.newPage();
@@ -490,7 +490,7 @@ export async function checkReader({
         await visit(page, routes.memory);
         await checkToc(page, width);
       });
-      if (width !== 1024) {
+      if (width !== 768) {
         await check(width, "article-only Zen control and command action", () =>
           checkZen(page, routes, visit, width)
         );

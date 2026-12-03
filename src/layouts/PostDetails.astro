@@ -5,8 +5,8 @@ import "katex/dist/katex.min.css";
 import PixelReaderBar from "@/components/pixel-ui/PixelReaderBar.astro";
 import "@/styles/pixel-ui.css";
 import "@/styles/pixel-reader.css";
-import Footer from "@/components/Footer.astro";
-import Tag from "@/components/Tag.astro";
+import PixelReaderFooter from "@/components/pixel-ui/PixelReaderFooter.astro";
+import PixelButton from "@/components/pixel-ui/PixelButton.astro";
 import ExhibitionLightbox from "@/components/gallery/ExhibitionLightbox.astro";
 import ReadingToc from "@/components/toc/ReadingToc.astro";
 import { buildTocTree } from "@/components/toc/tree";
@@ -117,7 +117,7 @@ const nextPost =
           id="reading-top"
           tabindex="-1"
           transition:name={slugifyStr(title)}
-          class="editorial-title"
+          class="reading-title"
         >
           {title}
         </h1>
@@ -150,25 +150,26 @@ const nextPost =
       </article>
       <div class="reading-end" data-pagefind-ignore>
         <EditPost class="sm:hidden" {hideEditPost} {post} />
-        <ul class="my-6">
+        <ul class="px-reader-tags" aria-label="文章标签">
           {
             tags.map(tag => (
-              <Tag
-                tag={slugifyStr(tag)}
-                tagName={tag}
-                href={worldHref({ panel: "bag", tag })}
-              />
+              <li>
+                <PixelButton href={worldHref({ panel: "bag", tag })}>
+                  #{tag}
+                </PixelButton>
+              </li>
             ))
           }
         </ul>
         <div class="reading-share">
           <ShareLinks />
-          <a href="#reading-top"><Icon name="top-return" /> 返回顶部</a>
+          <PixelButton href="#reading-top" icon="arrow-up">返回顶部</PixelButton
+          >
         </div>
         <nav class="reading-neighbors" aria-label="相邻文章">
           {
             prevPost && (
-              <a href={prevPost.slug} data-reading-prev>
+              <a class="px-button" href={prevPost.slug} data-reading-prev>
                 <Icon name="chevron-left" />
                 <div>
                   <>
@@ -181,7 +182,7 @@ const nextPost =
           }
           {
             nextPost && (
-              <a href={nextPost.slug} data-reading-next>
+              <a class="px-button" href={nextPost.slug} data-reading-next>
                 <div>
                   <>
                     <span>下一篇</span>
@@ -199,7 +200,7 @@ const nextPost =
       </div>
       <button
         type="button"
-        class="reading-zen-exit"
+        class="px-button reading-zen-exit"
         data-reading-zen-toggle
         aria-label="退出专注模式"
         data-pagefind-ignore
@@ -208,8 +209,8 @@ const nextPost =
       </button>
       <ExhibitionLightbox />
     </main>
+    <PixelReaderFooter />
   </div>
-  <Footer />
 </Layout>
 
 <script>

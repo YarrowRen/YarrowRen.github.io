@@ -5,6 +5,7 @@ import { icons, type IconName } from "../icons/registry";
 import { copyTextToClipboard } from "@/scripts/clipboard";
 import { getPagefind } from "@/utils/pagefind";
 import { openWorldHere, worldHref } from "@/utils/world-links";
+import { mountPixelScrollbar } from "@/scripts/pixel-scrollbar";
 import type { Destination } from "./navigation";
 
 interface ExcerptPart {
@@ -88,6 +89,7 @@ export default function CommandPalette({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const scrollArea = useRef<HTMLDivElement>(null);
   const page = useRef<AbortSignal | null>(null);
   const backdropPointer = useRef(false);
   const [open, setOpen] = useState(false);
@@ -149,7 +151,6 @@ export default function CommandPalette({
       const element = dialog.current;
       if (!element || element.open || typeof element.showModal !== "function")
         return false;
-      document.querySelector<HTMLDialogElement>(".nav-drawer[open]")?.close();
       document
         .querySelector<HTMLDialogElement>("[data-pixel-window][open]")
         ?.close();
@@ -196,6 +197,13 @@ export default function CommandPalette({
       lifecycle.abort();
     };
   }, []);
+
+  useEffect(() => {
+    if (!open || !scrollArea.current) return;
+    const controller = new AbortController();
+    mountPixelScrollbar(scrollArea.current, controller.signal);
+    return () => controller.abort();
+  }, [open]);
 
   useEffect(() => {
     if (!open || !term) return;
@@ -279,7 +287,7 @@ export default function CommandPalette({
     <dialog
       ref={dialog}
       id="command-palette"
-      className="command-palette"
+      className="px-window command-palette"
       aria-labelledby="command-title"
       data-pagefind-ignore
       onClose={event => {
@@ -294,7 +302,7 @@ export default function CommandPalette({
           dialog.current?.close();
       }}
     >
-      <div className="command-frame">
+      <div className="command-frame px-frame">
         <div className="command-bar">
           <label htmlFor="command-query" id="command-title" className="sr-only">
             搜索与快捷操作
@@ -324,7 +332,7 @@ export default function CommandPalette({
           />
           <form method="dialog">
             <button
-              className="command-close"
+              className="px-button command-close"
               type="submit"
               aria-label="关闭面板"
             >
@@ -332,55 +340,59 @@ export default function CommandPalette({
             </button>
           </form>
         </div>
-        <div className="command-scroll">
-          <ul
-            id="command-results"
-            role="listbox"
-            aria-label="搜索结果和快捷操作"
-          >
-            {items.map((item, index) => (
-              <li
-                key={"href" in item ? item.href : item.action}
-                id={`command-option-${index}`}
-                role="option"
-                aria-label={`${item.title}, ${item.group}`}
-                aria-selected={selected === index}
-                className="command-option"
-                onMouseMove={() => setActive(index)}
-                onMouseDown={event => event.preventDefault()}
-                onClick={event => run(item, event)}
-              >
-                <span className="command-option-icon">
-                  <Glyph name={"icon" in item ? item.icon : "arrow-up-right"} />
-                </span>
-                <span className="command-option-copy">
-                  <span className="command-option-title">{item.title}</span>
-                  {"parts" in item && item.parts?.length ? (
-                    <span className="command-excerpt">
-                      {item.parts.map((part, n) =>
-                        part.match ? (
-                          <mark key={n}>{part.text}</mark>
-                        ) : (
-                          part.text
-                        )
-                      )}
-                    </span>
-                  ) : null}
-                </span>
-                <span className="command-group">{item.group}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="command-status" role="status">
-            {status ||
-              (looking
-                ? "正在搜索文章…"
-                : failedQuery && failedQuery === term
-                  ? "暂时无法搜索文章。"
-                  : term && !items.length
-                    ? "没有匹配结果。"
-                    : "")}
-          </p>
+        <div className="command-results-frame">
+          <div className="command-scroll" ref={scrollArea} tabIndex={-1}>
+            <ul
+              id="command-results"
+              role="listbox"
+              aria-label="搜索结果和快捷操作"
+            >
+              {items.map((item, index) => (
+                <li
+                  key={"href" in item ? item.href : item.action}
+                  id={`command-option-${index}`}
+                  role="option"
+                  aria-label={`${item.title}, ${item.group}`}
+                  aria-selected={selected === index}
+                  className="command-option"
+                  onMouseMove={() => setActive(index)}
+                  onMouseDown={event => event.preventDefault()}
+                  onClick={event => run(item, event)}
+                >
+                  <span className="command-option-icon">
+                    <Glyph
+                      name={"icon" in item ? item.icon : "arrow-up-right"}
+                    />
+                  </span>
+                  <span className="command-option-copy">
+                    <span className="command-option-title">{item.title}</span>
+                    {"parts" in item && item.parts?.length ? (
+                      <span className="command-excerpt">
+                        {item.parts.map((part, n) =>
+                          part.match ? (
+                            <mark key={n}>{part.text}</mark>
+                          ) : (
+                            part.text
+                          )
+                        )}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="command-group">{item.group}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="command-status" role="status">
+              {status ||
+                (looking
+                  ? "正在搜索文章…"
+                  : failedQuery && failedQuery === term
+                    ? "暂时无法搜索文章。"
+                    : term && !items.length
+                      ? "没有匹配结果。"
+                      : "")}
+            </p>
+          </div>
         </div>
         <div className="command-footer">
           <span className="command-keys" aria-hidden="true">
@@ -388,6 +400,8 @@ export default function CommandPalette({
             <kbd>↓</kbd> 选择 <kbd>↵</kbd> 打开 <kbd>Esc</kbd> 关闭
           </span>
           <button
+            className="px-button"
+            data-variant="blue"
             type="button"
             onClick={() => {
               dialog.current?.close();

@@ -87,11 +87,20 @@ node_modules/.bin/vite preview --config tools/pixel-journey/vite.config.ts
 ## 旅拍相册与旅人档案
 
 - 旅拍相册首次打开才请求 `/gallery-index.json`。构建时以画廊清单校验原图、衍生路径与 EXIF。城市通过 Segment 的 `galleryHref` 匹配相册。东京湾与横滨没有独立相册，优先显示附近的东京相册。
-- 档案的经历和装备说明来自 `src/pages/about.md`，社交入口来自站点配置。展台借用当前角色的 Idle 帧，三连击可以切换彩蛋。图鉴与主世界共用收藏存档。
-- 手机的背包、相册、档案共用一扇掌机抽屉。三标签保留各自的分页位置，相册暗房沿用独立展厅的原生灯箱。
+- 档案的经历和装备说明来自 `src/data/profile.ts`，社交入口来自站点配置。展台借用当前角色的 Idle 帧，三连击可以切换彩蛋。图鉴与主世界共用收藏存档。
+- 手机的背包、相册、档案共用一扇掌机抽屉。三标签保留各自的分页位置，相册暗房和文章插图共用原生灯箱。
 
 ## 像素面板入口
 
 首页支持 `/?panel=bag|gallery|profile|map|book`。背包可通过 `tag` 指定标签，通过 `q` 预填搜索，通过 `view=timeline` 打开归档。相册支持 `album` 定位到相册。首页命令面板会原地打开对应窗体。文章尾部标签指向背包筛选。
 
 旅途纪事的机构徽章由 `tools/pixel-journey/scripts/gen-org-badges.mjs` 生成。徽章按 16×16 点阵绘制，使用世界母板，并以最近邻放大至 48×48。
+
+
+## 纯 V3 发布清单
+
+- HTML 入口只有 `/`、155 个独立文章 URL 和 `/404.html`。Web 服务器使用 `404.html` 响应未知路径（包括 `/404` 与退役入口）。文章内嵌的 `/slides/powerpoint-report/index.html` 作为静态资产继续保留。
+- 数据及协议包括 `/posts-index.json`、`/gallery-index.json`、`/rss.xml`、`/og.png`、文章 OG PNG、`/robots.txt`、`/sitemap-index.xml`、其文章 sitemap 分片以及 `/pagefind/`。
+- 生产像素 PNG 共 88 张。42 张世界资产在 `public/pixel-journey/assets/`，46 张 UI 资产在 `public/pixel-journey/ui/`。两个目录的逐文件 SHA-256 收在本阶段发布证据的 `pixel-baseline-sha256.log`。10 个相册、332 张原图、1,006 个衍生图继续按媒体清单校验。
+- `npm run check:browser:quick` 运行核心游戏恢复、弹窗、深链、命令面板和页脚交互。`npm run check:browser` 另外检查晴昼和星夜的 390／768／1288／1440 路由矩阵并输出截图。设置 `UX_WORKERS` 可调整并发，默认两个独立浏览器 Context。
+- `npm run build` 把 OG PNG 缓存在 `.cache/og/`。SVG、字库和渲染器版本共同决定缓存键。更新渲染参数时递增 `rendererVersion`。可用 `YARROW_OG_CACHE_DIR` 为冷构建基准指定一个空目录。

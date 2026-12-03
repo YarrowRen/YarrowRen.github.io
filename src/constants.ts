@@ -1,26 +1,3 @@
-import { SITE } from "@/config";
-
-export const SOCIALS = [
-  {
-    name: "GitHub",
-    href: SITE.socials.github,
-    linkTitle: ` ${SITE.title} on Github`,
-    icon: "social-github",
-  },
-  {
-    name: "LinkedIn",
-    href: SITE.socials.linkedin,
-    linkTitle: `${SITE.title} on LinkedIn`,
-    icon: "social-linkedin",
-  },
-  {
-    name: "邮件",
-    href: SITE.socials.email,
-    linkTitle: `Send an email to ${SITE.title}`,
-    icon: "social-mail",
-  },
-] as const;
-
 export const SHARE_LINKS = [
   {
     name: "WhatsApp",

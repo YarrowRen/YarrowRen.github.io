@@ -18,7 +18,9 @@
   --reader-extra: 0px;
   --reader-gutter: max(
     var(--layout-gutter),
-    calc(var(--layout-outer-gutter) + var(--layout-gutter) - var(--reader-inset))
+    calc(
+      var(--layout-outer-gutter) + var(--layout-gutter) - var(--reader-inset)
+    )
   );
   --reader-frame: min(
     var(--layout-frame),
@@ -197,5 +199,90 @@ html[data-reading-zen] .pixel-codex .reading-body::before {
   .px-reader-actions .px-icon {
     width: 20px;
     height: 20px;
+  }
+}
+
+html:not([data-reading-zen]) .pixel-codex .reading-zen-exit {
+  display: none;
+}
+
+.px-reader-tags,
+.reading-share,
+.px-reader-sharing,
+.px-reader-sharing > div,
+.px-reader-footer,
+.px-reader-footer nav,
+.px-reader-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.px-reader-tags {
+  margin-block: 1rem;
+}
+.px-reader-tags .px-button {
+  overflow-wrap: anywhere;
+}
+.reading-share {
+  justify-content: space-between;
+}
+.px-reader-sharing {
+  color: var(--px-muted);
+  font-size: 0.8rem;
+}
+
+.reading-neighbors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-block: 1.25rem;
+}
+.reading-neighbors .px-button {
+  align-items: start;
+  justify-content: start;
+  padding: 10px 12px;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.reading-neighbors [data-reading-next] {
+  grid-column: 2;
+  justify-content: end;
+  text-align: end;
+}
+.reading-neighbors span {
+  display: block;
+  margin-block-end: 4px;
+  color: var(--px-muted);
+  font: 650 0.75rem / 1.2 var(--px-mono);
+}
+
+.px-reader-footer {
+  inline-size: var(--reader-frame);
+  justify-content: space-between;
+  margin: 0 auto 1rem;
+  padding: 16px;
+}
+.px-reader-footer-site {
+  display: grid;
+  gap: 5px;
+  font-family: var(--px-mono);
+}
+.px-reader-footer small,
+.px-reader-stats {
+  color: var(--px-muted);
+  font-size: 0.75rem;
+}
+
+@media (max-width: 767px) {
+  .pixel-reader-layout[data-reader-has-toc] .px-reader-footer {
+    margin-block-end: calc(4rem + env(safe-area-inset-bottom, 0px));
+  }
+  .reading-neighbors {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reading-neighbors [data-reading-next] {
+    grid-column: 1;
   }
 }

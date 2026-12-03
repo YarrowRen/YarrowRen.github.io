@@ -160,6 +160,6 @@
 @supports not selector(::-webkit-scrollbar) {
   html:has(.pixel-codex),
   .pixel-codex :is(pre, .reading-table-scroll, .katex-display) {
-    scrollbar-color: var(--px-scroll-contrast) var(--px-scroll-track);
+    scrollbar-width: none;
   }
 }

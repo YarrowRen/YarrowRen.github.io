@@ -1,0 +1,32 @@
+---
+import PixelButton from "./PixelButton.astro";
+import { SITE } from "@/config";
+const year = new Date().getFullYear();
+---
+
+<footer
+  class="px-reader-footer px-frame"
+  data-pixel-reader-footer
+  data-pagefind-ignore
+>
+  <div class="px-reader-footer-site">
+    <strong>{SITE.brand}</strong>
+    <small>© 2020–{year} Boyu (Yarrow) Ren</small>
+    <div
+      id="busuanzi-stats"
+      style="display:none"
+      class="px-reader-stats numeric"
+    >
+      <span id="busuanzi_container_site_pv"
+        >访问量 <span id="busuanzi_value_site_pv"></span></span
+      >
+      <span id="busuanzi_container_site_uv"
+        >访客数 <span id="busuanzi_value_site_uv"></span></span
+      >
+    </div>
+  </div>
+  <nav aria-label="站点链接">
+    <PixelButton href="/" icon="arrow-left">像素旅途</PixelButton>
+    <PixelButton href="/rss.xml">RSS 订阅</PixelButton>
+  </nav>
+</footer>

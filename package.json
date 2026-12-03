@@ -18,6 +18,7 @@
     "prepare:media": "node scripts/build-gallery-assets.mjs && node scripts/optimize-avatar-assets.mjs",
     "check:content": "node scripts/check-built-content.mjs",
     "check:browser": "node scripts/ux-browser-check.mjs",
+    "check:browser:quick": "node scripts/ux-browser-check.mjs --quick",
     "check:media": "node scripts/check-built-media.mjs"
   },
   "dependencies": {

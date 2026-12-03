@@ -24,6 +24,7 @@ export async function checkTravelPanels(page, routes, visit, width, height, them
   await page.addInitScript(() => {
     window.travelDraws = 0;
     window.travelCLS = 0;
+    window.travelShifts = [];
     document.addEventListener("pixel-journey:review", ({ detail }) => {
       window.travelGame = detail;
     });
@@ -33,8 +34,20 @@ export async function checkTravelPanels(page, routes, visit, width, height, them
       return draw.apply(this, args);
     };
     new PerformanceObserver(list => {
-      for (const entry of list.getEntries())
-        if (!entry.hadRecentInput) window.travelCLS += entry.value;
+      for (const entry of list.getEntries()) {
+        if (entry.hadRecentInput) continue;
+        window.travelCLS += entry.value;
+        window.travelShifts.push({
+          time: entry.startTime,
+          value: entry.value,
+          sources: entry.sources.map(({ node, previousRect, currentRect }) => ({
+            element: node?.nodeName,
+            className: node?.getAttribute?.("class"),
+            from: [previousRect.x, previousRect.y, previousRect.width, previousRect.height],
+            to: [currentRect.x, currentRect.y, currentRect.width, currentRect.height],
+          })),
+        });
+      }
     }).observe({ type: "layout-shift", buffered: true });
   });
 
@@ -67,7 +80,8 @@ export async function checkTravelPanels(page, routes, visit, width, height, them
     await page.waitForFunction(() => !!window.travelGame);
     await page.evaluate(() => document.fonts.ready);
     assert.deepEqual(watch, []);
-    assert.equal(await page.evaluate(() => window.travelCLS), 0);
+    const startupCLS = await page.evaluate(() => ({ score: window.travelCLS, shifts: window.travelShifts }));
+    assert.equal(startupCLS.score, 0, JSON.stringify(startupCLS.shifts));
 
     // Opening the profile first must leave both content indexes deferred.
     await opener("profile").click();
@@ -268,7 +282,8 @@ export async function checkTravelPanels(page, routes, visit, width, height, them
     const stopped = await page.evaluate(() => window.travelDraws);
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     assert.equal(await page.evaluate(() => window.travelDraws), stopped);
-    assert.equal(await page.evaluate(() => window.travelCLS), 0);
+    const travelCLS = await page.evaluate(() => ({ score: window.travelCLS, shifts: window.travelShifts }));
+    assert.equal(travelCLS.score, 0, JSON.stringify(travelCLS.shifts));
     return { albums: index.length, photos: 332, firstLoad: watch[0], collection: "1/5", cls: 0 };
   } finally {
     page.off("request", requests);
