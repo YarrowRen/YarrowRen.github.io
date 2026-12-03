@@ -1,4 +1,5 @@
 import { clamp, pick, smooth, wrap } from "./assets";
+import type { View } from "./scene";
 import type {
   Theme,
   WeatherMode,
@@ -30,7 +31,7 @@ export class WeatherSystem {
   private from: Density = {};
   private target: string;
   private cloudSeeds: Particle[];
-  private particles = new Map<string, Particle[]>();
+  private particles = new Map<string, { seeds: Particle[]; extend: () => Particle }>();
   private starPositions: Particle[];
   private readonly config: WorldManifest["weather"];
 
@@ -41,15 +42,19 @@ export class WeatherSystem {
     this.config = manifest.weather;
     this.target = this.config.initial;
     this.from = { [this.target]: 1 };
-    const rng = pick(manifest.themes.dark.stars?.seed ?? 304);
-    const seed = () => ({
-      x: rng(),
-      y: rng(),
-      phase: rng() * Math.PI * 2,
-      variation: rng(),
+    const baseSeed = manifest.themes.dark.stars?.seed ?? 304;
+    const makeSeed = (random: () => number) => () => ({
+      x: random(),
+      y: random(),
+      phase: random() * Math.PI * 2,
+      variation: random(),
     });
-    for (const [id, profile] of Object.entries(this.config.profiles)) {
-      this.particles.set(id, Array.from({ length: profile.count ?? 0 }, seed));
+    const seed = makeSeed(pick(baseSeed));
+    for (const [index, [id, profile]] of Object.entries(this.config.profiles).entries()) {
+      this.particles.set(id, {
+        seeds: Array.from({ length: profile.count ?? 0 }, seed),
+        extend: makeSeed(pick(baseSeed + 101 * (index + 1))),
+      });
     }
     this.cloudSeeds = Array.from({ length: 3 }, seed);
     this.starPositions = Array.from(
@@ -183,42 +188,37 @@ export class WeatherSystem {
     ctx.globalAlpha = 1;
   }
 
-  foreground(
-    ctx: CanvasRenderingContext2D,
-    width: number,
-    theme: Theme,
-    reduced: boolean
-  ) {
+  foreground({ ctx, width, skyRows, reduced }: View, theme: Theme) {
     const time = reduced ? 0 : this.elapsed;
     const ground = this.manifest.groundY;
+    const sky = -skyRows;
     const bloom = Math.min(1, this.bloomTime / 2.5);
     for (const [id, density] of Object.entries(this.weights())) {
       const profile = this.config.profiles[id];
       const colors = (theme === "dark"
         ? (profile.nightColors ?? profile.colors)
         : profile.colors) ?? ["paper"];
-      const particles = this.particles.get(id)!;
-      if (!particles.length || density <= 0.001) continue;
+      const baseCount = profile.count ?? 0;
       const opacity = (1 - bloom) * density * (profile.opacity ?? 0.88);
-      if (opacity <= 0.001) continue;
-      for (const [i, particle] of particles.entries()) {
-        const { x: px, y: py, phase, variation } = particle;
-        const drift = profile.drift ?? 0;
-        const speed = profile.speed ?? 0;
-        const wind = Math.sin(time * 1.2 + phase) * (profile.sway ?? 0);
+      if (!baseCount || opacity <= 0.001) continue;
+      const { seeds, extend } = this.particles.get(id)!;
+      const { kind, drift = 0, speed = 0, sway = 0 } = profile;
+      const rain = kind === "rain";
+      const fallsFromSky = rain || kind === "snow" || kind === "petal" ||
+        (kind === "breeze" && theme === "light");
+      const top = fallsFromSky ? sky : 0;
+      const baseSpan = ground + (rain ? 24 : 8);
+      const span = baseSpan - top;
+      const count = Math.ceil(baseCount * span / baseSpan);
+      // Grow each profile's own deterministic pool when a taller view needs it.
+      while (seeds.length < count) seeds.push(extend());
+      for (let i = 0; i < count; i++) {
+        const { x: px, y: py, phase, variation } = seeds[i];
+        const wind = Math.sin(time * 1.2 + phase) * sway;
         const x =
           Math.round(wrap(px * width + time * drift + wind, width + 12)) - 6;
-        const span = profile.kind === "rain" ? ground + 24 : ground + 8;
-        const y =
-          Math.round(
-            wrap(
-              py * span +
-                time *
-                  speed *
-                  (profile.kind === "rain" ? 1 : 0.75 + variation * 0.5),
-              span
-            )
-          ) - 4;
+        const fall = speed * (rain ? 1 : 0.75 + variation * 0.5);
+        const y = Math.round(wrap(py * span + time * fall, span)) + top - 4;
         ctx.globalAlpha = opacity;
         ctx.fillStyle =
           this.manifest.palette[colors[i % colors.length]] ??
@@ -239,7 +239,6 @@ export class WeatherSystem {
     if (this.bloomTime > 0) {
       const colors = theme === "dark" ? ["#F1BAC9", "#FDE3D9", "#DD8075"] : ["#F4C7CF", "#FFFDF3", "#EAA4B2"];
       const seeds = reduced ? this.bloomSeeds.slice(0, 24) : this.bloomSeeds;
-      const sky = -Math.round(Math.max(0, ctx.getTransform().f / ctx.getTransform().d));
       const span = ground + 10 - sky;
       seeds.forEach(([px, py, phase], i) => {
         const x = Math.round(wrap(px * width + time * 13 + Math.sin(phase + time * 2) * 11, width + 12)) - 6;

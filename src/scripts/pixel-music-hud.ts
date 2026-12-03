@@ -27,12 +27,16 @@ interface MusicPreferences {
   effects?: boolean;
 }
 
-function prefs(): MusicPreferences {
+function prefs(): Omit<MusicPreferences, "mode"> & { mode?: unknown } {
   try {
     return JSON.parse(localStorage.getItem(key) ?? "{}") ?? {};
   } catch {
     return {};
   }
+}
+
+function normalizeMode(value: unknown): PlayMode {
+  return value === "sequence" ? "sequence" : "shuffle";
 }
 
 function save(settings: MusicPreferences) {
@@ -67,8 +71,7 @@ function unlock() {
         const { volume, mode, track } = prefs();
         if (typeof volume === "number" && Number.isFinite(volume))
           audio.volume = Math.max(0, Math.min(1, volume));
-        if (mode && ["shuffle", "sequence", "single"].includes(mode))
-          audio.playMode = mode as PlayMode;
+        audio.playMode = normalizeMode(mode);
         if (track && TRACK_IDS.includes(track))
           audio.trackId = track as TrackId;
         title = () => SONGS[audio.trackId].title;
@@ -119,14 +122,20 @@ export function bindWorldAudio(
   const readout = root.querySelectorAll<HTMLElement>("[data-music-title]");
   const play = panel.querySelector<HTMLButtonElement>("[data-music-play]")!;
   const next = panel.querySelector<HTMLButtonElement>("[data-music-next]")!;
-  const mode = panel.querySelector<HTMLSelectElement>("[data-music-mode]")!;
+  const modes = panel.querySelectorAll<HTMLInputElement>("[data-music-mode]");
   const volume = panel.querySelector<HTMLInputElement>("[data-music-volume]")!;
   const state = panel.querySelector<HTMLElement>("[data-music-state]")!;
   const effectsSwitch = panel.querySelector<HTMLInputElement>(
     "[data-music-effects]"
   )!;
-  const stored = prefs().effects;
-  let effects = typeof stored === "boolean" ? stored : legacySound || undefined;
+  const stored = prefs();
+  let playMode = engine?.playMode ?? normalizeMode(stored.mode);
+  if (stored.mode !== undefined && stored.mode !== playMode)
+    save({ mode: playMode });
+  let effects =
+    typeof stored.effects === "boolean"
+      ? stored.effects
+      : legacySound || undefined;
   let trigger: HTMLButtonElement | undefined;
   let started = false;
   let action = 0;
@@ -143,7 +152,7 @@ export function bindWorldAudio(
     effectsSwitch.checked = effects === true;
     play.textContent = active ? "暂停" : "播放";
     play.setAttribute("aria-pressed", String(active));
-    mode.value = engine?.playMode ?? "shuffle";
+    for (const input of modes) input.checked = input.value === playMode;
     volume.value = String(Math.round((engine?.volume ?? 0.65) * 100));
     buttons.forEach(button =>
       button.setAttribute("aria-expanded", String(!panel.hidden))
@@ -156,7 +165,8 @@ export function bindWorldAudio(
   };
   reflect = draw;
 
-  function preparePlayback() {
+  function preparePlayback(audio: JourneyAudio) {
+    audio.playMode = playMode;
     started = true;
     if (effects !== undefined) return;
     effects = true;
@@ -184,7 +194,7 @@ export function bindWorldAudio(
         const index = ++action;
         const audio = await unlock();
         if (signal.aborted || !audio || index !== action) return;
-        preparePlayback();
+        preparePlayback(audio);
         audio.start();
       },
       opts
@@ -201,7 +211,7 @@ export function bindWorldAudio(
         started = true;
         audio.stop();
       } else {
-        preparePlayback();
+        preparePlayback(audio);
         audio.start();
       }
     },
@@ -214,7 +224,7 @@ export function bindWorldAudio(
       const index = ++action;
       const audio = await unlock();
       if (signal.aborted || !audio || index !== action) return;
-      preparePlayback();
+      preparePlayback(audio);
       audio.transitionTo(audio.next());
     },
     opts
@@ -228,16 +238,18 @@ export function bindWorldAudio(
     },
     opts
   );
-  mode.addEventListener(
-    "change",
-    () => {
-      if (!engine) return;
-      engine.playMode = mode.value as PlayMode;
-      saveMusic();
-      draw();
-    },
-    opts
-  );
+  for (const input of modes) {
+    input.addEventListener(
+      "change",
+      () => {
+        if (!input.checked) return;
+        playMode = normalizeMode(input.value);
+        if (engine) engine.playMode = playMode;
+        save({ mode: playMode });
+      },
+      opts
+    );
+  }
   volume.addEventListener(
     "input",
     () => {

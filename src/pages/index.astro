@@ -141,13 +141,18 @@ const total = manifest.items.items.length;
       <div class="px-music-transport">
         <PixelButton data-music-play aria-pressed="false">播放</PixelButton>
         <PixelButton data-music-next>下一首</PixelButton>
-        <label><span class="sr-only">播放模式</span><select data-music-mode>
-          <option value="shuffle">随机播放</option>
-          <option value="sequence">顺序循环</option>
-          <option value="single">单曲循环</option>
-        </select></label>
       </div>
       <label class="px-music-volume"><span>音量</span><input data-music-volume type="range" min="0" max="100" value="65" /></label>
+      <div class="px-music-mode-row">
+        <span aria-hidden="true">播放顺序</span>
+        <fieldset class="px-music-modes">
+          <legend class="sr-only">播放顺序</legend>
+          <input id="world-music-shuffle" class="sr-only" type="radio" name="world-music-mode" value="shuffle" data-music-mode checked />
+          <label for="world-music-shuffle">随机</label>
+          <input id="world-music-sequence" class="sr-only" type="radio" name="world-music-mode" value="sequence" data-music-mode />
+          <label for="world-music-sequence">顺序</label>
+        </fieldset>
+      </div>
       <label class="px-music-effects">
         <span>互动音效</span>
         <input class="sr-only" type="checkbox" role="switch" {...{ switch: "" }} data-music-effects />

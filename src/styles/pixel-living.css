@@ -217,21 +217,67 @@
   font: 700 0.83rem var(--px-ui-font);
 }
 .px-music-panel header,
-.px-music-transport,
-.px-music-volume {
+.px-music-transport {
   display: flex;
   align-items: center;
   gap: 8px;
 }
+.px-music-volume,
+.px-music-mode-row,
 .px-music-effects {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-block-size: 44px;
-  padding: 0 4px;
-  border-top: 1px solid var(--px-rim);
+  gap: 8px;
+  min-block-size: 48px;
+  padding-inline: 4px;
+}
+.px-music-mode-row,
+.px-music-effects {
+  border-block-start: 1px solid var(--px-rim);
+}
+.px-music-effects {
   cursor: pointer;
+}
+.px-music-modes {
+  display: flex;
+  gap: 6px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.px-music-modes label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-inline-size: 62px;
+  min-block-size: 48px;
+  padding-inline: 6px;
+  border: 2px solid var(--px-rim);
+  background: var(--px-panel);
+  cursor: pointer;
+}
+.px-music-modes label::before {
+  content: "";
+  inline-size: 5px;
+  block-size: 5px;
+  background: currentColor;
+  visibility: hidden;
+}
+[data-music-mode]:checked + label {
+  border-color: var(--px-selected);
+  background: var(--px-selected);
+  color: var(--px-paper);
+}
+[data-music-mode]:checked + label::before {
+  visibility: visible;
+}
+[data-music-mode]:focus-visible + label {
+  outline: 2px solid var(--px-text);
+  outline-offset: 2px;
 }
 .px-music-switch {
   display: flex;
@@ -259,17 +305,9 @@
   outline: 2px solid var(--px-text);
   outline-offset: 3px;
 }
-.px-music-transport .px-button,
-.px-music-transport select {
+.px-music-transport .px-button {
   padding-inline: 9px;
   min-block-size: 44px;
-}
-.px-music-transport select {
-  inline-size: 100%;
-  border: 2px solid var(--px-rim);
-  border-radius: 0;
-  background: var(--px-panel);
-  color: var(--px-text);
 }
 .px-music-volume input {
   appearance: none;

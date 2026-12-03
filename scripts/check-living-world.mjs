@@ -372,8 +372,8 @@ async function session({ mobile, theme }) {
       window.audioTargets.some(value => value > 0.08 && value < 0.09)
     );
     await page.evaluate(() => window.journey.setWeather("clear"));
-    const mode = panel.locator("[data-music-mode]");
-    await mode.selectOption("sequence");
+    await panel.locator('label[for="world-music-sequence"]').click();
+    assert(await panel.getByRole("radio", { name: "顺序" }).isChecked());
     const previousTrack = await panel.getAttribute("data-track");
     await click(page, "[data-music-next]");
     await wait(

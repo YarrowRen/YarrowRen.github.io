@@ -262,7 +262,7 @@ export async function mountPixelJourney(
     scene.drawCharacter(character, player, still);
     events.emit("draw", view);
     director?.drawBus(view, theme);
-    weather.foreground(view.ctx, view.width, theme, still);
+    weather.foreground(view, theme);
     director?.prompt(view, flight.active || paused);
     painted = true;
   }

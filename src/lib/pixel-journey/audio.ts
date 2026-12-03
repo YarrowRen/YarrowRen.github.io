@@ -12,7 +12,7 @@ export type Sound =
   | "click"
   | "open"
   | "close";
-export type PlayMode = "shuffle" | "sequence" | "single";
+export type PlayMode = "shuffle" | "sequence";
 
 export class JourneyAudio {
   nightMode = false;
@@ -270,11 +270,7 @@ export class JourneyAudio {
       if (this.step >= song.lead.length) {
         this.step = 0;
         this.loops++;
-        if (
-          this.playMode !== "single" &&
-          !this.fading &&
-          this.loops >= song.loopsBeforeSwitch
-        )
+        if (!this.fading && this.loops >= song.loopsBeforeSwitch)
           this.transitionTo(this.next(), 1.2);
       }
     }
