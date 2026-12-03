@@ -153,6 +153,65 @@ for (const file of [
     file
   );
 }
+const living = JSON.parse(
+  readFileSync("src/lib/pixel-journey/living-data.json", "utf8")
+);
+const livingArt = [
+  ...Object.entries(living.props).map(([id, { size }]) => [
+    `props/${id}`,
+    size,
+    true,
+  ]),
+  ...[...new Set(Object.values(living.liveries))].map(id => [
+    `props/bus-${id}`,
+    [108, 44],
+    true,
+  ]),
+  ...Object.entries(living.sky).map(([id, size]) => [`sky/${id}`, size, false]),
+  ...Object.keys(journey.npcs).map(id => [`portraits/${id}`, [24, 24], false]),
+];
+const livingPalette = new Set(
+  Object.values(journey.world.palette).map(hex =>
+    Number.parseInt(hex.slice(1), 16)
+  )
+);
+for (const [name, [width, height], grounded] of livingArt) {
+  const file = `pixel-journey/${name}.png`;
+  const png = readFileSync(join("dist", file));
+  assert(png.equals(readFileSync(join("public", file))), file);
+  assert.equal(png[25], 3, file + " indexed color");
+  const { data, info } = await sharp(png)
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  assert.deepEqual([info.width, info.height], [width * 2, height * 2], file);
+  for (let y = 0; y < info.height; y += 2) {
+    for (let x = 0; x < info.width; x += 2) {
+      const cell = (y * info.width + x) * 4;
+      const color = data.readUInt32BE(cell);
+      const alpha = data[cell + 3];
+      assert(
+        alpha === 0 || (alpha === 255 && livingPalette.has(color >>> 8)),
+        file + " palette"
+      );
+      for (const offset of [4, info.width * 4, (info.width + 1) * 4]) {
+        assert.equal(
+          data.readUInt32BE(cell + offset),
+          color,
+          file + " half-pixel"
+        );
+      }
+    }
+  }
+  if (grounded) {
+    const bottom = data.subarray(data.length - info.width * 4);
+    assert(
+      bottom.some((channel, i) => i % 4 === 3 && channel === 255),
+      file + " bottom trim"
+    );
+  }
+}
+
 const pixelFont = readFileSync("dist/fonts/fusion-pixel-12px-ui.woff2");
 assert.equal(pixelFont.toString("ascii", 0, 4), "wOF2");
 assert(pixelFont.length <= 50_000);
@@ -184,5 +243,5 @@ for (const path of [
   assert(statSync(path).size > 0);
 }
 process.stdout.write(
-  `Verified ${manifest.albums.length} albums, ${photos} photos, ${photos * 3 + manifest.albums.length} deployed variants and ${exif} photos with EXIF.\nVerified ${journeyArt.size} indexed pixel PNGs with the bundled manifest.\n${results.join("\n")}\n`
+  `Verified ${manifest.albums.length} albums, ${photos} photos, ${photos * 3 + manifest.albums.length} deployed variants and ${exif} photos with EXIF.\nVerified ${journeyArt.size} indexed world PNGs and ${livingArt.length} living-world PNGs with the bundled manifests.\n${results.join("\n")}\n`
 );

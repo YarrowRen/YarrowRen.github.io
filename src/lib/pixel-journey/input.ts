@@ -36,6 +36,8 @@ export class JourneyInput {
       onActivate: () => void;
       onDirection: (direction: Direction) => void;
       onRelease: () => void;
+      canTap?: () => boolean;
+      onTap?: () => void;
     }
   ) {
     this.canWake = config.keyboardOnTop;
@@ -140,6 +142,7 @@ export class JourneyInput {
       const action = button.dataset.action as Direction;
       const isDirection = !button.hasAttribute("data-world-ability");
       const pointers = new Set<number>();
+      const taps = new Map<number, number>();
       button.addEventListener(
         "pointerdown",
         event => {
@@ -147,6 +150,8 @@ export class JourneyInput {
           event.preventDefault();
           button.setPointerCapture(event.pointerId);
           pointers.add(event.pointerId);
+          if (!isDirection && action === "down" && event.pointerType !== "mouse" && config.canTap?.())
+            taps.set(event.pointerId, event.timeStamp);
           this.activate();
           button.setAttribute("data-held", "");
           this.press(event.pointerId, action, isDirection);
@@ -154,7 +159,11 @@ export class JourneyInput {
         options
       );
       const release = (event: PointerEvent) => {
+        const tappedAt = taps.get(event.pointerId);
+        taps.delete(event.pointerId);
         this.held.delete(event.pointerId);
+        if (tappedAt !== undefined && event.type === "pointerup" && event.timeStamp - tappedAt <= 190 &&
+            !config.locked() && config.canTap?.()) config.onTap?.();
         pointers.delete(event.pointerId);
         if (!pointers.size) button.removeAttribute("data-held");
       };

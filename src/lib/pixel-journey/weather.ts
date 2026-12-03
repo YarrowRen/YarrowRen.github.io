@@ -16,6 +16,14 @@ type Density = { [mode: string]: number };
 
 export class WeatherSystem {
   private elapsed = 0;
+  private bloomTime = 0;
+  private readonly bloomSeeds = Array.from({ length: 110 }, (() => {
+    const random = pick(8757);
+    return () => [random(), random(), random() * Math.PI * 2];
+  })());
+
+  bloom() { this.bloomTime = 10; }
+  clearBloom() { this.bloomTime = 0; }
   private remaining = 0;
   private changeTime = 0;
   private mode: WeatherMode = "auto";
@@ -84,6 +92,7 @@ export class WeatherSystem {
   }
 
   step(dt: number, reduced: boolean) {
+    this.bloomTime = Math.max(0, this.bloomTime - dt);
     if (reduced) {
       this.changeTime = this.config.transition;
       return;
@@ -115,7 +124,7 @@ export class WeatherSystem {
   }
 
   snapshot() {
-    return { mode: this.mode, target: this.target, weights: this.weights() };
+    return { mode: this.mode, target: this.target, weights: this.weights(), bloom: this.bloomTime };
   }
 
   sky(
@@ -182,6 +191,7 @@ export class WeatherSystem {
   ) {
     const time = reduced ? 0 : this.elapsed;
     const ground = this.manifest.groundY;
+    const bloom = Math.min(1, this.bloomTime / 2.5);
     for (const [id, density] of Object.entries(this.weights())) {
       const profile = this.config.profiles[id];
       const colors = (theme === "dark"
@@ -189,7 +199,8 @@ export class WeatherSystem {
         : profile.colors) ?? ["paper"];
       const particles = this.particles.get(id)!;
       if (!particles.length || density <= 0.001) continue;
-      const opacity = density * (profile.opacity ?? 0.88);
+      const opacity = (1 - bloom) * density * (profile.opacity ?? 0.88);
+      if (opacity <= 0.001) continue;
       for (const [i, particle] of particles.entries()) {
         const { x: px, y: py, phase, variation } = particle;
         const drift = profile.drift ?? 0;
@@ -224,6 +235,19 @@ export class WeatherSystem {
           theme
         );
       }
+    }
+    if (this.bloomTime > 0) {
+      const colors = theme === "dark" ? ["#F1BAC9", "#FDE3D9", "#DD8075"] : ["#F4C7CF", "#FFFDF3", "#EAA4B2"];
+      const seeds = reduced ? this.bloomSeeds.slice(0, 24) : this.bloomSeeds;
+      const sky = -Math.round(Math.max(0, ctx.getTransform().f / ctx.getTransform().d));
+      const span = ground + 10 - sky;
+      seeds.forEach(([px, py, phase], i) => {
+        const x = Math.round(wrap(px * width + time * 13 + Math.sin(phase + time * 2) * 11, width + 12)) - 6;
+        const y = Math.round(wrap(py * span + time * (12 + (i % 5) * 2), span)) + sky - 4;
+        ctx.globalAlpha = bloom * (i % 3 === 0 ? 0.92 : 0.72);
+        ctx.fillStyle = colors[i % colors.length];
+        this.drawParticle(ctx, { kind: "petal", weight: 0, label: "" }, colors, i, x, y, phase + time, ground, theme);
+      });
     }
     ctx.globalAlpha = 1;
   }

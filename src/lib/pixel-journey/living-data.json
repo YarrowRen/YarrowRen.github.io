@@ -1,0 +1,51 @@
+{
+  "slots": {
+    "tokyo-east": [
+      { "x": 84, "obstruction": "cherry" },
+      { "x": 282 },
+      { "x": 524 }
+    ],
+    "tokyo-yokohama": [{ "x": 138 }, { "x": 384 }, { "x": 510 }],
+    "kyoto": [
+      { "x": 208, "obstruction": "cherry" },
+      { "x": 540 },
+      { "x": 714 }
+    ],
+    "osaka": [
+      { "x": 145 },
+      { "x": 256 },
+      { "x": 388, "obstruction": "cherry" },
+      { "x": 619 }
+    ]
+  },
+  "props": {
+    "shrine": { "size": [32, 36], "base": 28, "label": "抽签", "cooldown": 8 },
+    "torii": { "size": [48, 54], "base": 44, "label": "赏樱", "cooldown": 22 },
+    "vending": {
+      "size": [24, 34],
+      "base": 22,
+      "label": "买饮料",
+      "cooldown": 12
+    },
+    "bus-stop": {
+      "size": [16, 38],
+      "base": 12,
+      "label": "等公交",
+      "cooldown": 18
+    }
+  },
+  "weights": { "kyoto": [40, 40, 5, 15], "urban": [20, 15, 35, 30] },
+  "liveries": {
+    "tokyo-east": "blue",
+    "tokyo-yokohama": "blue",
+    "kyoto": "green",
+    "osaka": "orange"
+  },
+  "sky": { "plane-ana": [42, 16], "plane-jal": [42, 16], "witch": [28, 22] },
+  "drinks": [
+    ["弹珠汽水", "azure"],
+    ["BOSS 热咖啡", "gold"],
+    ["伊右卫门绿茶", "teal"],
+    ["蜜桃水", "rose"]
+  ]
+}

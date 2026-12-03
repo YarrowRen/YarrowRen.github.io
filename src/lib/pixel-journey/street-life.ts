@@ -13,6 +13,17 @@ export class StreetLife {
   private atlas = new Map<string, NpcArt>();
   private pending = new Map<string, Promise<void>>();
   private elapsed = 0;
+  private holding?: { id: string; at: number };
+  private constancy = new Map<string, number>();
+
+  hold(id?: string) {
+    if (this.holding?.id === id) return;
+    if (this.holding) {
+      const { id: previous, at } = this.holding;
+      this.constancy.set(previous, (this.constancy.get(previous) ?? 0) + this.elapsed - at);
+    }
+    this.holding = id ? { id, at: this.elapsed } : undefined;
+  }
   private previousPlayerX?: number;
   visible: { id: string; lantern: boolean; y: number; x: number; flash: boolean }[] = [];
 
@@ -64,12 +75,13 @@ export class StreetLife {
     this.previousPlayerX = player.travelX;
     const delta = player.travelX - previousX;
     const { ctx, cameraX, width, reduced } = view;
-    const time = reduced ? 0 : this.elapsed;
     const { palette, themes } = this.world.manifest;
     for (const { config, start } of this.world.segments) {
       for (const spawn of config.npcSpawns ?? []) {
         const npc = this.atlas.get(spawn.id);
         if (!npc) continue;
+        const held = this.holding?.id === spawn.id;
+        const time = reduced ? 0 : (held ? this.holding!.at : this.elapsed) - (this.constancy.get(spawn.id) ?? 0);
         const moving = !reduced && spawn.speed > 0 && spawn.range > 0;
         const legTime = moving ? (2 * spawn.range) / spawn.speed : 0;
         const halfCycle = legTime + (spawn.pause ?? 0);
@@ -102,13 +114,13 @@ export class StreetLife {
           const spriteWidth = frameWidth / pixelDensity;
           const spriteHeight = frameHeight / pixelDensity;
           const animate =
-            !reduced && (motion === "wave" || (moving && progress < 1));
+            !reduced && !held && (motion === "wave" || (moving && progress < 1));
           const frame = animate ? Math.floor(time * fps) % frames : 0;
           if (theme === "dark" && !npc.night && themes.dark.remap)
             npc.night = recolor(npc.image, palette, themes.dark.remap);
           ctx.save();
           ctx.translate(Math.round(screen), y);
-          ctx.scale(facing, 1);
+          ctx.scale(held ? (gap > 0 ? -1 : 1) : facing, 1);
           ctx.drawImage(
             theme === "dark" ? (npc.night ?? npc.image) : npc.image,
             frame * frameWidth,

@@ -152,6 +152,13 @@ export class WorldAssembler {
     );
   }
 
+  readyFor(piece: Piece, theme: Theme) {
+    return (Object.keys(piece.sources) as LayerId[]).every(layer =>
+      (theme === "light" && this.manifest.layers[layer].nightOnly) ||
+      this.loaded.has(piece.sources[layer])
+    );
+  }
+
   artFor(piece: Piece, layer: LayerId, theme: Theme) {
     const art = this.loaded.get(piece.sources[layer]);
     if (!art) return;

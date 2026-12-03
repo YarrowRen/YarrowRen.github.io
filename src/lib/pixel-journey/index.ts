@@ -2,6 +2,8 @@ import "./pixel-journey.css";
 import { JourneyAccents } from "./accents";
 import { CharacterRegistry } from "./assets";
 import bundled from "./manifest.json";
+import { WorldDirector } from "./director";
+import type { SkyId } from "./sky-events";
 import { CollectibleDropsPlugin } from "./drops";
 import { JourneyInput } from "./input";
 import { Player } from "./player";
@@ -126,8 +128,17 @@ export async function mountPixelJourney(
   let preloadIdle = 0;
   let previous: number | undefined;
   let lastDraw = -Infinity;
+  let incomingView: Promise<void> | undefined;
+  let painted = false;
   const reduced = () => options.reducedMotion ?? media.matches;
   weather.setMode(options.weather ?? "auto", reduced());
+  const director = options.panorama ? new WorldDirector(
+    world, player, street, weather, base, root, signal, reportError,
+    sound => options.onSound?.(sound),
+    () => !!collectibles && collectibles.snapshot().collected === collectibles.manifest.items.length,
+    () => { redraw(); schedule(); }
+  ) : undefined;
+  if (director && collectibles) collectibles.avoid = x => director.avoids(x, 36);
   const flight = new SecretFlight(root, manifest.secretUrl, manifest.palette);
   const input = new JourneyInput(root, canvas, signal, {
     controls: options.controls,
@@ -140,11 +151,14 @@ export async function mountPixelJourney(
       if (!flight.input(direction)) return;
       input.clear();
       accents.clear();
+      director?.interrupt();
       flight.start(player, reduced());
       redraw();
       schedule();
     },
     onRelease: () => flight.clearKeys(),
+    canTap: () => director?.canTap() ?? false,
+    onTap: () => director?.activate(),
   });
 
   function resetFlight() {
@@ -217,8 +231,14 @@ export async function mountPixelJourney(
       hudOpacity = opacity;
       city.style.opacity = String(opacity);
     }
-    scene.worldLayers(player, weather, blend, theme, still);
     const view = scene.view(player, still);
+    if (painted && incomingView) {
+      director?.prompt(view, true);
+      return;
+    }
+    scene.worldLayers(player, weather, blend, theme, still,
+      director?.sky.active ? () => director.sky.draw(view, theme) : undefined);
+    director?.drawProps(view, theme);
     street.draw(view, theme, player);
     if (companion && companionConfig) {
       scene.drawCharacter(
@@ -240,13 +260,38 @@ export async function mountPixelJourney(
     );
     flight.paint(view, player);
     scene.drawCharacter(character, player, still);
-    weather.foreground(view.ctx, view.width, theme, still);
     events.emit("draw", view);
+    director?.drawBus(view, theme);
+    weather.foreground(view.ctx, view.width, theme, still);
+    director?.prompt(view, flight.active || paused);
+    painted = true;
+  }
+
+  function prioritizeView() {
+    if (!options.panorama) return;
+    const missing = scene.visiblePieces(player).filter(piece => !world.readyFor(piece, theme));
+    if (!missing.length) {
+      incomingView = undefined;
+      return;
+    }
+    const pending = Promise.all(missing.map(piece => loadPiece(piece, theme)))
+      .then(() => {})
+      .catch(error => { if (!signal.aborted) reportError(error); })
+      .finally(() => {
+        if (incomingView !== pending) return;
+        incomingView = undefined;
+        redraw();
+      });
+    incomingView = pending;
   }
 
   function resize() {
     if (destroyed) return;
-    if (scene.resize(root.clientWidth, root.clientHeight)) redraw();
+    if (scene.resize(root.clientWidth, root.clientHeight)) {
+      painted = false;
+      prioritizeView();
+      redraw();
+    }
   }
 
   function loadInBackground() {
@@ -325,7 +370,8 @@ export async function mountPixelJourney(
     const oldX = player.travelX;
     const grounded = player.grounded;
     const still = reduced();
-    player.step(dt, input.consume(dt), still, scene.jumpClearance(character));
+    player.step(dt, input.consume(dt), still, scene.jumpClearance(character), director?.multiplier);
+    director?.step(dt, scene.view(player, still), theme);
     street.step(dt, still);
     accents.step(dt, still);
     if (!still && player.airJumpThisStep) accents.jumpRing(player);
@@ -358,6 +404,7 @@ export async function mountPixelJourney(
     if (destroyed) return;
     destroyed = true;
     flight.reset(player);
+    director?.interrupt();
     input.release();
     schedule();
     clearTimeout(preloadTimer);
@@ -410,13 +457,15 @@ export async function mountPixelJourney(
       (offset ?? landmarkOffset(id) ?? piece.config.reviewX ?? piece.config.width * 0.5);
     if (!Number.isFinite(position)) throw new Error("无效的路线坐标");
     flight.reset(player);
+    director?.interrupt();
     accents.clear();
     input.clear();
     player.teleport(position);
     companionX = position - (companionConfig?.gap ?? 0);
     events.emit("teleport", state());
+    prioritizeView();
     redraw();
-    void loadPiece(piece, theme).then(redraw).catch(error => {
+    return Promise.all([incomingView, loadPiece(piece, theme)]).then(redraw).catch(error => {
       if (!signal.aborted) reportError(error);
     });
   }
@@ -436,14 +485,9 @@ export async function mountPixelJourney(
       root.dataset.theme = theme;
       redraw();
       if (theme === "dark") {
-        const view = scene.view(player, reduced());
-        const visiblePieces = world.pieces.filter(piece => [-world.width, 0, world.width].some(shift =>
-          piece.end + shift > view.cameraX && piece.start + shift < view.cameraX + view.width));
-        void Promise.all(visiblePieces.map(piece => world.loadArt(piece, signal, "dark")))
+        void Promise.all(scene.visiblePieces(player).map(piece => world.loadArt(piece, signal, theme)))
           .then(redraw)
-          .catch(error => {
-            if (!signal.aborted) reportError(error);
-          });
+          .catch(error => { if (!signal.aborted) reportError(error); });
       }
     },
     setWeather(mode: WeatherMode) {
@@ -494,11 +538,16 @@ export async function mountPixelJourney(
         theme,
         weather: weather.snapshot(),
         drops: collectibles?.snapshot(),
+        living: director?.inspect(),
         raf: frame !== 0,
         visible,
         paused,
         destroyed,
       };
+    },
+    reviewSky(id: SkyId) {
+      if (new URLSearchParams(location.search).has("pixel-journey-review"))
+        director?.sky.launch(id, scene.view(player, reduced()).width);
     },
     catalog: {
       zones: world.segments.map(({ config: { id, label, galleryHref } }) => ({

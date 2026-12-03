@@ -77,6 +77,8 @@ export class Scene {
   private readonly terrain = document.createElement("canvas");
   private terrainContext?: CanvasRenderingContext2D;
   private terrainKey = "";
+  private readonly nearTerrain = document.createElement("canvas");
+  private nearTerrainKey = "";
   private readonly paving = new Map<Theme, HTMLCanvasElement>();
   private readonly started = performance.now();
 
@@ -115,7 +117,7 @@ export class Scene {
         )
       : 0;
     this.skyColorRows = undefined;
-    this.terrainKey = "";
+    this.terrainKey = this.nearTerrainKey = "";
     this.canvas.width = this.logicalWidth * pixelDensity;
     this.canvas.height = this.logicalHeight * pixelDensity;
     this.top = this.panorama
@@ -185,6 +187,17 @@ export class Scene {
     ) as Record<LayerId, number>;
   }
 
+  visiblePieces(player: Player) {
+    const positions = Object.values(this.offsets(player)).map(Math.round);
+    const left = Math.min(...positions);
+    const right = Math.max(...positions) + this.logicalWidth;
+    const { width } = this.world;
+    return this.world.pieces.filter(({ start, end }) => {
+      const cycle = Math.floor((left - end) / width) + 1;
+      return start + cycle * width < right;
+    });
+  }
+
   private layer(context: CanvasRenderingContext2D, id: LayerId, offset: number, theme: Theme) {
     const left = Math.round(offset);
     const right = left + this.logicalWidth;
@@ -207,7 +220,8 @@ export class Scene {
     weather: WeatherSystem,
     blend: ZoneBlend,
     theme: Theme,
-    reduced: boolean
+    reduced: boolean,
+    skyEvent?: () => void
   ) {
     const { manifest } = this.world;
     const ctx = this.context;
@@ -227,32 +241,43 @@ export class Scene {
     }
     weather.sky(ctx, width, theme, reduced);
     const offsets = this.offsets(player);
-    this.drawTerrain(offsets, theme);
+    if (skyEvent) {
+      this.drawTerrain(offsets, theme, "far");
+      skyEvent();
+      this.drawTerrain(offsets, theme, "near");
+    } else {
+      this.drawTerrain(offsets, theme);
+    }
     const cameraX = player.travelX - this.anchor;
     ctx.fillStyle = manifest.dust.color;
     for (const mote of player.dust)
       ctx.fillRect(Math.round(mote.x - cameraX), Math.round(mote.y), 1, 1);
   }
 
-  private drawTerrain(offsets: Record<LayerId, number>, theme: Theme) {
+  private drawTerrain(offsets: Record<LayerId, number>, theme: Theme, section: "far" | "near" | "all" = "all") {
     const height = this.logicalHeight - this.skyRows;
-    const key = theme + "/" + this.world.artVersion + "/" +
-      this.layerIds.map(id => Math.round(offsets[id])).join("/");
-    if (key !== this.terrainKey) {
-      const { terrain } = this;
+    const layers = this.layerIds.filter(id =>
+      section === "all" || id.startsWith("far") === (section === "far"));
+    const key = section + "/" + theme + "/" + this.world.artVersion + "/" +
+      layers.map(id => Math.round(offsets[id])).join("/");
+    const near = section === "near";
+    const terrain = near ? this.nearTerrain : this.terrain;
+    if (key !== (near ? this.nearTerrainKey : this.terrainKey)) {
       if (terrain.width !== this.logicalWidth) terrain.width = this.logicalWidth;
       if (terrain.height !== height) terrain.height = height;
-      this.terrainContext ??= terrain.getContext("2d")!;
-      const paint = this.terrainContext;
+      const paint = near
+        ? terrain.getContext("2d")!
+        : (this.terrainContext ??= terrain.getContext("2d")!);
       paint.clearRect(0, 0, terrain.width, terrain.height);
-      for (const id of this.layerIds) {
+      for (const id of layers) {
         if (this.world.manifest.layers[id].nightOnly && theme !== "dark") continue;
         this.layer(paint, id, offsets[id], theme);
       }
-      if (this.panorama) this.extendedPaving(paint, offsets.ground, theme);
-      this.terrainKey = key;
+      if (this.panorama && section !== "far") this.extendedPaving(paint, offsets.ground, theme);
+      if (near) this.nearTerrainKey = key;
+      else this.terrainKey = key;
     }
-    this.context.drawImage(this.terrain, 0, 0);
+    this.context.drawImage(terrain, 0, 0);
   }
 
   private skyColors(blend: ZoneBlend, theme: Theme) {

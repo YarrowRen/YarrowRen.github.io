@@ -46,6 +46,7 @@ export class CollectibleDropsPlugin implements PixelJourneyPlugin {
   private toast?: HTMLElement;
   private marks = new Map<string, HTMLElement>();
 
+  avoid?: (x: number) => boolean;
   private icons = new Map<string, Promise<HTMLImageElement>>();
 
   constructor(
@@ -134,10 +135,11 @@ export class CollectibleDropsPlugin implements PixelJourneyPlugin {
       available - this.manifest.renderSize
     );
     const from = Math.max(6, Math.min(this.config.front[0], range));
-    const x =
-      player.travelX +
-      player.facing *
-        Math.round(from + Math.max(0, range - from) * this.random());
+    const gaps = Array.from({ length: Math.max(1, Math.floor(range) - from + 1) },
+      (_, distance) => player.travelX + player.facing * (from + distance));
+    const free = this.avoid ? gaps.filter(x => !this.avoid?.(x)) : gaps;
+    if (!free.length) return false;
+    const x = free[Math.floor(this.random() * free.length)];
     const active = new Set(this.drops.map(({ item }) => item.id));
     const other = this.manifest.items.filter(({ id }) => !active.has(id));
     const unseen = other.filter(({ id }) => !this.seen.has(id));

@@ -75,7 +75,8 @@ export class Player {
       crouch,
     }: ReturnType<JourneyInput["consume"]>,
     reducedMotion: boolean,
-    spriteTopClearance: number
+    spriteTopClearance: number,
+    speedMultiplier = 1
   ) {
     const { physics, dust } = this.world.manifest;
     this.landTime += dt;
@@ -84,7 +85,7 @@ export class Player {
     if (direction || pressed || jumpHeld || crouch) this.idleTime = 0;
     else this.idleTime += dt;
     this.auto = !reducedMotion && this.idleTime >= physics.autoStrollDelay;
-    const target = this.auto ? physics.walkSpeed : direction * physics.runSpeed;
+    const target = (this.auto ? physics.walkSpeed : direction * physics.runSpeed) * speedMultiplier;
     const rate = target === 0 ? physics.friction : physics.acceleration;
     const delta = target - this.vx;
     this.vx += Math.sign(delta) * Math.min(Math.abs(delta), rate * dt);

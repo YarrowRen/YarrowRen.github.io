@@ -10,6 +10,7 @@ import type { PixelIconName } from "@/components/pixel-ui/pixel-icons";
 import manifest from "@/lib/pixel-journey/manifest.json";
 import "@/styles/pixel-ui.css";
 import "@/styles/pixel-travel.css";
+import "@/styles/pixel-living.css";
 
 const windows = [
   { id: "bag", title: "背包", icon: "backpack" },
@@ -60,6 +61,10 @@ const total = manifest.items.items.length;
         data-theme-toggle
         aria-label="切换深色主题"
       />
+      <PixelButton class="px-music-key" data-music-toggle aria-label="8-bit 音乐盒"
+        aria-controls="world-music" aria-expanded="false">
+        <span aria-hidden="true" class="px-music-note"></span>
+      </PixelButton>
     </header>
 
     <section
@@ -125,7 +130,33 @@ const total = manifest.items.items.length;
         title="晴昼 / 星夜"
         data-theme-toggle
       />
+      <PixelButton class="px-music-key" data-music-toggle aria-label="8-bit 音乐盒"
+        title="8-bit 音乐盒" aria-controls="world-music" aria-expanded="false">
+        <span aria-hidden="true" class="px-music-note"></span>
+      </PixelButton>
+      <div class="px-music-readout" aria-hidden="true">
+        <span class="px-music-bars"><i></i><i></i><i></i></span>
+        <span data-music-title>8-bit 音乐盒</span>
+      </div>
     </nav>
+
+    <section id="world-music" class="px-music-panel px-frame" aria-label="8-bit 音乐盒" data-music-panel hidden>
+      <header>
+        <span class="px-music-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+        <strong data-music-title>8-bit 音乐盒</strong>
+        <span class="sr-only" role="status" data-music-state></span>
+      </header>
+      <div class="px-music-transport">
+        <PixelButton data-music-play aria-pressed="false">播放</PixelButton>
+        <PixelButton data-music-next>下一首</PixelButton>
+        <label><span class="sr-only">播放模式</span><select data-music-mode>
+          <option value="shuffle">随机播放</option>
+          <option value="sequence">顺序循环</option>
+          <option value="single">单曲循环</option>
+        </select></label>
+      </div>
+      <label class="px-music-volume"><span>音量</span><input data-music-volume type="range" min="0" max="100" value="65" /></label>
+    </section>
 
     <section class="px-cabinet" aria-label="掌机操控">
       <nav class="px-dock px-frame" aria-label="主控菜单">
@@ -200,8 +231,8 @@ const total = manifest.items.items.length;
       </PixelButton>
     </section>
 
-    <div class="px-key-hint" aria-label="左右移动，下键下蹲，空格跳跃">
-      <kbd>←</kbd><kbd>→</kbd><kbd>↓</kbd><kbd>Space</kbd>
+    <div class="px-key-hint" aria-label="左右移动，下键下蹲，E 键互动，空格跳跃">
+      <kbd>←</kbd><kbd>→</kbd><kbd>↓</kbd><kbd>E</kbd><kbd>Space</kbd>
     </div>
 
     <PixelWindow id="world-map" title="世界地图" icon="map">

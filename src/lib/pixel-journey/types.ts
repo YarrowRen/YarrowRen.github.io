@@ -1,3 +1,5 @@
+import type { Sound } from "./audio";
+
 export type Theme = "light" | "dark";
 export type WeatherMode =
   | "auto"
@@ -220,6 +222,7 @@ export interface PixelJourneyOptions {
   onLandmark?: (zone: Zone) => void;
   onWeatherChange?: (weather: string) => void;
   onCollect?: (item: CollectedItem) => void;
+  onSound?: (sound: Sound) => void;
 }
 
 export interface JourneyBundle {

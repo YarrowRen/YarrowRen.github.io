@@ -1,3 +1,4 @@
+import { bindWorldAudio } from "./pixel-music-hud";
 import { prepareTravelPanels } from "./pixel-travel-panels";
 import { mountPixelScrollbar } from "./pixel-scrollbar";
 import {
@@ -34,59 +35,9 @@ function readPreferences(): Preferences {
   }
 }
 
-const tones = {
-  click: [496],
-  open: [392, 523],
-  close: [523, 392],
-  jump: [349, 554],
-  airJump: [523, 784],
-  pickup: [523, 659, 880],
-};
-
-class WorldAudio {
-  private context?: AudioContext;
-  constructor(public enabled: boolean) {}
-
-  unlock() {
-    if (!this.enabled || !window.AudioContext) return;
-    try {
-      this.context ??= new AudioContext();
-      if (this.context.state === "suspended")
-        void this.context.resume().catch(() => {});
-    } catch {
-      // Audio may be unavailable due to browser policy or device settings.
-    }
-  }
-
-  play(name: keyof typeof tones) {
-    const ctx = this.context;
-    if (!this.enabled || !ctx || ctx.state !== "running") return;
-    const volume = name === "pickup" ? 0.037 : 0.022;
-    tones[name].forEach((hz, index) => {
-      const start = ctx.currentTime + index * 0.054;
-      const oscillator = ctx.createOscillator();
-      const gain = ctx.createGain();
-      oscillator.type = name === "click" ? "square" : "triangle";
-      oscillator.frequency.value = hz;
-      gain.gain.setValueAtTime(0, start);
-      gain.gain.linearRampToValueAtTime(volume, start + 0.008);
-      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.077);
-      oscillator.connect(gain);
-      gain.connect(ctx.destination);
-      oscillator.start(start);
-      oscillator.stop(start + 0.08);
-    });
-  }
-
-  destroy() {
-    if (this.context && this.context.state !== "closed")
-      void this.context.close().catch(() => {});
-  }
-}
-
 export function prepareWorldControls(root: HTMLElement, signal: AbortSignal) {
   const prefs = readPreferences();
-  const audio = new WorldAudio(prefs.sound);
+  const audio = bindWorldAudio(root, signal, prefs.sound);
   const controls = root.querySelector<HTMLElement>("[data-world-controls]")!;
   const place = root.querySelector<HTMLElement>("[data-world-city]")!;
   const mobilePlace = root.querySelector<HTMLElement>(
@@ -154,6 +105,7 @@ export function prepareWorldControls(root: HTMLElement, signal: AbortSignal) {
 
   function setWeatherLabel(mode: string) {
     root.dataset.weather = mode;
+    audio.weather(mode);
     if (mode === "clear" && document.documentElement.dataset.theme === "dark") {
       weather.textContent = "星夜";
       return;
@@ -297,7 +249,6 @@ export function prepareWorldControls(root: HTMLElement, signal: AbortSignal) {
     "abort",
     () => {
       for (const dialog of dialogs) if (dialog.open) dialog.close();
-      audio.destroy();
     },
     { once: true }
   );
@@ -321,6 +272,7 @@ export function prepareWorldControls(root: HTMLElement, signal: AbortSignal) {
       collectedIds: [...collected],
       onZoneChange: setZone,
       onWeatherChange: setWeatherLabel,
+      onSound: audio.play.bind(audio),
     },
     connect(controller: PixelJourneyController) {
       game = controller;
@@ -330,7 +282,7 @@ export function prepareWorldControls(root: HTMLElement, signal: AbortSignal) {
       game.use({
         setup({ events }) {
           const jump = events.on("playerJump", ({ airJump }) =>
-            audio.play(airJump ? "airJump" : "jump")
+            audio.play(airJump ? "dbljump" : "jump")
           );
           const collect = events.on("collect", ({ id }) => {
             if (!collected.has(id)) {
@@ -338,7 +290,7 @@ export function prepareWorldControls(root: HTMLElement, signal: AbortSignal) {
               drawBook();
               save();
             }
-            audio.play("pickup");
+            audio.play("bubble");
           });
           return () => {
             jump();
