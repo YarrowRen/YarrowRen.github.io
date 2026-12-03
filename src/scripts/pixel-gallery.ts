@@ -31,6 +31,7 @@ function picture(album: JourneyAlbum, photo: JourneyPhoto) {
   avif.srcset = media.avif;
   const image = document.createElement("img");
   image.alt = "";
+  image.draggable = false;
   image.width = photo.width;
   image.height = photo.height;
   image.decoding = "async";

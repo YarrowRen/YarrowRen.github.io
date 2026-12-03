@@ -27,6 +27,7 @@ function exhibit(root: HTMLElement, label: string, src: string, width: number, h
   view.setAttribute('aria-labelledby', text.id);
   const img = new Image(width * zoom, height * zoom);
   img.alt = label;
+  img.loading = "lazy";
   img.src = src;
   if (zoom > 1) img.dataset.align = 'start';
   view.append(img);
@@ -41,13 +42,13 @@ function showAssets(catalog: PixelJourneyController['catalog']) {
   const { src, width, height } = catalog.yarrow;
   exhibit(root, '主角精灵图集', src, width, height, 6);
   if (catalog.items) {
-    const { src, width, height, config } = catalog.items;
-    const { figure, img } = exhibit(root, '日式彩蛋图集', src, width, height, 6);
-    img.id = 'drops-sheet';
-    const names = document.createElement('p');
-    names.className = 'collection-names';
-    names.textContent = config.items.map(({ label }) => label).join(' · ');
-    figure.append(names);
+    const drops = document.createElement('details');
+    const title = document.createElement('summary');
+    title.textContent = '旅途收藏';
+    drops.append(title);
+    for (const item of catalog.items)
+      exhibit(drops, item.label, item.src, 48, 48, 2);
+    root.append(drops);
   }
   const names: Record<string, string> = { far: '远景', 'far-lights': '远景夜灯', mid: '中景', lights: '星夜灯光', ground: '前景' };
   const used = new Set<string>();

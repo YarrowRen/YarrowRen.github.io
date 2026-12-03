@@ -1,12 +1,14 @@
 .px-window.command-palette {
+  --command-top: clamp(1rem, 11dvh, 7rem);
+  --command-height: min(40rem, calc(100dvh - var(--command-top) - 16px));
   inline-size: min(40rem, calc(100% - 2rem));
-  max-block-size: min(42rem, calc(100dvh - 2rem));
-  margin: clamp(1rem, 11vh, 7rem) auto auto;
+  max-block-size: var(--command-height);
+  margin: var(--command-top) auto auto;
 }
 .command-frame {
   display: flex;
   flex-direction: column;
-  max-block-size: min(40rem, calc(100dvh - 3rem));
+  max-block-size: var(--command-height);
   padding: 14px;
   gap: 0.5rem;
 }
@@ -59,6 +61,7 @@
 .command-scroll {
   min-block-size: 2rem;
   overflow-y: auto;
+  min-height: 0;
   padding-inline-end: 16px;
   scrollbar-width: none;
   overscroll-behavior: contain;
@@ -158,7 +161,7 @@
 }
 @media (max-width: 639px) {
   .px-window.command-palette {
-    margin-block-start: 1rem;
+    --command-top: 1rem;
   }
   .command-keys {
     display: none;

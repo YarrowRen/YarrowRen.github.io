@@ -37,6 +37,7 @@ export class WorldAssembler {
   readonly width: number;
   readonly segments: Piece[];
   readonly joints: { center: number; from: Piece; to: Piece; piece: Piece }[];
+  artVersion = 0;
   private readonly loaded = new Map<string, LayerAsset>();
   private readonly pending = new Map<string, Promise<void>>();
 
@@ -141,6 +142,7 @@ export class WorldAssembler {
                   "场景图层尺寸不符 " + piece.config.id + "/" + layer
                 );
               this.loaded.set(source, { light });
+              this.artVersion++;
             })
             .finally(() => this.pending.delete(source));
           this.pending.set(source, pending);

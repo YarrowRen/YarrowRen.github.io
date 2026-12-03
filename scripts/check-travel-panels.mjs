@@ -232,7 +232,7 @@ export async function checkTravelPanels(page, routes, visit, width, height, them
       const omamori = profile.locator('[data-world-item="omamori"]');
       await omamori.locator("small", { hasText: "已收集" }).waitFor();
       assert.equal(await omamori.getAttribute("data-collected"), "true");
-      assert.equal(await profile.locator("[data-world-count]").textContent(), "1/5");
+      assert.equal(await profile.locator("[data-world-count]").textContent(), "1/16");
       await omamori.click();
       assert.match(await profile.locator("[data-profile-hint]").innerText(), /织袋/);
       await profile.locator(".px-profile-content").evaluate(el => { el.scrollTop = 0; });
@@ -284,7 +284,7 @@ export async function checkTravelPanels(page, routes, visit, width, height, them
     assert.equal(await page.evaluate(() => window.travelDraws), stopped);
     const travelCLS = await page.evaluate(() => ({ score: window.travelCLS, shifts: window.travelShifts }));
     assert.equal(travelCLS.score, 0, JSON.stringify(travelCLS.shifts));
-    return { albums: index.length, photos: 332, firstLoad: watch[0], collection: "1/5", cls: 0 };
+    return { albums: index.length, photos: 332, firstLoad: watch[0], collection: "1/16", cls: 0 };
   } finally {
     page.off("request", requests);
   }

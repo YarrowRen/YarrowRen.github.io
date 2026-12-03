@@ -8,7 +8,11 @@ import { SITE } from "./src/config";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import rehypeMermaid from "rehype-mermaid";
+import { publishReadingDiagrams } from "./scripts/publish-reading-diagrams.mjs";
+import readingFrames from "./src/utils/rehype/reading-frames";
 import { rm } from "node:fs/promises";
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 
 
 import react from "@astrojs/react";
@@ -66,6 +70,12 @@ function readableCodeTheme(
     }),
   };
 }
+// The content store includes plugin options in its cache key. Invalidate the
+// rendered Markdown when the imported rehype transformer itself changes.
+const readingFramesRevision = createHash("sha256")
+  .update(readFileSync(new URL("./src/utils/rehype/reading-frames.ts", import.meta.url)))
+  .digest("hex");
+
 // https://astro.build/config
 export default defineConfig({
   site: SITE.website,
@@ -95,7 +105,7 @@ export default defineConfig({
         );
       },
     },
-  }],
+  }, { name: "publish-reading-diagrams", hooks: { "astro:build:done": ({ dir }) => publishReadingDiagrams(dir) } }],
   markdown: {
     remarkPlugins: [remarkMath, remarkToc, [remarkCollapse, { test: "Table of contents" }]],
     rehypePlugins: [
@@ -120,6 +130,7 @@ export default defineConfig({
           },
         },
       ],
+      [readingFrames, { revision: readingFramesRevision }],
     ],
     syntaxHighlight: {
       type: "shiki",

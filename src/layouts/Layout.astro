@@ -124,7 +124,8 @@ const structuredData = pubDatetime ? {
       })();
     </script>
     <script is:inline defer src="/toggle-theme.js"></script>
-    <link rel="preload" href={textFont} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={Astro.url.pathname === "/" ? "/fonts/fusion-pixel-12px-ui.woff2" : textFont}
+      as="font" type="font/woff2" crossorigin />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href={canonicalURL} />
     <meta name="generator" content={Astro.generator} />

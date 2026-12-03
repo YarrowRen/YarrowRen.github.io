@@ -5,14 +5,14 @@ import { chromium } from "playwright";
 import { staticPreview } from "./serve-static.mjs";
 import { checkBackpack } from "./check-backpack.mjs";
 import { checkTravelPanels } from "./check-travel-panels.mjs";
-import { checkReaderSeams, checkWorldLinks } from "./check-v3-refinements.mjs";
+import { checkPhase45, checkReaderSeams, checkWorldLinks } from "./check-v3-refinements.mjs";
 import { checkReader } from "./check-reader.mjs";
 import { checkDeferredAnalytics, checkNativeGameCache, checkPixelJourney } from "./check-pixel-journey.mjs";
 
 const quick = process.argv.includes("--quick");
 const screenshots = !quick && !process.env.UX_NO_SCREENSHOTS;
 const artifactDir = process.env.UX_ARTIFACT_DIR ||
-  (quick ? "artifacts/redesign-v2/v3-phase-4/quick" : "artifacts/redesign-v2/v3-phase-4");
+  (quick ? "artifacts/redesign-v2/v3-phase-4-5/quick" : "artifacts/redesign-v2/v3-phase-4-5");
 const dimensions = [[390, 844], [768, 900], [1288, 640], [1440, 900]];
 const themes = ["light", "dark"];
 const routes = {
@@ -349,6 +349,10 @@ try {
     checkWorldLinks(page, routes, visit));
 
   if (!quick) {
+    for (const [width, height] of [[390, 844], [1288, 640], [1440, 720]]) {
+      enqueue("Phase 4.5 pixel refinements", width, height, width === 390 ? "light" : "dark", page =>
+        checkPhase45(page, routes, visit, file => capture(page, file), width));
+    }
     enqueue("Backpack, Pagefind, paging, TOC and pixel scrollbars", 1440, 900, "light", page =>
       checkBackpack(page, routes, visit, 1440, 900, "light"));
     enqueue("Deferred GA4 and Busuanzi", 1440, 900, "light", page =>

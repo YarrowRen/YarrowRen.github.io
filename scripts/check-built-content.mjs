@@ -31,23 +31,19 @@ function contentOf(html) {
 }
 
 function hasRenderedSvg(body) {
-  if (/<svg\b[\s\S]*?<\/(?:g|path|text|rect)>[\s\S]*?<\/svg>/.test(body))
-    return true;
-
-  for (const [, params, data] of body.matchAll(
-    /<img\b[^>]*\bsrc="data:image\/svg\+xml([^,]*),([^"]+)"/g
-  )) {
-    const svg = params.includes(";base64")
-      ? Buffer.from(data, "base64").toString()
-      : decodeURIComponent(data);
-    if (
-      /<svg\b[^>]*\bviewBox=/.test(svg) &&
-      /<(?:path|rect|text)\b/.test(svg) &&
-      /<\/svg>\s*$/.test(svg)
-    )
-      return true;
+  const paths = [...body.matchAll(/<(?:img|source)\b[^>]*\b(?:src|srcset)="(\/generated\/reading-diagrams\/[a-f0-9]+\.svg)"/g)];
+  const diagrams = [...body.matchAll(/<picture>([\s\S]*?)<\/picture>/g)]
+    .filter(([, picture]) => picture.includes('id="mermaid-dark-'));
+  assert(diagrams.length > 0);
+  for (const [, picture] of diagrams) {
+    assert.doesNotMatch(picture, /<button\b/, "The enlargement trigger must wrap both picture sources");
+    assert.match(picture, /<img\b[^>]*\bloading="lazy"/);
   }
-  return false;
+  return paths.length > 0 && paths.every(([, asset]) => {
+    const svg = readFileSync(join(dist, asset), "utf8");
+    return /<svg\b[^>]*\bviewBox=/.test(svg) && /<(?:path|rect|text)\b/.test(svg) &&
+      /<\/svg>\s*$/.test(svg);
+  });
 }
 
 const legacyEntry = /<a\b[^>]*\bhref="(?:https?:\/\/yarrow\.ren)?\/(?:posts(?:\/\d+)?\/?(?:[?#][^"]*)?|(?:gallery|archives|about|search|tags|character)(?:[/?#][^"]*)?)"/i;

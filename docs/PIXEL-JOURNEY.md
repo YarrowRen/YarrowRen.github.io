@@ -94,13 +94,20 @@ node_modules/.bin/vite preview --config tools/pixel-journey/vite.config.ts
 
 首页支持 `/?panel=bag|gallery|profile|map|book`。背包可通过 `tag` 指定标签，通过 `q` 预填搜索，通过 `view=timeline` 打开归档。相册支持 `album` 定位到相册。首页命令面板会原地打开对应窗体。文章尾部标签指向背包筛选。
 
-旅途纪事的机构徽章由 `tools/pixel-journey/scripts/gen-org-badges.mjs` 生成。徽章按 16×16 点阵绘制，使用世界母板，并以最近邻放大至 48×48。
+旅途纪事的机构徽章由 `tools/pixel-journey/scripts/gen-org-badges.mjs` 生成。徽章按 24×24 点阵绘制，使用世界母板，并以最近邻放大至 48×48。
 
 
 ## 纯 V3 发布清单
 
 - HTML 入口只有 `/`、155 个独立文章 URL 和 `/404.html`。Web 服务器使用 `404.html` 响应未知路径（包括 `/404` 与退役入口）。文章内嵌的 `/slides/powerpoint-report/index.html` 作为静态资产继续保留。
 - 数据及协议包括 `/posts-index.json`、`/gallery-index.json`、`/rss.xml`、`/og.png`、文章 OG PNG、`/robots.txt`、`/sitemap-index.xml`、其文章 sitemap 分片以及 `/pagefind/`。
-- 生产像素 PNG 共 88 张。42 张世界资产在 `public/pixel-journey/assets/`，46 张 UI 资产在 `public/pixel-journey/ui/`。两个目录的逐文件 SHA-256 收在本阶段发布证据的 `pixel-baseline-sha256.log`。10 个相册、332 张原图、1,006 个衍生图继续按媒体清单校验。
+- 生产像素 PNG 共 99 张。42 张世界资产在 `public/pixel-journey/assets/`，57 张 UI 资产在 `public/pixel-journey/ui/`。10 个相册、332 张原图、1,006 个衍生图继续按媒体清单校验。
 - `npm run check:browser:quick` 运行核心游戏恢复、弹窗、深链、命令面板和页脚交互。`npm run check:browser` 另外检查晴昼和星夜的 390／768／1288／1440 路由矩阵并输出截图。设置 `UX_WORKERS` 可调整并发，默认两个独立浏览器 Context。
 - `npm run build` 把 OG PNG 缓存在 `.cache/og/`。SVG、字库和渲染器版本共同决定缓存键。更新渲染参数时递增 `rendererVersion`。可用 `YARROW_OG_CACHE_DIR` 为冷构建基准指定一个空目录。
+
+## Phase 4.5 资源和阅读器
+
+- 掉落物的名称、线索与图标路径来自 `tools/pixel-journey/scripts/route.mjs` 的 `items`，由发布工具打包进清单。旧存档 ID 继续有效。场景只下载生成的那一件的 48×48 图标，在 Canvas 里合成透明气泡。旧 `assets/items/drops.png` 留作原始像素资产校验，不进入运行时请求。
+- 第一帧并行加载初始城市素材。剩余景片的图层和人物分批在空闲帧加载。晴昼与星夜共用地砖周期缓存和静态天空色带。星夜天空用整数点阵满月。
+- 文章代码框、滚动表格与可放大的正文图片由 rehype 在构建期标记。复制逻辑只绑定一个委托监听器，附近代码框的边缘指示器分开读取和写入布局。长文后段、末尾与评论区用有尺寸预留的视口外渲染。目录或 URL 片段跳转会先展开目标之前的章节，让浏览器按实际尺寸定位和恢复焦点。原生 HTML 或 MDX 的内联图片和表格在靠近视口后才启用放大或横向滚动。Mermaid 昼夜 SVG 外置到 `dist/generated/reading-diagrams/`，页面保留图像尺寸并在接近视口时请求。
+- 审计脚本 `scripts/audit-release.mjs` 分别采集主世界和 Memory 文章的桌面、手机 Lighthouse 数据。Phase 4.5 的实机证据保存在 `artifacts/redesign-v2/v3-phase-4-5/`。

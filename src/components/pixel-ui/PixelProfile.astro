@@ -12,14 +12,6 @@ const socials = [
   { label: SITE.emailLabel, id: "email", href: SITE.socials.email },
   { label: "RSS 订阅", id: "rss", href: "/rss.xml" },
 ];
-const clues: Record<string, string> = {
-  omamori: "在旅途中留意飘落的织袋，靠近就能拾起。",
-  takeuma: "认一认小马头像。它会和其他小物一样，在漫步途中随机出现。",
-  takoyaki: "闻到章鱼烧的香气了吗？留意脚边圆滚滚的小吃。",
-  ochoko: "留意泛着浅色釉光的小酒杯，高处的小物可以跳起来拾取。",
-  goshuincho: "像一本袖珍红色手账。继续漫步，它也可能在路上出现。",
-};
-const application = focus.find(item => !item.equipment);
 ---
 
 <div class="px-travel-profile" data-travel-panel="profile">
@@ -54,6 +46,8 @@ const application = focus.find(item => !item.equipment);
           socials.map(({ label, id, href }) => (
             <PixelButton
               href={href}
+              target={id === "email" ? undefined : "_blank"}
+              rel={id === "email" ? undefined : "noopener noreferrer"}
               variant="dark"
               aria-label={label}
               title={label}
@@ -83,9 +77,7 @@ const application = focus.find(item => !item.equipment);
         <h3>核心装备 · 技术方向</h3>
         <ul class="px-profile-equipment" role="list">
           {
-            focus
-              .filter(item => item.equipment)
-              .map(({ label, detail, equipment }) => (
+            focus.map(({ label, detail, equipment }) => (
                 <li data-profile-equipment={equipment}>
                   <span
                     class="px-equipment-art"
@@ -102,13 +94,6 @@ const application = focus.find(item => !item.equipment);
               ))
           }
         </ul>
-        {
-          application && (
-            <p class="px-profile-application">
-              {application.label} · {application.detail}
-            </p>
-          )
-        }
       </section>
       <section class="px-profile-module">
         <h3>旅途纪事</h3>
@@ -154,13 +139,13 @@ const application = focus.find(item => !item.equipment);
                   class="px-button px-profile-item"
                   data-world-item={item.id}
                   data-collected="false"
-                  data-profile-clue={clues[item.id]}
+                  data-profile-clue={item.clue}
                   aria-pressed="false"
                 >
                   <span
                     class="px-profile-drop"
                     aria-hidden="true"
-                    style={`--px-drop:url('/pixel-journey/ui/drop-${item.id}.png')`}
+                    style={`--px-drop:url('/pixel-journey/${item.icon.slice(3)}')`}
                   />
                   <>
                     <strong>{item.label}</strong>

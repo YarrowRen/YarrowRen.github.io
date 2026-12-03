@@ -53,7 +53,7 @@ for (const group of ["segments", "connectors"]) {
 }
 for (const [id, config] of Object.entries(bundle.characters))
   addAsset(join("characters", id), config.sprite);
-addAsset("items", bundle.items.sprite);
+addAsset("items", "drops.png");
 addAsset("gear", bundle.umbrella.sprite);
 for (const [id, config] of Object.entries(bundle.npcs)) addAsset(join("npcs", id), config.sprite);
 for (const segment of Object.values(bundle.segments)) {

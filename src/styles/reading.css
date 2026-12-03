@@ -533,3 +533,24 @@ html[data-reading-zen] .reading-zen-exit {
     transition: none;
   }
 }
+
+/* The footer and the discussion are past the fold on long articles. */
+.reading-body:has(> h2:nth-of-type(4)) + .reading-end,
+.reading-comments {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 320px;
+}
+
+.reading-late-section {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto var(--reader-placeholder, 320px);
+}
+.reading-late-section[data-reading-revealed] {
+  content-visibility: visible;
+}
+.reading-late-section > :first-child {
+  margin-block-start: 0;
+}
+.reading-late-section > :last-child {
+  margin-block-end: 0;
+}

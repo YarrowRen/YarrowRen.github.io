@@ -338,8 +338,8 @@
     },
     "drops": {
       "interval": [
-        12,
-        20
+        8,
+        14
       ],
       "maxActive": 2,
       "lifetime": 35,
@@ -586,34 +586,103 @@
     }
   },
   "items": {
-    "sprite": "drops.png",
-    "frameWidth": 16,
-    "frameHeight": 16,
+    "renderSize": 16,
     "items": [
       {
         "id": "omamori",
         "label": "御守",
-        "col": 0
+        "clue": "在旅途中留意飘落的织袋，靠近就能拾起。",
+        "icon": "../ui/drop-omamori.png"
       },
       {
         "id": "takeuma",
         "label": "竹马",
-        "col": 1
+        "clue": "认一认小马头像。它会和其他小物一样，在漫步途中随机出现。",
+        "icon": "../ui/drop-takeuma.png"
       },
       {
         "id": "takoyaki",
         "label": "章鱼烧",
-        "col": 2
+        "clue": "闻到章鱼烧的香气了吗？留意脚边圆滚滚的小吃。",
+        "icon": "../ui/drop-takoyaki.png"
       },
       {
         "id": "ochoko",
         "label": "清酒杯",
-        "col": 3
+        "clue": "留意泛着浅色釉光的小酒杯，高处的小物可以跳起来拾取。",
+        "icon": "../ui/drop-ochoko.png"
       },
       {
         "id": "goshuincho",
         "label": "御朱印帐",
-        "col": 4
+        "clue": "像一本袖珍红色手账。继续漫步，它也可能在路上出现。",
+        "icon": "../ui/drop-goshuincho.png"
+      },
+      {
+        "id": "manga",
+        "label": "漫画书",
+        "clue": "想起秋叶原书店满墙的彩色书脊了吗？留意飘来的封面。",
+        "icon": "../ui/drop-manga.png"
+      },
+      {
+        "id": "ema",
+        "label": "绘马",
+        "clue": "像神社檐下的五角木牌，翻过来便能写下心愿。",
+        "icon": "../ui/drop-ema.png"
+      },
+      {
+        "id": "okonomiyaki",
+        "label": "大阪烧",
+        "clue": "认准铁板煎出的金边，上面的酱汁像一圈花纹。",
+        "icon": "../ui/drop-okonomiyaki.png"
+      },
+      {
+        "id": "ramen",
+        "label": "拉面",
+        "clue": "找一找那只冒着热气的碗，海苔还竖在面汤里。",
+        "icon": "../ui/drop-ramen.png"
+      },
+      {
+        "id": "gunkan-sushi",
+        "label": "军舰寿司",
+        "clue": "海苔围成一艘小船，船舱里装着亮晶晶的鱼籽。",
+        "icon": "../ui/drop-gunkan-sushi.png"
+      },
+      {
+        "id": "nigiri-sushi",
+        "label": "握寿司",
+        "clue": "看那一抹鱼片的红，下面压着一小团醋饭。",
+        "icon": "../ui/drop-nigiri-sushi.png"
+      },
+      {
+        "id": "maki-sushi",
+        "label": "卷寿司",
+        "clue": "找一圈深色海苔，里面藏着彩色小方格。",
+        "icon": "../ui/drop-maki-sushi.png"
+      },
+      {
+        "id": "ramune",
+        "label": "弹珠汽水",
+        "clue": "留意浅蓝玻璃瓶，瓶颈里锁着一粒弹珠。",
+        "icon": "../ui/drop-ramune.png"
+      },
+      {
+        "id": "geta",
+        "label": "木屐",
+        "clue": "木底有两道齿，踏过石板时会咔嗒一响。",
+        "icon": "../ui/drop-geta.png"
+      },
+      {
+        "id": "katana",
+        "label": "武士刀",
+        "clue": "像展柜里的一弯冷光，连着深色的细长刀柄。",
+        "icon": "../ui/drop-katana.png"
+      },
+      {
+        "id": "dorayaki",
+        "label": "铜锣烧",
+        "clue": "两片圆饼夹住豆馅，看起来像一枚迷你铜锣。",
+        "icon": "../ui/drop-dorayaki.png"
       }
     ]
   },

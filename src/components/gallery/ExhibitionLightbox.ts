@@ -181,6 +181,7 @@ export function createLightbox(
           );
           if (frame.thumb) {
             const thumb = document.createElement("img");
+            thumb.draggable = false;
             thumb.src = frame.thumb;
             thumb.alt = "";
             thumb.loading = "lazy";

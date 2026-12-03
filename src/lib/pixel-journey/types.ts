@@ -112,13 +112,11 @@ export interface DropsConfig {
 export interface Item {
   id: string;
   label: string;
-  col: number;
-  row?: number;
+  clue: string;
+  icon: string;
 }
 export interface ItemManifest {
-  sprite: string;
-  frameWidth: number;
-  frameHeight: number;
+  renderSize: number;
   items: Item[];
 }
 export interface CollectedItem {

@@ -94,6 +94,9 @@
   width: 24px;
   height: 24px;
 }
+.px-reader-actions [data-reader-toc-trigger] {
+  inline-size: 108px;
+}
 :root[data-theme="dark"]
   .px-reader-actions
   [data-theme-toggle]
@@ -102,7 +105,8 @@
 }
 .px-reader-progress {
   display: inline-block;
-  min-width: 4ch;
+  flex: none;
+  inline-size: 30px;
   text-align: end;
   color: var(--px-muted);
   font: 500 0.75rem var(--px-mono);
@@ -191,6 +195,7 @@ html[data-reading-zen] .pixel-codex .reading-body::before {
   }
   .px-reader-actions [data-reader-toc-trigger] {
     gap: 2px;
+    inline-size: 68px;
   }
   .px-reader-toc-text {
     position: absolute;

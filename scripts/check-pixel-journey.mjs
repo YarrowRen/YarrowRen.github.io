@@ -843,15 +843,15 @@ export async function checkWorldHud(page, routes, visit, width, height, capture)
   await open("world-book").click();
   assert(await book.evaluate(el => el.matches(":modal")));
   assert.equal(await book.locator('[data-collected="true"]').count(), 1);
-  assert.equal(await book.locator('[data-collected="false"]').count(), 4);
-  assert.equal(await book.locator("[data-world-count]").textContent(), "1/5");
+  assert.equal(await book.locator('[data-collected="false"]').count(), 15);
+  assert.equal(await book.locator("[data-world-count]").textContent(), "1/16");
   await capture?.(`world-book-${width}.png`);
   await page.keyboard.press("Escape");
   await open("world-profile").click();
   const profile = page.locator('[data-travel-panel="profile"]');
   await profile.waitFor();
   assert.equal(await profile.locator('[data-collected="true"]').getAttribute("data-world-item"), drop.id);
-  assert.equal(await profile.locator("[data-world-count]").textContent(), "1/5");
+  assert.equal(await profile.locator("[data-world-count]").textContent(), "1/16");
   await page.keyboard.press("Escape");
   const audioResources = await page.evaluate(() =>
     performance.getEntriesByType("resource").filter(({ name }) =>

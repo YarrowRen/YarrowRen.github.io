@@ -264,9 +264,9 @@ const total = manifest.items.items.length;
               <span
                 class="px-item-art"
                 aria-hidden="true"
-                style={`--px-item-img:url('/pixel-journey/ui/drop-${item.id}.png')`}
+                style={`--px-item-img:url('/pixel-journey/${item.icon.slice(3)}')`}
               />
-              <strong>{item.label}</strong>
+              <strong title={item.clue}>{item.label}</strong>
               <small>未发现</small>
             </li>
           ))

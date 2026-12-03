@@ -160,3 +160,129 @@ export async function checkWorldLinks(page, routes, visit) {
   await assertNoOldEntries(page);
   return { retry: fetches, tag, results: matches.size, inPlace: true };
 }
+
+export async function checkPhase45(page, routes, visit, capture, width) {
+  const desktop = width >= 768;
+  await page.addInitScript(() => {
+    localStorage.setItem("yarrow:pixel-rpg-v3", JSON.stringify({ collected: ["omamori", "takeuma"] }));
+    document.addEventListener("pixel-journey:review", event => { window.reviewGame = event.detail; });
+  });
+  await visit(page, routes.home + "?pixel-journey-review");
+  await page.waitForFunction(() => window.reviewGame);
+  const stage = page.locator("#pixel-journey-root canvas");
+  const box = page.locator("#world-book");
+  const opener = name => page.locator(`[data-world-open="world-${name}"]`).filter({ visible: true });
+  let collected = 2;
+  await page.evaluate(async () => { await document.fonts.load('16px "Fusion Pixel UI"', "图鉴"); });
+  assert.match(await opener("book").evaluate(el => getComputedStyle(el).fontFamily), /Fusion Pixel UI/);
+  assert.equal(await stage.evaluate(el => getComputedStyle(el).userSelect), "none");
+  assert.deepEqual(await page.evaluate(() => performance.getEntriesByType("resource").filter(
+    ({ name }) => /(?:\/ui\/drop-|\/items\/drops\.png)/.test(name)).map(({ name }) => name)), []);
+
+  if (desktop) {
+    const moon = await stage.evaluate(canvas => {
+      const context = canvas.getContext("2d");
+      const { skyRows } = window.reviewGame.inspect().view;
+      const x = Math.round(canvas.width / 2 * 0.77) * 2;
+      const y = (skyRows - Math.round(skyRows * 0.56)) * 2;
+      const at = (px, py) => [...context.getImageData(px, py, 1, 1).data];
+      return { center: at(x, y), shoulder: at(x + 10, y), sky: at(x + 25, y) };
+    });
+    assert(moon.center[0] > 185 && moon.shoulder[0] > 185 && moon.sky[0] < 130, JSON.stringify(moon));
+    assert(await page.evaluate(() => window.reviewGame.dropOnce()));
+    await page.waitForFunction(() => window.reviewGame.inspect().drops.active[0]?.ready);
+    await page.waitForFunction(() => {
+      const { ready, id } = window.reviewGame.inspect().drops.active[0] ?? {};
+      return ready && performance.getEntriesByType("resource").some(
+        ({ name }) => name.endsWith("/drop-" + id + ".png"));
+    });
+    const painted = await page.waitForFunction(() => {
+      const canvas = document.querySelector("#pixel-journey-root canvas");
+      const game = window.reviewGame.inspect();
+      const drop = game.drops.active[0];
+      if (!drop?.ready) return undefined;
+      const x = Math.round(drop.x - game.cameraX);
+      const y = Math.round(drop.y) + game.view.skyRows;
+      const context = canvas.getContext("2d");
+      const pixels = context.getImageData((x - 12) * 2, (y - 16) * 2, 50, 34).data;
+      let highlight = 0;
+      for (let i = 0; i < pixels.length; i += 4)
+        if (pixels[i] >= 160 && pixels[i + 1] >= 190 && pixels[i + 2] >= 206) highlight++;
+      return highlight >= 20 ? { id: drop.id, highlight } : undefined;
+    });
+    const bubble = await painted.jsonValue();
+    assert(!["omamori", "takeuma"].includes(bubble.id));
+    assert(bubble.highlight >= 20, JSON.stringify(bubble));
+    await capture(`night-moon-drop-${width}.png`);
+    const direction = await page.evaluate(() => {
+      const { travelX, drops } = window.reviewGame.inspect();
+      return drops.active[0].x > travelX ? "ArrowRight" : "ArrowLeft";
+    });
+    await stage.focus();
+    await page.keyboard.down(direction);
+    try {
+      await page.waitForFunction(() => window.reviewGame.inspect().drops.collected === 3);
+    } finally {
+      await page.keyboard.up(direction);
+    }
+    assert(await page.locator(".pj-pickup").isVisible());
+    await capture(`bubble-pickup-${width}.png`);
+    collected++;
+  }
+
+  await opener("book").click();
+  const grid = box.locator(".px-item-list");
+  assert.equal(await grid.locator("li").count(), 16);
+  assert.equal(await grid.locator('[data-collected="true"]').count(), collected);
+  assert.equal(await box.locator("[data-world-count]").textContent(), collected + "/16");
+  assert.equal(await grid.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length), 4);
+  await capture(`book-16-${width}.png`);
+  await page.keyboard.press("Escape");
+
+  await opener("profile").click();
+  const profile = page.locator('[data-travel-panel="profile"]');
+  await profile.waitFor();
+  const roles = await profile.locator(".px-profile-experience span").allTextContents();
+  for (const role of ["NLP算法工程师", "机器学习工程师（Intern）", "AI Scientist（PT）", "一等荣誉人工智能理学硕士"])
+    assert(roles.includes(role), role);
+  assert.equal(await profile.locator(".px-profile-collection li").count(), 16);
+  assert.equal(await profile.locator(".px-profile-collection").evaluate(el =>
+    getComputedStyle(el).gridTemplateColumns.split(" ").length), 4);
+  const external = await profile.locator(".px-profile-socials a").evaluateAll(links =>
+    links.filter(link => !link.href.startsWith("mailto:")).map(link => [link.target, link.rel]));
+  assert.deepEqual(external, Array.from({ length: 4 }, () => ["_blank", "noopener noreferrer"]));
+  assert.equal(await profile.locator('a[href^="mailto:"]').getAttribute("target"), null);
+  const chronology = profile.locator(".px-profile-chronology");
+  await chronology.scrollIntoViewIfNeeded();
+  await capture(`profile-emblems-${width}.png`);
+  await page.keyboard.press("Escape");
+
+  await page.keyboard.press("Control+k");
+  const command = page.locator("#command-palette");
+  const input = command.locator("input");
+  await input.waitFor();
+  assert.equal(await input.evaluate(el => getComputedStyle(el).userSelect), "text");
+  await input.fill("Claude");
+  await command.locator("mark").first().waitFor();
+  const geometry = await command.evaluate(el => ({ bottom: el.getBoundingClientRect().bottom, height: innerHeight }));
+  assert(geometry.bottom <= geometry.height - 16 + 0.01, JSON.stringify(geometry));
+  await capture(`command-viewport-${width}.png`);
+  await page.keyboard.press("Escape");
+
+  await visit(page, routes.memory);
+  const styles = await page.evaluate(() => {
+    const read = name => {
+      const css = getComputedStyle(document.querySelector(name));
+      return [css.fontFamily, css.userSelect];
+    };
+    return { title: read(".reading-title"), prose: read(".reading-body"),
+      code: read("pre"), top: read(".pixel-reader-bar .px-button") };
+  });
+  for (const name of ["title", "prose", "code"]) {
+    assert(!styles[name][0].includes("Fusion Pixel UI"));
+    assert.equal(styles[name][1], "text");
+  }
+  assert.equal(styles.top[1], "none");
+  assert.match(styles.top[0], /Fusion Pixel UI/);
+  return { items: 16, assets: 5, selection: true, modalBottom: geometry.bottom };
+}

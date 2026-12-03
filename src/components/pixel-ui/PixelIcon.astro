@@ -14,14 +14,9 @@ const raster = isRasterPixelIcon(name);
 
 {
   raster ? (
-    <img
-      src={`/pixel-journey/ui/${name}.png`}
-      width="48"
-      height="48"
-      alt=""
+    <span
       aria-hidden="true"
-      decoding="async"
-      draggable="false"
+      style={`--px-icon-image:url('/pixel-journey/ui/${name}.png')`}
       class:list={["px-icon", "px-icon-img", className]}
     />
   ) : (

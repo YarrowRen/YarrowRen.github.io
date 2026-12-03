@@ -307,8 +307,13 @@ async function checkSpecialArticles(page, routes, visit, width) {
   const mermaid = page
     .locator(".reading-image-trigger:has(picture source[id^=mermaid-dark-])")
     .first();
-  const source = await mermaid.locator("img").evaluate(img => img.currentSrc);
-  await mermaid.locator("img").click();
+  const diagram = mermaid.locator("img");
+  await diagram.scrollIntoViewIfNeeded();
+  const source = await diagram.evaluate(async img => {
+    await img.decode();
+    return img.currentSrc;
+  });
+  await diagram.click();
   const preview = page.locator(imageDialog);
   await preview.waitFor();
   assert.equal(await preview.locator("img").getAttribute("src"), source);
@@ -321,6 +326,15 @@ async function checkSpecialArticles(page, routes, visit, width) {
   );
   await page.keyboard.press("Escape");
   assert(await mermaid.evaluate(el => el === document.activeElement));
+
+  if (width >= 1280) {
+    await visit(page, routes["jp-manga-guide"]);
+    const inline = page.locator("#article img.blog_img").first();
+    await inline.scrollIntoViewIfNeeded();
+    const zoom = page.locator(".reading-image-trigger:has(img.blog_img)").first();
+    await zoom.waitFor();
+    assert.equal(await zoom.getAttribute("aria-haspopup"), "dialog");
+  }
 
   await visit(page, routes.jlpt);
   assert.equal(await page.locator(".reading-toc").count(), 0);

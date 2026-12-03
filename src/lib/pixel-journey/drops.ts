@@ -8,9 +8,10 @@ interface Drop {
   x: number;
   y: number;
   age: number;
+  art?: HTMLImageElement;
 }
 interface Feedback {
-  item: Item;
+  drop: Drop;
   age: number;
 }
 const sparks = [
@@ -45,45 +46,43 @@ export class CollectibleDropsPlugin implements PixelJourneyPlugin {
   private toast?: HTMLElement;
   private marks = new Map<string, HTMLElement>();
 
-  private constructor(
-    readonly art: HTMLImageElement,
+  private icons = new Map<string, Promise<HTMLImageElement>>();
+
+  constructor(
     readonly manifest: ItemManifest,
     readonly config: DropsConfig,
+    private base: URL,
     private palette: Record<string, string>,
-    private random: () => number
+    private signal: AbortSignal,
+    private random = Math.random
   ) {
+    const { renderSize, items } = manifest;
+    if (
+      !items.length || !Number.isInteger(renderSize) || renderSize <= 0 ||
+      new Set(items.map(({ id }) => id)).size !== items.length ||
+      items.some(({ icon }) => !/^\.\.\/ui\/drop-[a-z0-9-]+\.png$/.test(icon))
+    ) throw new Error("彩蛋图标路径或 ID 不符");
     this.next = this.delay();
   }
 
-  static async load(
-    base: URL,
-    manifest: ItemManifest,
-    config: DropsConfig,
-    palette: Record<string, string>,
-    signal: AbortSignal,
-    random = Math.random
-  ) {
-    const folder = new URL("items/", base);
-    const art = await readImage(new URL(manifest.sprite, folder), signal);
-    const { frameWidth, frameHeight, items } = manifest;
-    if (
-      !items.length ||
-      !Number.isInteger(frameWidth) ||
-      !Number.isInteger(frameHeight) ||
-      frameWidth <= 0 ||
-      frameHeight <= 0 ||
-      new Set(items.map(({ id }) => id)).size !== items.length ||
-      items.some(
-        ({ col, row = 0 }) =>
-          col < 0 ||
-          row < 0 ||
-          (col + 1) * frameWidth > art.naturalWidth ||
-          (row + 1) * frameHeight > art.naturalHeight
-      )
-    ) {
-      throw new Error("彩蛋图集尺寸或 ID 不符");
+  iconUrl(item: Item) {
+    return new URL(item.icon, this.base);
+  }
+
+  private loadIcon(item: Item) {
+    let pending = this.icons.get(item.id);
+    if (!pending) {
+      pending = readImage(this.iconUrl(item), this.signal).then(image => {
+        if (image.naturalWidth !== 48 || image.naturalHeight !== 48)
+          throw new Error("彩蛋图标尺寸不符 " + item.id);
+        return image;
+      }).catch(error => {
+        this.icons.delete(item.id);
+        throw error;
+      });
+      this.icons.set(item.id, pending);
     }
-    return new CollectibleDropsPlugin(art, manifest, config, palette, random);
+    return pending;
   }
 
   restore(ids: string[]) {
@@ -132,7 +131,7 @@ export class CollectibleDropsPlugin implements PixelJourneyPlugin {
       player.facing === 1 ? player.viewWidth - player.anchor : player.anchor;
     const range = Math.min(
       this.config.front[1],
-      available - this.manifest.frameWidth
+      available - this.manifest.renderSize
     );
     const from = Math.max(6, Math.min(this.config.front[0], range));
     const x =
@@ -147,20 +146,26 @@ export class CollectibleDropsPlugin implements PixelJourneyPlugin {
       : other.length
         ? other
         : this.manifest.items;
-    this.drops.push({
+    const drop: Drop = {
       item: pool[
         Math.min(pool.length - 1, Math.floor(this.random() * pool.length))
       ],
       x,
       y: this.context.floorAt(x) - (player.reduced ? 8 : 40),
       age: 0,
+    };
+    this.drops.push(drop);
+    void this.loadIcon(drop.item).then(image => {
+      if (!this.signal.aborted) drop.art = image;
+    }).catch(() => {
+      this.drops = this.drops.filter(activeDrop => activeDrop !== drop);
     });
     return true;
   }
 
   snapshot() {
     return {
-      active: this.drops.map(({ x, y, item }) => ({ x, y, id: item.id })),
+      active: this.drops.map(({ x, y, item, art }) => ({ x, y, id: item.id, ready: !!art })),
       collected: this.seen.size,
       total: this.manifest.items.length,
     };
@@ -181,6 +186,7 @@ export class CollectibleDropsPlugin implements PixelJourneyPlugin {
     }
     const context = this.context!;
     this.drops = this.drops.filter(drop => {
+      if (!drop.art) return true;
       drop.age += dt;
       if (drop.age >= this.config.lifetime) return false;
       const floor = context.floorAt(drop.x);
@@ -191,21 +197,22 @@ export class CollectibleDropsPlugin implements PixelJourneyPlugin {
         drop.y + 4 >= player.y - player.frameHeight + 5 &&
         drop.y - 4 <= player.y;
       if (touches) {
-        this.collect(drop.item);
+        this.collect(drop);
         return false;
       }
       return true;
     });
   }
 
-  private collect(item: Item) {
+  private collect(drop: Drop) {
+    const { item } = drop;
     this.seen.add(item.id);
     if (this.summary) {
       this.mark(item, true);
       this.summary.textContent =
         "偶遇 " + this.seen.size + "/" + this.manifest.items.length;
     }
-    this.feedback = { item, age: 0 };
+    this.feedback = { drop, age: 0 };
     this.toast!.textContent = item.label;
     this.toast!.hidden = false;
     this.context!.events.emit("collect", {
@@ -216,35 +223,50 @@ export class CollectibleDropsPlugin implements PixelJourneyPlugin {
     });
   }
 
-  private icon(
-    ctx: CanvasRenderingContext2D,
-    item: Item,
-    x: number,
-    y: number
-  ) {
-    const { frameWidth: w, frameHeight: h } = this.manifest;
-    ctx.drawImage(
-      this.art,
-      item.col * w,
-      (item.row ?? 0) * h,
-      w,
-      h,
-      x - Math.floor(w / 2),
-      y - Math.floor(h / 2),
-      w,
-      h
-    );
+  private icon(ctx: CanvasRenderingContext2D, art: HTMLImageElement, x: number, y: number) {
+    const size = this.manifest.renderSize;
+    const half = Math.floor(size / 2);
+    ctx.drawImage(art, x - half, y - half, size, size);
+  }
+
+  private bubble: HTMLCanvasElement | undefined;
+
+  private paintBubble(ctx: CanvasRenderingContext2D, x: number, y: number) {
+    if (!this.bubble) {
+      const art = document.createElement("canvas");
+      art.width = art.height = 25;
+      const glass = art.getContext("2d")!;
+      for (let dy = -12; dy <= 12; dy++) {
+        for (let dx = -12; dx <= 12; dx++) {
+          const distance = dx * dx + dy * dy;
+          if (distance > 144) continue;
+          glass.fillStyle = distance >= 122
+            ? (dy > 0 ? "#BBD9E2AA" : "#F4FCFFE8")
+            : (dy < -7 ? "#E5FCFF38" : "#C4F7FF27");
+          glass.fillRect(dx + 12, dy + 12, 1, 1);
+        }
+      }
+      glass.fillStyle = "#FFFFFFEB";
+      glass.fillRect(5, 5, 3, 1);
+      glass.fillRect(4, 6, 2, 2);
+      glass.fillRect(3, 8, 1, 2);
+      glass.fillStyle = "#ECFAFFBA";
+      glass.fillRect(18, 19, 2, 1);
+      glass.fillRect(17, 20, 1, 1);
+      this.bubble = art;
+    }
+    ctx.drawImage(this.bubble, x - 12, y - 12);
   }
 
   private draw({ ctx, cameraX, anchor, scale, top, skyRows, reduced }: View) {
-    for (const { item, x, y, age } of this.drops) {
-      ctx.globalAlpha = clamp(
-        (this.config.lifetime - age) / this.config.fade,
-        0,
-        1
-      );
+    for (const { art, x, y, age } of this.drops) {
+      if (!art) continue;
+      ctx.globalAlpha = clamp((this.config.lifetime - age) / this.config.fade, 0, 1);
       const float = reduced ? 0 : Math.round(Math.sin(age * 4));
-      this.icon(ctx, item, Math.round(x - cameraX), Math.round(y) + float);
+      const px = Math.round(x - cameraX);
+      const py = Math.round(y) + float;
+      this.paintBubble(ctx, px, py);
+      this.icon(ctx, art, px, py);
     }
     const feedback = this.feedback;
     if (feedback) {
@@ -258,12 +280,16 @@ export class CollectibleDropsPlugin implements PixelJourneyPlugin {
         ? 1
         : clamp((this.config.feedback - feedback.age) / 0.55, 0, 1);
       ctx.globalAlpha = opacity;
-      this.icon(ctx, feedback.item, anchor, safeRow);
+      this.icon(ctx, feedback.drop.art!, anchor, safeRow);
       const frame = Math.floor(feedback.age * 15);
       if (!reduced && frame < sparks.length) {
-        ctx.fillStyle = this.palette.cream;
-        for (const [dx, dy] of sparks[frame])
-          ctx.fillRect(anchor + dx * 2, safeRow + dy * 2, 1, 1);
+        const x = Math.round(feedback.drop.x - cameraX);
+        const y = Math.round(feedback.drop.y);
+        for (const [i, [dx, dy]] of sparks[frame].entries()) {
+          ctx.fillStyle = i % 2 ? this.palette.cream : this.palette.ice;
+          ctx.fillRect(x + dx * 2, y + dy * 2, 1, 2);
+          if (i % 2) ctx.fillRect(x + dx * 2 - 1, y + dy * 2 + 1, 3, 1);
+        }
       }
       const toast = this.toast!;
       toast.style.opacity = String(opacity);
@@ -293,19 +319,12 @@ export class CollectibleDropsPlugin implements PixelJourneyPlugin {
     summary.textContent =
       "偶遇 " + this.seen.size + "/" + this.manifest.items.length;
     const list = document.createElement("ul");
-    const { frameWidth: w, frameHeight: h } = this.manifest;
     for (const item of this.manifest.items) {
       const entry = document.createElement("li");
       const image = document.createElement("span");
       image.className = "pj-item";
       image.setAttribute("aria-hidden", "true");
-      image.style.width = w * 2 + "px";
-      image.style.height = h * 2 + "px";
-      image.style.backgroundImage = 'url("' + this.art.src + '")';
-      image.style.backgroundSize =
-        this.art.naturalWidth * 2 + "px " + this.art.naturalHeight * 2 + "px";
-      image.style.backgroundPosition =
-        -item.col * w * 2 + "px " + -(item.row ?? 0) * h * 2 + "px";
+      image.style.backgroundImage = 'url("' + this.iconUrl(item) + '")';
       entry.append(image, document.createTextNode(item.label));
       list.append(entry);
       this.marks.set(item.id, entry);

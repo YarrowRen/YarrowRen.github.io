@@ -154,6 +154,9 @@
 }
 .pj-item {
   display: block;
+  width: 32px;
+  height: 32px;
+  background-size: contain;
   image-rendering: pixelated;
 }
 .pj-collection [data-collected="false"] .pj-item {

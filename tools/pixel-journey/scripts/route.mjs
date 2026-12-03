@@ -43,7 +43,7 @@ export const world = {
       breeze: { label: '微风 / 萤火', weight: 8, kind: 'breeze', count: 36, speed: 8, drift: 14, sway: 6, colors: ['pale', 'mint', 'linen'], nightColors: ['gold', 'cream', 'amber'] },
     },
   },
-  drops: { interval: [12, 20], maxActive: 2, lifetime: 35, fade: 2, feedback: 1.4, front: [38, 104] },
+  drops: { interval: [8, 14], maxActive: 2, lifetime: 35, fade: 2, feedback: 1.4, front: [38, 104] },
 };
 
 function segment(id, label, width, edgeLeft, edgeRight, reviewX, galleryHref, atmosphere) {
@@ -98,12 +98,23 @@ export const candidates = [
 ].map(([id, label]) => ({ ...yarrow, id, label }));
 
 export const items = {
-  sprite: 'drops.png', frameWidth: 16, frameHeight: 16,
+  renderSize: 16,
   items: [
-    { id: 'omamori', label: '御守', col: 0 },
-    { id: 'takeuma', label: '竹马', col: 1 },
-    { id: 'takoyaki', label: '章鱼烧', col: 2 },
-    { id: 'ochoko', label: '清酒杯', col: 3 },
-    { id: 'goshuincho', label: '御朱印帐', col: 4 },
-  ],
+    ['omamori', '御守', '在旅途中留意飘落的织袋，靠近就能拾起。'],
+    ['takeuma', '竹马', '认一认小马头像。它会和其他小物一样，在漫步途中随机出现。'],
+    ['takoyaki', '章鱼烧', '闻到章鱼烧的香气了吗？留意脚边圆滚滚的小吃。'],
+    ['ochoko', '清酒杯', '留意泛着浅色釉光的小酒杯，高处的小物可以跳起来拾取。'],
+    ['goshuincho', '御朱印帐', '像一本袖珍红色手账。继续漫步，它也可能在路上出现。'],
+    ['manga', '漫画书', '想起秋叶原书店满墙的彩色书脊了吗？留意飘来的封面。'],
+    ['ema', '绘马', '像神社檐下的五角木牌，翻过来便能写下心愿。'],
+    ['okonomiyaki', '大阪烧', '认准铁板煎出的金边，上面的酱汁像一圈花纹。'],
+    ['ramen', '拉面', '找一找那只冒着热气的碗，海苔还竖在面汤里。'],
+    ['gunkan-sushi', '军舰寿司', '海苔围成一艘小船，船舱里装着亮晶晶的鱼籽。'],
+    ['nigiri-sushi', '握寿司', '看那一抹鱼片的红，下面压着一小团醋饭。'],
+    ['maki-sushi', '卷寿司', '找一圈深色海苔，里面藏着彩色小方格。'],
+    ['ramune', '弹珠汽水', '留意浅蓝玻璃瓶，瓶颈里锁着一粒弹珠。'],
+    ['geta', '木屐', '木底有两道齿，踏过石板时会咔嗒一响。'],
+    ['katana', '武士刀', '像展柜里的一弯冷光，连着深色的细长刀柄。'],
+    ['dorayaki', '铜锣烧', '两片圆饼夹住豆馅，看起来像一枚迷你铜锣。'],
+  ].map(([id, label, clue]) => ({ id, label, clue, icon: `../ui/drop-${id}.png` })),
 };

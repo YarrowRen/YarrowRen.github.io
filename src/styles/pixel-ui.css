@@ -1,7 +1,15 @@
 @import "./pixel-scrollbar.css";
 
+@font-face {
+  font-family: "Fusion Pixel UI";
+  src: url("/fonts/fusion-pixel-12px-ui.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400;
+}
+
 :root {
   --px-paper: #f8f7f3;
+  --px-ui-font: "Fusion Pixel UI", "Plus Jakarta Sans", system-ui, sans-serif;
   --px-panel: #efece3;
   --px-edge: #293849;
   --px-rim: #fffdf3;
@@ -101,6 +109,7 @@ body:has([data-pixel-world]) {
   block-size: 24px;
 }
 .px-icon-img {
+  background: var(--px-icon-image) center / contain no-repeat;
   image-rendering: pixelated;
   object-fit: contain;
 }
@@ -490,7 +499,7 @@ body:has([data-pixel-world]) {
   font-size: 0.9rem;
 }
 .px-item-list {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
 }
 .px-item-list li {
@@ -970,4 +979,41 @@ body:has([data-pixel-world]) {
   to {
     transform: translateY(0);
   }
+}
+
+
+:is(.pixel-world, .px-window, .pixel-reader-bar, .px-reader-footer, .px-missing,
+    .reading-sheet, .reading-end, .exhibition-lightbox) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+:is(.pixel-world, .px-window, .pixel-reader-bar, .px-reader-footer, .px-missing,
+    .reading-sheet, .exhibition-lightbox) img {
+  -webkit-user-drag: none;
+}
+
+:is(.px-window input, .px-bag-preview-content p, .px-gallery-exif,
+    [data-exhibition-exif], .pixel-codex .reading-title, .pixel-codex .reading-body,
+    .pixel-codex .reading-body :is(pre, code, table)) {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+:is(.px-button, .px-location-name, .px-weather-chip, .px-pocket-brand,
+    .px-pocket-place, .px-key-hint kbd, .px-window-title h2,
+    .px-bag-filters button, .px-bag-pagination, .px-bag-sidebar h3,
+    .px-book-status, .px-item-list, .px-profile-module h3, .px-profile-item,
+    .px-profile-equipment strong, .px-profile-experience, .px-profile-identity,
+    .px-gallery-pager, .px-gallery-tile strong, .px-reader-where,
+    .px-missing h1, .px-reader-footer-site) {
+  font-family: var(--px-ui-font);
+  font-weight: 400;
+}
+
+:is(.px-bag-row-title, .px-bag-row-summary, .px-reader-tags,
+    .reading-neighbors [data-reading-next], .reading-neighbors [data-reading-prev]) {
+  font-family: var(--font-sans);
 }

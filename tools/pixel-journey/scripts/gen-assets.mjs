@@ -38,10 +38,10 @@ const motifs = [
     '..dplplplplld...','...dddddddddd...','................','................'],
 ];
 
-const atlas = new Raster(items.frameWidth * motifs.length, items.frameHeight);
-for (const [i, rows] of motifs.entries()) atlas.stamp(i * items.frameWidth, 0, rows, glyphs);
+const atlas = new Raster(16 * motifs.length, 16);
+for (const [i, rows] of motifs.entries()) atlas.stamp(i * 16, 0, rows, glyphs);
 const itemDir = await directory('items');
-await writeFile(resolve(itemDir, items.sprite), await atlas.encode());
+await writeFile(resolve(itemDir, 'drops.png'), await atlas.encode());
 await json(resolve(itemDir, 'items.json'), items);
 const yarrowDir = await directory('characters/yarrow');
 await json(resolve(yarrowDir, 'character.json'), yarrow);

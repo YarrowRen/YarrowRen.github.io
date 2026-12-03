@@ -2,8 +2,7 @@ import { bindReadingDialog } from "./reading-dialog";
 
 const root = document.documentElement;
 const tablet = matchMedia("(min-width: 768px) and (max-width: 1279px)");
-function readingProgress(article: HTMLElement, offset: number) {
-  const { bottom, height, top } = article.getBoundingClientRect();
+function readingProgress({ bottom, height, top }: DOMRect, offset: number) {
   return bottom <= innerHeight + 2
     ? 100
     : Math.min(
@@ -111,7 +110,7 @@ export function initReadingToc(
 
   const bySlug = new Map<
     string,
-    { target: HTMLElement; links: HTMLAnchorElement[] }
+    { target: HTMLElement; section: HTMLElement | null; links: HTMLAnchorElement[] }
   >();
   let active = -1;
   for (const link of toc?.querySelectorAll<HTMLAnchorElement>(
@@ -124,7 +123,9 @@ export function initReadingToc(
     } else {
       const target = document.getElementById(slug);
       if (target && article.contains(target))
-        bySlug.set(slug, { target, links: [link] });
+        bySlug.set(slug, {
+          target, section: target.closest(".reading-late-section"), links: [link],
+        });
     }
   }
   const entries = [...bySlug.values()];
@@ -142,7 +143,7 @@ export function initReadingToc(
     const update = () => {
       frame = 0;
       const offset = parseFloat(getComputedStyle(root).scrollPaddingBlockStart);
-      output.textContent = readingProgress(article, offset) + "%";
+      output.textContent = readingProgress(article.getBoundingClientRect(), offset) + "%";
     };
     const queue = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -227,6 +228,17 @@ export function initReadingToc(
   );
   handle.addEventListener("lostpointercapture", resetDrag, { signal });
 
+  function revealThrough(target: HTMLElement) {
+    let revealed = false;
+    for (const section of article.querySelectorAll(".reading-late-section:not([data-reading-revealed])")) {
+      if (!(section.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING))
+        break;
+      section.setAttribute("data-reading-revealed", "");
+      revealed = true;
+    }
+    return revealed;
+  }
+
   toc.addEventListener(
     "click",
     event => {
@@ -248,6 +260,7 @@ export function initReadingToc(
       );
       closeSurfaces();
       if (target) {
+        revealThrough(target);
         if (!target.hasAttribute("tabindex")) target.tabIndex = -1;
         target.focus({ preventScroll: true });
       }
@@ -274,8 +287,35 @@ export function initReadingToc(
     frame = 0;
     const offset =
       parseFloat(getComputedStyle(root).scrollPaddingBlockStart) + 2;
-    const bottom = article.getBoundingClientRect().bottom <= innerHeight + 2;
-    const progress = readingProgress(article, offset);
+    const articleBox = article.getBoundingClientRect();
+    const bottom = articleBox.bottom <= innerHeight + 2;
+    const progress = readingProgress(articleBox, offset);
+    const pastTitle = title.getBoundingClientRect().bottom <= offset;
+    const closeSheet = sheet.open && !sheetInvoker?.getClientRects().length;
+
+    // Select the last heading above the sticky chrome, even when several short headings share a frame.
+    let lo = 0;
+    let hi = entries.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      const { target, section } = entries[mid];
+      const measured = section?.checkVisibility?.({ contentVisibilityAuto: true }) === false
+        ? section : target;
+      if (measured.getBoundingClientRect().top <= offset)
+        lo = mid + 1;
+      else hi = mid;
+    }
+    const next = bottom ? entries.length - 1 : Math.max(0, lo - 1);
+    const activeChanged = next !== active;
+    const nextRailHeight = rail.clientHeight;
+    const resizedRail = nextRailHeight !== railHeight;
+    railHeight = nextRailHeight;
+    const marker = railHeight ? {
+      item: entries[next].links[0].getBoundingClientRect(),
+      rail: rail.getBoundingClientRect(),
+      trackTop: track.getBoundingClientRect().top,
+    } : undefined;
+
     if (progress !== lastProgress) {
       lastProgress = progress;
       percent.forEach(element => {
@@ -283,57 +323,26 @@ export function initReadingToc(
       });
       pill.style.setProperty("--reading-progress", String(progress / 100));
     }
-    page.toggleAttribute(
-      "data-reading-past-title",
-      title.getBoundingClientRect().bottom <= offset
-    );
-    if (sheet.open && !sheetInvoker?.getClientRects().length) sheet.close();
-
-    // Select the last heading above the sticky chrome, even when several short headings share a frame.
-    let lo = 0;
-    let hi = entries.length;
-    while (lo < hi) {
-      const mid = (lo + hi) >>> 1;
-      if (entries[mid].target.getBoundingClientRect().top <= offset)
-        lo = mid + 1;
-      else hi = mid;
-    }
-    const next = bottom ? entries.length - 1 : Math.max(0, lo - 1);
-    const activeChanged = next !== active;
+    page.toggleAttribute("data-reading-past-title", pastTitle);
+    if (closeSheet) sheet.close();
     if (activeChanged) {
-      entries[active]?.links.forEach(link =>
-        link.removeAttribute("aria-current")
-      );
+      entries[active]?.links.forEach(link => link.removeAttribute("aria-current"));
       active = next;
-      entries[active].links.forEach(link =>
-        link.setAttribute("aria-current", "location")
-      );
+      entries[active].links.forEach(link => link.setAttribute("aria-current", "location"));
       const label = entries[active].links[0].textContent?.trim() ?? "";
       current.forEach(element => {
         element.textContent = label;
       });
     }
-    const resizedRail = rail.clientHeight !== railHeight;
-    railHeight = rail.clientHeight;
-    if (!railHeight) return;
-    const link = entries[active].links[0];
-    const item = link.getBoundingClientRect();
-    const railBounds = rail.getBoundingClientRect();
-    track.style.setProperty(
-      "--reading-marker-top",
-      `${item.top - track.getBoundingClientRect().top}px`
-    );
-    track.style.setProperty("--reading-marker-height", `${item.height}px`);
+    if (!marker) return;
+    track.style.setProperty("--reading-marker-top", `${marker.item.top - marker.trackTop}px`);
+    track.style.setProperty("--reading-marker-height", `${marker.item.height}px`);
     if (activeChanged || resizedRail) {
       const gap = 4;
-      const overflow = item.bottom - railBounds.bottom + gap;
-      const underflow = item.top - railBounds.top - gap;
-      // Scroll only the rail. A global scrollIntoView can also scroll the article.
+      const overflow = marker.item.bottom - marker.rail.bottom + gap;
+      const underflow = marker.item.top - marker.rail.top - gap;
       if (overflow > 0 || underflow < 0)
-        rail.scrollBy({
-          top: overflow > 0 ? overflow : underflow,
-          behavior: "instant",
-        });
+        rail.scrollBy({ top: overflow > 0 ? overflow : underflow, behavior: "instant" });
     }
   };
 
@@ -358,7 +367,19 @@ export function initReadingToc(
     },
     { signal }
   );
-  window.addEventListener("hashchange", refresh, { signal });
+  function revealFragment() {
+    if (location.hash) {
+      try {
+        const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+        if (target && article.contains(target) && revealThrough(target))
+          target.scrollIntoView({ block: "start", behavior: "instant" });
+      } catch {
+        // Leave malformed fragment escapes to native navigation.
+      }
+    }
+    refresh();
+  }
+  window.addEventListener("hashchange", revealFragment, { signal });
   signal.addEventListener(
     "abort",
     () => {
@@ -368,5 +389,5 @@ export function initReadingToc(
     },
     { once: true }
   );
-  refresh();
+  revealFragment();
 }

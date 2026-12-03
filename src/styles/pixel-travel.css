@@ -416,14 +416,12 @@
   background-image: var(--px-equipment);
 }
 .px-profile-equipment small,
-.px-profile-application,
 .px-profile-clue {
   display: block;
   color: var(--px-muted);
   font-size: 0.73rem;
   line-height: 1.48;
 }
-.px-profile-application,
 .px-profile-clue {
   margin: 7px 0 0;
 }
@@ -469,7 +467,7 @@
 .px-profile-collection {
   display: grid;
   gap: 4px;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .px-profile-item {
   display: grid;

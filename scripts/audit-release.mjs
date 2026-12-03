@@ -26,6 +26,10 @@ const baseline = JSON.parse(
   })
 );
 const cli = process.env.LIGHTHOUSE_CLI;
+const mobileCpu = process.env.LH_MOBILE_CPU_MULTIPLIER;
+if (mobileCpu && !(Number.isFinite(Number(mobileCpu)) && Number(mobileCpu) >= 1)) {
+  throw new Error("LH_MOBILE_CPU_MULTIPLIER must be a number of at least 1");
+}
 if (!cli || !process.env.CHROME_PATH) {
   throw new Error(
     "Set LIGHTHOUSE_CLI and CHROME_PATH to the Lighthouse CLI and Chromium paths."
@@ -163,6 +167,7 @@ try {
           spki,
       ];
       if (form === "desktop") flags.push("--preset=desktop");
+      else if (mobileCpu) flags.push("--throttling.cpuSlowdownMultiplier=" + mobileCpu);
       const exit = await new Promise((resolve, reject) => {
         const child = spawn(process.execPath, [cli, url, ...flags], {
           stdio: "inherit",
@@ -277,7 +282,7 @@ try {
     benchmarks.every(entry => Object.values(entry.gates).every(Boolean));
   await writeFile(
     join(artifactDir, "lighthouse-report.json"),
-    JSON.stringify({ thresholds, passed, benchmarks }, null, 2) + "\n"
+    JSON.stringify({ thresholds, passed, mobileCpuSlowdown: mobileCpu ? Number(mobileCpu) : 4, benchmarks }, null, 2) + "\n"
   );
   if (!passed) process.exitCode = 1;
 }

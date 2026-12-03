@@ -42,6 +42,23 @@ function skyTint(
   return "#" + rgb.map(value => value.toString(16).padStart(2, "0")).join("");
 }
 
+const moon = [
+  ".....ccccc.....",
+  "...ccccccccc...",
+  "..ccchccccccc..",
+  ".ccchhhhccwccc.",
+  ".ccchhccccwwcc.",
+  "ccccchhccccwccc",
+  "cccchhhcccccccc",
+  "ccccccchhcccccc",
+  "ccchcccchhccccc",
+  "cchhccccccccgcc",
+  ".ccchccccccggc.",
+  ".cccchccccgggc.",
+  "..cccccccggg...",
+  "...ccccccgg....",
+  ".....ccccc.....",
+];
 const skyRandom = pick(9217);
 const skyStars = Array.from({ length: 170 }, () => [skyRandom(), skyRandom(), skyRandom()]);
 
@@ -56,6 +73,11 @@ export class Scene {
   private logicalWidth = 1;
   private logicalHeight = 160;
   private skyRows = 0;
+  private skyColorRows?: { from: ZoneBlend["from"]; to: ZoneBlend["to"]; theme: Theme; progress: number; colors: string[]; extension: string };
+  private readonly terrain = document.createElement("canvas");
+  private terrainContext?: CanvasRenderingContext2D;
+  private terrainKey = "";
+  private readonly paving = new Map<Theme, HTMLCanvasElement>();
   private readonly started = performance.now();
 
   constructor(
@@ -92,6 +114,8 @@ export class Scene {
           this.logicalHeight - virtualHeight
         )
       : 0;
+    this.skyColorRows = undefined;
+    this.terrainKey = "";
     this.canvas.width = this.logicalWidth * pixelDensity;
     this.canvas.height = this.logicalHeight * pixelDensity;
     this.top = this.panorama
@@ -161,7 +185,7 @@ export class Scene {
     ) as Record<LayerId, number>;
   }
 
-  private layer(id: LayerId, offset: number, theme: Theme) {
+  private layer(context: CanvasRenderingContext2D, id: LayerId, offset: number, theme: Theme) {
     const left = Math.round(offset);
     const right = left + this.logicalWidth;
     const { width, pieces } = this.world;
@@ -173,7 +197,7 @@ export class Scene {
       for (const piece of pieces) {
         if (base + piece.end <= left || base + piece.start >= right) continue;
         const art = this.world.artFor(piece, id, theme);
-        if (art) this.context.drawImage(art, base + piece.start - left, 0);
+        if (art) context.drawImage(art, base + piece.start - left, 0);
       }
     }
   }
@@ -188,52 +212,75 @@ export class Scene {
     const { manifest } = this.world;
     const ctx = this.context;
     const width = this.logicalWidth;
-    const height = manifest.virtualHeight;
-    const sky = manifest.themes[theme].sky;
-    const from = blend.from.config.atmosphere;
-    const to = blend.to.config.atmosphere;
-    const atmosphere = (color: string) =>
-      from || to
-        ? skyTint(
-            color,
-            from?.[theme] ?? color,
-            (from?.strength ?? 0) * (1 - blend.progress),
-            to?.[theme] ?? color,
-            (to?.strength ?? 0) * blend.progress
-          )
-        : color;
-    const colors = sky.map(([y, color]) => [y, atmosphere(color)] as const);
-    for (const [i, [y, color]] of colors.entries()) {
-      const next = colors[i + 1];
-      if (this.skyRows && i < 2 && next) {
-        // Blend only the upper bands, on whole logical rows. The first row is
-        // exactly the extension colour, and the lower skyline keeps its palette.
-        const span = next[0] - y;
-        for (let row = 0; row < span; row++) {
-          ctx.fillStyle = skyTint(color, next[1], row / span, color, 0);
-          ctx.fillRect(0, y + row, width, 1);
-        }
-      } else {
-        ctx.fillStyle = color;
-        ctx.fillRect(0, y, width, (next?.[0] ?? height) - y);
-      }
+    const sky = this.skyColors(blend, theme);
+    for (let start = 0; start < sky.colors.length;) {
+      let end = start + 1;
+      while (sky.colors[end] === sky.colors[start]) end++;
+      ctx.fillStyle = sky.colors[start];
+      ctx.fillRect(0, start, width, end - start);
+      start = end;
     }
     if (this.skyRows) {
-      ctx.fillStyle = colors[0][1];
+      ctx.fillStyle = sky.extension;
       ctx.fillRect(0, -this.skyRows, width, this.skyRows);
       this.extendedSky(theme, weather, reduced);
     }
     weather.sky(ctx, width, theme, reduced);
     const offsets = this.offsets(player);
-    for (const id of this.layerIds) {
-      if (manifest.layers[id].nightOnly && theme !== "dark") continue;
-      this.layer(id, offsets[id], theme);
-    }
+    this.drawTerrain(offsets, theme);
     const cameraX = player.travelX - this.anchor;
-    if (this.panorama) this.extendedPaving(offsets.ground, theme);
     ctx.fillStyle = manifest.dust.color;
     for (const mote of player.dust)
       ctx.fillRect(Math.round(mote.x - cameraX), Math.round(mote.y), 1, 1);
+  }
+
+  private drawTerrain(offsets: Record<LayerId, number>, theme: Theme) {
+    const height = this.logicalHeight - this.skyRows;
+    const key = theme + "/" + this.world.artVersion + "/" +
+      this.layerIds.map(id => Math.round(offsets[id])).join("/");
+    if (key !== this.terrainKey) {
+      const { terrain } = this;
+      if (terrain.width !== this.logicalWidth) terrain.width = this.logicalWidth;
+      if (terrain.height !== height) terrain.height = height;
+      this.terrainContext ??= terrain.getContext("2d")!;
+      const paint = this.terrainContext;
+      paint.clearRect(0, 0, terrain.width, terrain.height);
+      for (const id of this.layerIds) {
+        if (this.world.manifest.layers[id].nightOnly && theme !== "dark") continue;
+        this.layer(paint, id, offsets[id], theme);
+      }
+      if (this.panorama) this.extendedPaving(paint, offsets.ground, theme);
+      this.terrainKey = key;
+    }
+    this.context.drawImage(this.terrain, 0, 0);
+  }
+
+  private skyColors(blend: ZoneBlend, theme: Theme) {
+    let cached = this.skyColorRows;
+    if (cached?.from === blend.from && cached.to === blend.to &&
+        cached.theme === theme && cached.progress === blend.progress) return cached;
+    const { manifest } = this.world;
+    const from = blend.from.config.atmosphere;
+    const to = blend.to.config.atmosphere;
+    const bands = manifest.themes[theme].sky.map(([y, color]) => [
+      y,
+      from || to ? skyTint(color,
+        from?.[theme] ?? color, (from?.strength ?? 0) * (1 - blend.progress),
+        to?.[theme] ?? color, (to?.strength ?? 0) * blend.progress,
+      ) : color,
+    ] as const);
+    const colors: string[] = [];
+    for (const [i, [y, color]] of bands.entries()) {
+      const next = bands[i + 1];
+      const end = next?.[0] ?? manifest.virtualHeight;
+      for (let row = y; row < end; row++)
+        colors[row] = this.skyRows && i < 2 && next
+          ? skyTint(color, next[1], (row - y) / (end - y), color, 0)
+          : color;
+    }
+    cached = { ...blend, theme, colors, extension: bands[0][1] };
+    this.skyColorRows = cached;
+    return cached;
   }
 
   private extendedSky(theme: Theme, weather: WeatherSystem, reduced: boolean) {
@@ -260,15 +307,23 @@ export class Scene {
         }
       }
       if (height >= 24) {
-        const moon = ["....xxx", "..xxxx.", ".xxxx..", "xxxx...", "xxxx...", "xxxx...", ".xxxx..", "..xxxxx", "....xxx"];
-        const x = Math.round(width * 0.77);
-        const y = -Math.round(height * 0.56);
-        ctx.globalAlpha = wet ? 0.45 : 0.94;
+        const x = Math.round(width * 0.77) - 7;
+        const y = -Math.round(height * 0.56) - 7;
+        const tone: Record<string, string> = {
+          c: palette.cream, h: palette.linen, w: palette.white, g: palette.gold,
+        };
         ctx.fillStyle = palette.cream;
-        moon.forEach((row, dy) => {
-          for (let dx = 0; dx < row.length; dx++)
-            if (row[dx] === "x") ctx.fillRect(x + dx, y + dy, 1, 1);
-        });
+        ctx.globalAlpha = wet ? 0.035 : 0.09;
+        ctx.fillRect(x + 1, y - 2, 13, 19);
+        ctx.fillRect(x - 2, y + 1, 19, 13);
+        ctx.globalAlpha = wet ? 0.52 : 0.98;
+        for (const [dy, row] of moon.entries()) {
+          for (let dx = 0; dx < row.length; dx++) {
+            if (row[dx] === ".") continue;
+            ctx.fillStyle = tone[row[dx]];
+            ctx.fillRect(x + dx, y + dy, 1, 1);
+          }
+        }
       }
     } else {
       const clouds = [
@@ -295,30 +350,45 @@ export class Scene {
     ctx.restore();
   }
 
-  private extendedPaving(cameraX: number, theme: Theme) {
+  private extendedPaving(context: CanvasRenderingContext2D, cameraX: number, theme: Theme) {
     const { manifest } = this.world;
     const base = manifest.virtualHeight;
     const end = this.logicalHeight - this.skyRows;
     if (end <= base) return;
-    const palette = theme === "dark" ? manifest.themes.dark.remap! : manifest.palette;
-    const width = this.logicalWidth;
-    const ctx = this.context;
-    ctx.fillStyle = palette.sand;
-    ctx.fillRect(0, base, width, end - base);
-    for (let y = base, row = 0; y < end; y += 9, row++) {
-      const shift = row % 2 ? 2 : 10;
-      const left = Math.round(cameraX) - shift;
-      const stoneAt = Math.floor(left / 16);
-      for (let column = stoneAt, x = column * 16 - left; x < width; x += 16, column++) {
-        const pattern = wrap(column * 13 + row * 17, 9);
-        ctx.fillStyle = pattern < 3 ? palette.linen : palette.sand;
-        ctx.fillRect(x + 1, y, 15, 8);
-        ctx.fillStyle = palette.stone;
-        ctx.fillRect(x, y, 1, 8);
-        if (pattern === 3) ctx.fillRect(x + 5, y + 5, 3, 1);
+    let tile = this.paving.get(theme);
+    if (!tile) {
+      const palette = theme === "dark" ? manifest.themes.dark.remap! : manifest.palette;
+      tile = document.createElement("canvas");
+      tile.width = 16 * 9;
+      tile.height = 9 * 18;
+      const paint = tile.getContext("2d")!;
+      paint.fillStyle = palette.sand;
+      paint.fillRect(0, 0, tile.width, tile.height);
+      for (let row = 0; row < 18; row++) {
+        const shade = row % 2 ? 2 : 10;
+        const y = row * 9;
+        for (let column = -1; column < 9; column++) {
+          const x = column * 16 + shade;
+          const pattern = wrap(column * 13 + row * 17, 9);
+          if (pattern < 3) {
+            paint.fillStyle = palette.linen;
+            paint.fillRect(x + 1, y, 15, 8);
+          }
+          paint.fillStyle = palette.stone;
+          paint.fillRect(x, y, 1, 8);
+          if (pattern === 3) paint.fillRect(x + 5, y + 5, 3, 1);
+        }
+        paint.fillStyle = palette.stone;
+        paint.fillRect(0, y + 8, tile.width, 1);
       }
-      ctx.fillStyle = palette.stone;
-      ctx.fillRect(0, y + 8, width, 1);
+      this.paving.set(theme, tile);
+    }
+    const height = end - base;
+    const left = wrap(Math.round(cameraX), tile.width);
+    for (let y = 0; y < height; y += tile.height) {
+      const rows = Math.min(tile.height, height - y);
+      for (let x = -left; x < this.logicalWidth; x += tile.width)
+        context.drawImage(tile, 0, 0, tile.width, rows, x, base + y, tile.width, rows);
     }
   }
 

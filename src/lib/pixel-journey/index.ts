@@ -73,27 +73,13 @@ export async function mountPixelJourney(
     loadPiece(first, options.preload === "all" ? undefined : options.theme),
   ]);
   let companion: Character | undefined;
-  let collectibles: CollectibleDropsPlugin | undefined;
-  async function loadExtras() {
-    [companion, collectibles] = await Promise.all([
-      companionConfig ? registry.load(companionConfig.id) : undefined,
-      manifest.features.collectibleDrops
-        ? CollectibleDropsPlugin.load(
-            base,
-            bundle.items,
-            manifest.drops,
-            manifest.palette,
-            signal
-          )
-        : undefined,
-    ]);
-    collectibles?.restore(options.collectedIds ?? []);
-  }
+  const collectibles = manifest.features.collectibleDrops
+    ? new CollectibleDropsPlugin(bundle.items, manifest.drops, base, manifest.palette, signal)
+    : undefined;
+  collectibles?.restore(options.collectedIds ?? []);
   if (options.preload === "all") {
-    await Promise.all([
-      ...world.pieces.filter(piece => piece !== first).map(piece => loadPiece(piece)),
-      loadExtras(),
-    ]);
+    await Promise.all(world.pieces.filter(piece => piece !== first).map(piece => loadPiece(piece)));
+    if (companionConfig) companion = await registry.load(companionConfig.id);
   }
   signal.throwIfAborted();
   const root = document.createElement("section");
@@ -262,26 +248,39 @@ export async function mountPixelJourney(
   }
 
   function loadInBackground() {
-    const queue = world.pieces.map(piece => () => loadPiece(piece));
-    queue.push(async () => {
-      await loadExtras();
-      if (!destroyed && collectibles) use(collectibles);
-    });
+    const center = world.pieces.indexOf(first);
+    const view = scene.view(player, reduced());
+    const nearby = world.pieces.filter(piece => piece !== first &&
+      [-world.width, 0, world.width].some(shift =>
+        piece.end + shift > view.cameraX && piece.start + shift < view.cameraX + view.width));
+    const ordered = Array.from({ length: world.pieces.length - 1 }, (_, step) =>
+      world.pieces[(center + step + 1) % world.pieces.length]);
+    const pieces = [...new Set([...nearby, ...ordered])];
+    const queue = pieces.flatMap(piece => [
+      () => world.loadArt(piece, signal),
+      () => street.load(piece),
+    ]);
+    queue.push(
+      () => world.loadArt(first, signal, theme),
+      async () => { if (companionConfig) companion = await registry.load(companionConfig.id); }
+    );
     function next() {
       if (signal.aborted || !queue.length) return;
       const run = () => {
         preloadIdle = 0;
-        void queue.shift()!()
-          .then(next)
-          .catch(error => {
-            if (!signal.aborted) reportError(error);
-          });
+        void queue.shift()!().then(() => {
+          if (!signal.aborted && (reduced() || paused)) redraw();
+        }).catch(error => {
+          if (!signal.aborted) reportError(error);
+        }).finally(() => {
+          if (!signal.aborted) preloadTimer = window.setTimeout(next, 100);
+        });
       };
       if (typeof window.requestIdleCallback === "function")
-        preloadIdle = window.requestIdleCallback(run, { timeout: 700 });
+        preloadIdle = window.requestIdleCallback(run, { timeout: 900 });
       else preloadTimer = window.setTimeout(run, 0);
     }
-    preloadTimer = window.setTimeout(next, 1500);
+    preloadTimer = window.setTimeout(next, nearby.length ? 260 : 1400);
   }
 
   function schedule() {
@@ -340,8 +339,10 @@ export async function mountPixelJourney(
       events.emit("playerLand", snapshot);
     }
     events.emit("tick", { dt, player: snapshot });
-    // The pixel-art stage paints at 30 FPS while physics keeps its original cadence.
-    if (now - lastDraw >= 1000 / 30 - 1) {
+    // Idle background motion can paint less often on small viewports. Gameplay
+    // and physics retain the original cadence whenever the player takes control.
+    const rate = mobile && !input.active && player.grounded ? 12 : 30;
+    if (now - lastDraw >= 1000 / rate - 1) {
       lastDraw = now;
       redraw();
     }
@@ -436,9 +437,10 @@ export async function mountPixelJourney(
       root.dataset.theme = theme;
       redraw();
       if (theme === "dark") {
-        const { active } = world.zoneAt(player.travelX);
-        void world
-          .loadArt(active, signal, "dark")
+        const view = scene.view(player, reduced());
+        const visiblePieces = world.pieces.filter(piece => [-world.width, 0, world.width].some(shift =>
+          piece.end + shift > view.cameraX && piece.start + shift < view.cameraX + view.width));
+        void Promise.all(visiblePieces.map(piece => world.loadArt(piece, signal, "dark")))
           .then(redraw)
           .catch(error => {
             if (!signal.aborted) reportError(error);
@@ -523,12 +525,10 @@ export async function mountPixelJourney(
         height: initial.art.naturalHeight,
       },
       items: collectibles
-        ? {
-            config: collectibles.manifest,
-            src: collectibles.art.src,
-            width: collectibles.art.naturalWidth,
-            height: collectibles.art.naturalHeight,
-          }
+        ? collectibles.manifest.items.map(item => ({
+            ...item,
+            src: collectibles.iconUrl(item).href,
+          }))
         : undefined,
     },
   };
