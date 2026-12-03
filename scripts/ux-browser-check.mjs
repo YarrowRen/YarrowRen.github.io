@@ -689,6 +689,34 @@ process.stdout.write(
 process.stdout.write(
   `${failures.length} failed checks, ${report.consoleErrors.length} console errors, ${report.pageErrors.length} page errors, ${report.brokenImages.length} bad images, ${report.requestFailures.length} failed requests, ${report.live2dRequests.length} Live2D requests.\n`
 );
+if (process.env.GITHUB_ACTIONS === "true" && failures.length + errors > 0) {
+  const diagnostics = [
+    ...failures.map(
+      ({ name, path, width, theme, error }) =>
+        `${name ?? path} (${[width, theme].filter(Boolean).join(" ") || "all"}): ${error}`
+    ),
+    ...report.consoleErrors.map(({ label, message }) => `${label}: ${message}`),
+    ...report.pageErrors.map(({ label, stack }) => `${label}: ${stack}`),
+    ...report.brokenImages.map(
+      ({ src }) => `Broken image: ${src.split("?")[0]}`
+    ),
+    ...report.requestFailures.map(
+      ({ url, error }) => `Request failed: ${error} ${url.split("?")[0]}`
+    ),
+    ...report.live2dRequests.map(
+      ({ url }) => `Unexpected Live2D request: ${url.split("?")[0]}`
+    ),
+  ];
+  for (const message of [
+    ...new Set(diagnostics.map(detail => detail.split("\n")[0])),
+  ].slice(0, 8)) {
+    process.stderr.write(
+      "::error::" +
+        message.replaceAll("%", "%25").replaceAll("\r", "%0D") +
+        "\n"
+    );
+  }
+}
 assert.equal(
   failures.length + errors,
   0,
