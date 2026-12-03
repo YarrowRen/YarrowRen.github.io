@@ -177,10 +177,17 @@ async function checkToc(page, width) {
     assert.equal(railBox.width, 240);
     const railFooter = await list.locator(".reading-rail-links").boundingBox();
     assert(railFooter.y + railFooter.height <= page.viewportSize().height - 32);
-    assert.equal(await page.locator("#article").evaluate(el => {
-      const style = getComputedStyle(el);
-      return el.getBoundingClientRect().width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-    }), 864);
+    assert.equal(
+      await page.locator("#article").evaluate(el => {
+        const style = getComputedStyle(el);
+        return (
+          el.getBoundingClientRect().width -
+          parseFloat(style.paddingLeft) -
+          parseFloat(style.paddingRight)
+        );
+      }),
+      864
+    );
     assert.equal(railBox.x - articleBox.x - articleBox.width, 48);
     assert.equal(
       await list
@@ -331,7 +338,9 @@ async function checkSpecialArticles(page, routes, visit, width) {
     await visit(page, routes["jp-manga-guide"]);
     const inline = page.locator("#article img.blog_img").first();
     await inline.scrollIntoViewIfNeeded();
-    const zoom = page.locator(".reading-image-trigger:has(img.blog_img)").first();
+    const zoom = page
+      .locator(".reading-image-trigger:has(img.blog_img)")
+      .first();
     await zoom.waitFor();
     assert.equal(await zoom.getAttribute("aria-haspopup"), "dialog");
   }
@@ -353,7 +362,10 @@ async function checkSpecialArticles(page, routes, visit, width) {
     );
 
   await visit(page, routes["wide-math-table"]);
-  await page.locator(".reading-table-scroll").first().waitFor({ state: "attached" });
+  await page
+    .locator(".reading-table-scroll")
+    .first()
+    .waitFor({ state: "attached" });
   assert((await page.locator(".katex-display").count()) > 0);
   const reader = width < 768 ? sheet : rail;
   if (width < 768) {

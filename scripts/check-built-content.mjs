@@ -31,22 +31,38 @@ function contentOf(html) {
 }
 
 function hasRenderedSvg(body) {
-  const paths = [...body.matchAll(/<(?:img|source)\b[^>]*\b(?:src|srcset)="(\/generated\/reading-diagrams\/[a-f0-9]+\.svg)"/g)];
-  const diagrams = [...body.matchAll(/<picture>([\s\S]*?)<\/picture>/g)]
-    .filter(([, picture]) => picture.includes('id="mermaid-dark-'));
+  const paths = [
+    ...body.matchAll(
+      /<(?:img|source)\b[^>]*\b(?:src|srcset)="(\/generated\/reading-diagrams\/[a-f0-9]+\.svg)"/g
+    ),
+  ];
+  const diagrams = [...body.matchAll(/<picture>([\s\S]*?)<\/picture>/g)].filter(
+    ([, picture]) => picture.includes('id="mermaid-dark-')
+  );
   assert(diagrams.length > 0);
   for (const [, picture] of diagrams) {
-    assert.doesNotMatch(picture, /<button\b/, "The enlargement trigger must wrap both picture sources");
+    assert.doesNotMatch(
+      picture,
+      /<button\b/,
+      "The enlargement trigger must wrap both picture sources"
+    );
     assert.match(picture, /<img\b[^>]*\bloading="lazy"/);
   }
-  return paths.length > 0 && paths.every(([, asset]) => {
-    const svg = readFileSync(join(dist, asset), "utf8");
-    return /<svg\b[^>]*\bviewBox=/.test(svg) && /<(?:path|rect|text)\b/.test(svg) &&
-      /<\/svg>\s*$/.test(svg);
-  });
+  return (
+    paths.length > 0 &&
+    paths.every(([, asset]) => {
+      const svg = readFileSync(join(dist, asset), "utf8");
+      return (
+        /<svg\b[^>]*\bviewBox=/.test(svg) &&
+        /<(?:path|rect|text)\b/.test(svg) &&
+        /<\/svg>\s*$/.test(svg)
+      );
+    })
+  );
 }
 
-const legacyEntry = /<a\b[^>]*\bhref="(?:https?:\/\/yarrow\.ren)?\/(?:posts(?:\/\d+)?\/?(?:[?#][^"]*)?|(?:gallery|archives|about|search|tags|character)(?:[/?#][^"]*)?)"/i;
+const legacyEntry =
+  /<a\b[^>]*\bhref="(?:https?:\/\/yarrow\.ren)?\/(?:posts(?:\/\d+)?\/?(?:[?#][^"]*)?|(?:gallery|archives|about|search|tags|character)(?:[/?#][^"]*)?)"/i;
 
 const articles = [];
 let tocPages = 0;
@@ -58,11 +74,31 @@ for (const path of filesIn(join(dist, "posts")).filter(file =>
 
   const body = contentOf(html);
   assert(body, `Missing article container: ${route}`);
-  assert.match(html, /data-pixel-reader-footer/, `Missing codex footer: ${route}`);
-  assert.match(html, /data-pixel-reader-bar/, `Missing codex toolbar: ${route}`);
-  assert.doesNotMatch(html, legacyEntry, `Link to a retired V2 entry: ${route}`);
-  assert.match(html, /<button\b[^>]*data-command-trigger/, `Missing reader search button: ${route}`);
-  assert.match(html, /href="\/"[^>]*data-reader-home/, `Missing way back to world: ${route}`);
+  assert.match(
+    html,
+    /data-pixel-reader-footer/,
+    `Missing codex footer: ${route}`
+  );
+  assert.match(
+    html,
+    /data-pixel-reader-bar/,
+    `Missing codex toolbar: ${route}`
+  );
+  assert.doesNotMatch(
+    html,
+    legacyEntry,
+    `Link to a retired V2 entry: ${route}`
+  );
+  assert.match(
+    html,
+    /<button\b[^>]*data-command-trigger/,
+    `Missing reader search button: ${route}`
+  );
+  assert.match(
+    html,
+    /href="\/"[^>]*data-reader-home/,
+    `Missing way back to world: ${route}`
+  );
   const text = body
     .replace(
       /<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1>|<[^>]+>/g,
@@ -124,20 +160,48 @@ for (const route of baseline) {
 }
 
 assert.deepEqual(sitemapPaths, new Set(["/", ...articles]));
-for (const entry of ["about", "archives", "gallery", "tags", "search", "character", "posts/index.html"])
+for (const entry of [
+  "about",
+  "archives",
+  "gallery",
+  "tags",
+  "search",
+  "character",
+  "posts/index.html",
+])
   assert(!existsSync(join(dist, entry)), "Retired route in dist: " + entry);
-assert.deepEqual(new Set(filesIn(dist).filter(path => path.endsWith(".html")).map(path => path.slice(5))),
-  new Set(["index.html", "404.html", "slides/powerpoint-report/index.html",
-    ...articles.map(route => decodeURIComponent(route.slice(1)) + "index.html")]));
+assert.deepEqual(
+  new Set(
+    filesIn(dist)
+      .filter(path => path.endsWith(".html"))
+      .map(path => path.slice(5))
+  ),
+  new Set([
+    "index.html",
+    "404.html",
+    "slides/powerpoint-report/index.html",
+    ...articles.map(route => decodeURIComponent(route.slice(1)) + "index.html"),
+  ])
+);
 const missing = readFileSync(join(dist, "404.html"), "utf8");
 assert.match(missing, /<meta name="robots" content="noindex,/);
-assert.doesNotMatch(missing, /<meta name="(?:bingbot|googlebot)" content="index/);
+assert.doesNotMatch(
+  missing,
+  /<meta name="(?:bingbot|googlebot)" content="index/
+);
 assert.match(missing, /data-pixel-404/);
 assert.match(missing, /<button[^>]*data-command-trigger/);
 assert.doesNotMatch(missing, legacyEntry);
-assert.match(readFileSync(join(dist,"sitemap-index.xml"),"utf8"), /sitemap-0\.xml/);
-assert.match(readFileSync(join(dist,"robots.txt"),"utf8"), /Sitemap: https:\/\/yarrow\.ren\/sitemap-index\.xml/);
-assert(existsSync(join(dist,"pagefind/pagefind.js")));
+assert.equal(readFileSync(join(dist, "CNAME"), "utf8").trim(), "yarrow.ren");
+assert.match(
+  readFileSync(join(dist, "sitemap-index.xml"), "utf8"),
+  /sitemap-0\.xml/
+);
+assert.match(
+  readFileSync(join(dist, "robots.txt"), "utf8"),
+  /Sitemap: https:\/\/yarrow\.ren\/sitemap-index\.xml/
+);
+assert(existsSync(join(dist, "pagefind/pagefind.js")));
 
 for (const slug of mermaidPosts) {
   const body = contentOf(
@@ -171,35 +235,61 @@ assert.match(home, /<html\b[^>]*\blang="zh-CN"/);
 assert.match(home, /id="pixel-journey-root"/);
 assert.doesNotMatch(home, /id="avatar-wrapper"/);
 assert.doesNotMatch(home, legacyEntry, "Homepage links to a retired V2 entry");
-assert.match(home, /<button\b[^>]*data-command-trigger/, "Missing homepage search button");
+assert.match(
+  home,
+  /<button\b[^>]*data-command-trigger/,
+  "Missing homepage search button"
+);
 for (const id of ["bag", "gallery", "profile", "map", "book"]) {
-  assert(home.includes(`<dialog id="world-${id}"`), `Missing homepage ${id} dialog`);
+  assert(
+    home.includes(`<dialog id="world-${id}"`),
+    `Missing homepage ${id} dialog`
+  );
 }
 const backpackBytes = readFileSync(join(dist, "posts-index.json"));
 const backpack = JSON.parse(backpackBytes);
 assert.equal(backpack.length, 155);
-assert.deepEqual(backpack.map(post => new URL(post.url, "https://yarrow.ren").pathname).sort(), [...articles].sort());
-assert(backpack.some(post => post.featured), "The featured collection must be browsable");
+assert.deepEqual(
+  backpack.map(post => new URL(post.url, "https://yarrow.ren").pathname).sort(),
+  [...articles].sort()
+);
+assert(
+  backpack.some(post => post.featured),
+  "The featured collection must be browsable"
+);
 for (const post of backpack) {
   assert.equal(post.url, "/posts/" + post.slug + "/");
   assert.match(post.date, /^\d{4}-\d{2}-\d{2}$/);
   assert(post.title && post.summary && post.minutes >= 1);
   assert(Array.isArray(post.tags) && Array.isArray(post.categories));
   assert.equal(typeof post.featured, "boolean");
-  assert(post.outline.length <= 5 && post.outline.every(item => item.text && item.slug));
+  assert(
+    post.outline.length <= 5 &&
+      post.outline.every(item => item.text && item.slug)
+  );
 }
 assert.doesNotMatch(home, /(?:href|src)="[^"]*posts-index\.json/);
-process.stdout.write(`Verified ${backpack.length} lazy backpack entries, ${gzipSync(backpackBytes).length} gzip bytes.\n`);
+process.stdout.write(
+  `Verified ${backpack.length} lazy backpack entries, ${gzipSync(backpackBytes).length} gzip bytes.\n`
+);
 const galleryBytes = readFileSync(join(dist, "gallery-index.json"));
-assert.doesNotMatch(home, /(?:href|src)="[^"]*(?:gallery-index\.json|generated\/gallery\/|assets\/gallery\/)/);
-process.stdout.write(`Verified the lazy gallery catalog, ${gzipSync(galleryBytes).length} gzip bytes.\n`);
+assert.doesNotMatch(
+  home,
+  /(?:href|src)="[^"]*(?:gallery-index\.json|generated\/gallery\/|assets\/gallery\/)/
+);
+process.stdout.write(
+  `Verified the lazy gallery catalog, ${gzipSync(galleryBytes).length} gzip bytes.\n`
+);
 const readingSamples = [];
 for (const slug of ["jlpt-n5", "claude-code-memory"]) {
   const detail = readFileSync(join(dist, "posts", slug, "index.html"), "utf8");
   const minutes = detail.match(/\bdata-reading-minutes="(\d+)"/)?.[1];
   assert(Number(minutes) > 0, `Missing reading duration: ${slug}`);
-  assert.equal(String(backpack.find(post => post.slug === slug)?.minutes), minutes,
-    `Reading duration differs in the backpack: ${slug}`);
+  assert.equal(
+    String(backpack.find(post => post.slug === slug)?.minutes),
+    minutes,
+    `Reading duration differs in the backpack: ${slug}`
+  );
   readingSamples.push(`${slug} ${minutes} min`);
 }
 process.stdout.write(
@@ -217,7 +307,10 @@ assert.doesNotMatch(
 );
 assert.match(home, /<script\b[^>]*src="\/busuanzi-stats\.js/);
 
-for (const file of ["og.png", ...articles.map(route => decodeURIComponent(route.slice(1)) + "index.png")]) {
+for (const file of [
+  "og.png",
+  ...articles.map(route => decodeURIComponent(route.slice(1)) + "index.png"),
+]) {
   const png = readFileSync(join(dist, file));
   assert(
     png.length > 1000 &&
@@ -235,7 +328,10 @@ assert.equal([...rss.matchAll(/<item>/g)].length, 155);
 const hash = createHash("sha256")
   .update(articles.sort().join("\n"))
   .digest("hex");
-assert.equal(hash, "ae2bf8dd04f69ad57d8b85e4bc7dda9ac2fb06fed0654f2c62239444690e50db");
+assert.equal(
+  hash,
+  "ae2bf8dd04f69ad57d8b85e4bc7dda9ac2fb06fed0654f2c62239444690e50db"
+);
 process.stdout.write(
   `Verified ${articles.length} nonempty articles, all ${baseline.length} baseline URLs, and 3 rendered Mermaid SVGs.\n`
 );

@@ -59,6 +59,14 @@ jobs:
           restore-keys: |
             media-${{ runner.os }}-${{ runner.arch }}-${{ steps.media.outputs.recipe }}-
 
+      - name: Restore generated OG images
+        uses: actions/cache@v4
+        with:
+          path: .cache/og
+          key: og-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json', 'src/utils/generateOgImages.ts', 'src/assets/fonts/plus-jakarta-og-latin-700.ttf') }}-${{ hashFiles('src/data/blog/**', 'src/utils/og-templates/**', 'src/config.ts') }}
+          restore-keys: |
+            og-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json', 'src/utils/generateOgImages.ts', 'src/assets/fonts/plus-jakarta-og-latin-700.ttf') }}-
+
       - name: Install CJK and emoji fonts
         run: |
           sudo apt-get update

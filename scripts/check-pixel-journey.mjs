@@ -13,7 +13,10 @@ function watchGameResources() {
   window.journeyNavigation = [];
   document.addEventListener("pixel-journey:secret-navigate", event => {
     event.preventDefault();
-    window.journeyNavigation.push({ url: event.detail.url, time: performance.now() });
+    window.journeyNavigation.push({
+      url: event.detail.url,
+      time: performance.now(),
+    });
   });
   const layout = new PerformanceObserver(list => {
     for (const entry of list.getEntries())
@@ -33,7 +36,10 @@ function watchGameResources() {
         });
       }
       counts.set(signal, counts.get(signal) + 1);
-      if (this instanceof Element && this.matches(".pj-stage, [data-pixel-world]"))
+      if (
+        this instanceof Element &&
+        this.matches(".pj-stage, [data-pixel-world]")
+      )
         gameSignals.add(signal);
     }
     return nativeListen.call(this, type, listener, options);
@@ -63,7 +69,9 @@ function watchGameResources() {
   let drawings = 0;
   let holdGlow = false;
   let parkedFrame;
-  window.journeyHoldGlow = () => { holdGlow = true; };
+  window.journeyHoldGlow = () => {
+    holdGlow = true;
+  };
   window.journeyGlowHeld = () => !!parkedFrame;
   window.journeyReleaseGlow = () => {
     holdGlow = false;
@@ -74,7 +82,9 @@ function watchGameResources() {
     const drawFrame = time => {
       if (holdGlow && requests.has(id)) {
         const overlay = document.querySelector(".pj-secret-overlay");
-        if (Number(overlay?.style.getPropertyValue("--pj-glow-scale")) >= 0.13) {
+        if (
+          Number(overlay?.style.getPropertyValue("--pj-glow-scale")) >= 0.13
+        ) {
           parkedFrame = () => {
             if (requests.has(id)) raf(drawFrame);
           };
@@ -104,7 +114,8 @@ function watchGameResources() {
   window.journeyDraws = () => frameDraws;
   CanvasRenderingContext2D.prototype.drawImage = function (...args) {
     const [image, sx] = args;
-    const src = image instanceof HTMLImageElement ? image.src : darkSources.get(image);
+    const src =
+      image instanceof HTMLImageElement ? image.src : darkSources.get(image);
     if (this.canvas.closest(".pj-stage")) {
       drawings++;
       if (running) requests.add(running);
@@ -131,7 +142,13 @@ function watchGameResources() {
   });
 }
 
-export async function checkPixelJourney(page, routes, visit, width, artifactDir) {
+export async function checkPixelJourney(
+  page,
+  routes,
+  visit,
+  width,
+  artifactDir
+) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addInitScript(watchGameResources);
   await visit(page, routes.home + "?pixel-journey-review");
@@ -142,10 +159,14 @@ export async function checkPixelJourney(page, routes, visit, width, artifactDir)
     const image = el.getBoundingClientRect();
     const { scale, skyRows, height } = window.journeyGame.inspect().view;
     const worldTop = image.top + skyRows * scale;
-    return { height: area.height, scale, logicalHeight: height,
+    return {
+      height: area.height,
+      scale,
+      logicalHeight: height,
       top: Math.max(0, (area.top - worldTop) / scale),
       bottom: Math.max(0, (worldTop + 160 * scale - area.bottom) / scale),
-      cover: image.top <= area.top && image.bottom >= area.bottom };
+      cover: image.top <= area.top && image.bottom >= area.bottom,
+    };
   });
   assert(crop.cover, "The canvas covers the full stage without empty bands");
   assert.equal(crop.scale, width >= 1200 ? 3 : 2);
@@ -154,13 +175,27 @@ export async function checkPixelJourney(page, routes, visit, width, artifactDir)
   assert(crop.logicalHeight > 160);
   const backing = await surface.evaluate(el => {
     const ctx = el.getContext("2d");
-    return { height: el.height, scale: ctx.getTransform().a, smoothing: ctx.imageSmoothingEnabled };
+    return {
+      height: el.height,
+      scale: ctx.getTransform().a,
+      smoothing: ctx.imageSmoothingEnabled,
+    };
   });
-  assert.deepEqual(backing, { height: crop.logicalHeight * 2, scale: 2, smoothing: false });
-  await page.waitForFunction(() => window.journeyDraws().some(
-    ({ src, sourceWidth, drawWidth }) => src.endsWith("/characters/yarrow/sheet.png") &&
-      sourceWidth === 64 && drawWidth === 32
-  ));
+  assert.deepEqual(backing, {
+    height: crop.logicalHeight * 2,
+    scale: 2,
+    smoothing: false,
+  });
+  await page.waitForFunction(() =>
+    window
+      .journeyDraws()
+      .some(
+        ({ src, sourceWidth, drawWidth }) =>
+          src.endsWith("/characters/yarrow/sheet.png") &&
+          sourceWidth === 64 &&
+          drawWidth === 32
+      )
+  );
   await page.waitForFunction(
     () => performance.getEntriesByName("first-contentful-paint").length
   );
@@ -190,12 +225,21 @@ export async function checkPixelJourney(page, routes, visit, width, artifactDir)
   assert(startup.length >= 4);
   assert(
     startup.every(({ path }) =>
-      /\/(segments\/tokyo-east|characters\/yarrow|shared|gear|npcs\/(akiba-maid|salaryman))\//.test(path)
+      /\/(segments\/tokyo-east|characters\/yarrow|shared|gear|npcs\/(akiba-maid|salaryman))\//.test(
+        path
+      )
     )
   );
   assert(initial.assets.every(({ path }) => !path.endsWith(".json")));
-  for (const name of ["gear/umbrella.png", "npcs/akiba-maid/sheet.png", "npcs/salaryman/sheet.png"])
-    assert(startup.some(({ path }) => path.endsWith(name)), name + " was not prioritized");
+  for (const name of [
+    "gear/umbrella.png",
+    "npcs/akiba-maid/sheet.png",
+    "npcs/salaryman/sheet.png",
+  ])
+    assert(
+      startup.some(({ path }) => path.endsWith(name)),
+      name + " was not prioritized"
+    );
   const frame = await surface.evaluate(el => el.toDataURL());
   await page.keyboard.down("ArrowRight");
   try {
@@ -242,7 +286,12 @@ export async function checkPixelJourney(page, routes, visit, width, artifactDir)
   );
   assert.equal(await page.locator(".pj-stage[data-pixel-error]").count(), 0);
 
-  const upgrades = await checkJourneyUpgrades(page, surface, width, artifactDir);
+  const upgrades = await checkJourneyUpgrades(
+    page,
+    surface,
+    width,
+    artifactDir
+  );
 
   const snapshot = () => page.evaluate(() => window.journeyResources());
   await page.waitForFunction(() => window.journeyResources().raf === 1);
@@ -271,50 +320,111 @@ export async function checkPixelJourney(page, routes, visit, width, artifactDir)
   assert.equal(afterSwap.listeners, 0);
   assert.equal(afterSwap.intersection, 0);
   assert.equal(afterSwap.resize, 0);
-  return { ...initial, crop, startup, active, afterSwap, light, dark, upgrades };
+  return {
+    ...initial,
+    crop,
+    startup,
+    active,
+    afterSwap,
+    light,
+    dark,
+    upgrades,
+  };
 }
 
 async function captureSheets(directory) {
   const base = "public/pixel-journey/assets";
-  const manifest = JSON.parse(await readFile("src/lib/pixel-journey/manifest.json", "utf8"));
+  const manifest = JSON.parse(
+    await readFile("src/lib/pixel-journey/manifest.json", "utf8")
+  );
   const entries = Object.values(manifest.npcs);
   const matte = "#e0e5e4";
-  const crop = (file, box, scale = 6) => sharp(join(base, file)).extract(box)
-    .resize(box.width * scale, box.height * scale, { kernel: "nearest" }).flatten({ background: matte }).png().toBuffer();
+  const crop = (file, box, scale = 6) =>
+    sharp(join(base, file))
+      .extract(box)
+      .resize(box.width * scale, box.height * scale, { kernel: "nearest" })
+      .flatten({ background: matte })
+      .png()
+      .toBuffer();
   const { frameWidth, frameHeight, animations } = manifest.characters.yarrow;
   const { frameSize, sprite } = manifest.umbrella;
   const crouch = animations.crouch;
   const poseWidth = frameWidth * crouch.frames;
   const pose = await crop("characters/yarrow/sheet.png", {
-    left: 0, top: frameHeight * crouch.row, width: poseWidth, height: frameHeight,
+    left: 0,
+    top: frameHeight * crouch.row,
+    width: poseWidth,
+    height: frameHeight,
   });
-  const umbrella = await crop("gear/" + sprite, { left: 0, top: 0, width: frameSize * 2, height: frameSize }, 12);
-  await sharp({ create: {
-    width: poseWidth * 6 + frameSize * 24 + 32, height: frameHeight * 6 + 32,
-    channels: 3, background: matte,
-  } })
-    .composite([{ input: pose, left: 12, top: 16 }, { input: umbrella, left: poseWidth * 6 + 20, top: 16 }])
-    .png().toFile(join(directory, "yarrow-crouch-umbrella-6x.png"));
+  const umbrella = await crop(
+    "gear/" + sprite,
+    { left: 0, top: 0, width: frameSize * 2, height: frameSize },
+    12
+  );
+  await sharp({
+    create: {
+      width: poseWidth * 6 + frameSize * 24 + 32,
+      height: frameHeight * 6 + 32,
+      channels: 3,
+      background: matte,
+    },
+  })
+    .composite([
+      { input: pose, left: 12, top: 16 },
+      { input: umbrella, left: poseWidth * 6 + 20, top: 16 },
+    ])
+    .png()
+    .toFile(join(directory, "yarrow-crouch-umbrella-6x.png"));
   const tiles = [];
-  const strideX = Math.max(...entries.map(({ frameWidth, frames }) => frameWidth * frames)) * 6 + 20;
-  const strideY = Math.max(...entries.map(({ frameHeight }) => frameHeight)) * 6 + 34;
+  const strideX =
+    Math.max(...entries.map(({ frameWidth, frames }) => frameWidth * frames)) *
+      6 +
+    20;
+  const strideY =
+    Math.max(...entries.map(({ frameHeight }) => frameHeight)) * 6 + 34;
   for (const [index, config] of entries.entries()) {
-    const left = 12 + index % 2 * strideX;
+    const left = 12 + (index % 2) * strideX;
     const top = 12 + Math.floor(index / 2) * strideY;
     const file = "npcs/" + config.id + "/" + config.sprite;
-    tiles.push({ input: await crop(file, { left: 0, top: 0, width: config.frameWidth * config.frames,
-      height: config.frameHeight }), left, top: top + 22 });
-    const label = await sharp({ text: { text: `<span foreground="#263749">${config.label}  ${config.id}</span>`, font: "sans 12", rgba: true } }).png().toBuffer();
+    tiles.push({
+      input: await crop(file, {
+        left: 0,
+        top: 0,
+        width: config.frameWidth * config.frames,
+        height: config.frameHeight,
+      }),
+      left,
+      top: top + 22,
+    });
+    const label = await sharp({
+      text: {
+        text: `<span foreground="#263749">${config.label}  ${config.id}</span>`,
+        font: "sans 12",
+        rgba: true,
+      },
+    })
+      .png()
+      .toBuffer();
     tiles.push({ input: label, left, top });
   }
-  await sharp({ create: { width: strideX * 2 + 4, height: strideY * Math.ceil(entries.length / 2) + 14,
-    channels: 3, background: matte } })
-    .composite(tiles).png().toFile(join(directory, "four-cities-npcs-6x.png"));
+  await sharp({
+    create: {
+      width: strideX * 2 + 4,
+      height: strideY * Math.ceil(entries.length / 2) + 14,
+      channels: 3,
+      background: matte,
+    },
+  })
+    .composite(tiles)
+    .png()
+    .toFile(join(directory, "four-cities-npcs-6x.png"));
 }
 
 async function captureTowers(page, width, go, screenshot) {
   const disk = "public/pixel-journey/assets/segments";
-  const manifest = JSON.parse(await readFile("src/lib/pixel-journey/manifest.json", "utf8"));
+  const manifest = JSON.parse(
+    await readFile("src/lib/pixel-journey/manifest.json", "utf8")
+  );
   const towers = [
     ["tokyo-east", "skytree", 479, 9, 315, 560],
     ["tokyo-yokohama", "tokyo-tower", 124, 11, 219, 78],
@@ -325,38 +435,63 @@ async function captureTowers(page, width, go, screenshot) {
     const local = width >= 768 ? desktop : mobile;
     const theme = id === "kyoto" ? "dark" : "light";
     const { data } = await sharp(join(disk, id, "mid.png"))
-      .extract({ left: x, top: y, width: 1, height: 1 }).ensureAlpha().raw()
+      .extract({ left: x, top: y, width: 1, height: 1 })
+      .ensureAlpha()
+      .raw()
       .toBuffer({ resolveWithObject: true });
     assert.equal(data[3], 255, name + " tip exists in the atlas");
     const original = "#" + data.subarray(0, 3).toString("hex").toUpperCase();
-    const colorName = Object.keys(manifest.world.palette).find(key => manifest.world.palette[key] === original);
-    const mapped = theme === "dark" ? (manifest.world.themes.dark.remap[colorName] ?? original) : original;
+    const colorName = Object.keys(manifest.world.palette).find(
+      key => manifest.world.palette[key] === original
+    );
+    const mapped =
+      theme === "dark"
+        ? (manifest.world.themes.dark.remap[colorName] ?? original)
+        : original;
     const expected = [...Buffer.from(mapped.slice(1), "hex")];
     await go(id, local);
     await page.evaluate(theme => {
       if (document.documentElement.dataset.theme !== theme)
         document.dispatchEvent(new CustomEvent("yarrow:toggle-theme"));
     }, theme);
-    await page.waitForFunction(({ x, y, local, theme, expected }) => {
-      const game = window.journeyGame.inspect();
-      if (game.theme !== theme) return false;
-      const canvas = document.querySelector(".pj-stage canvas");
-      const stage = canvas.parentElement.getBoundingClientRect();
-      const box = canvas.getBoundingClientRect();
-      const { scale: zoom, skyRows } = game.view;
-      const dx = game.travelX - local + x - Math.round(game.offsets.mid);
-      const screenX = box.left + dx * zoom;
-      const screenY = box.top + (y + skyRows) * zoom;
-      if (screenX < stage.left || screenX + zoom > stage.right ||
-        screenY < stage.top || screenY + zoom > stage.bottom) return false;
-      for (const hud of document.querySelectorAll(".px-location, .px-utility, .px-cabinet")) {
-        const rect = hud.getBoundingClientRect();
-        if (screenX < rect.right && screenX + zoom > rect.left &&
-          screenY < rect.bottom && screenY + zoom > rect.top) return false;
-      }
-      const pixel = canvas.getContext("2d").getImageData(dx * 2, (y + skyRows) * 2, 1, 1).data;
-      return expected.every((channel, i) => pixel[i] === channel);
-    }, { x, y, local, theme, expected }, { timeout: 5000 });
+    await page.waitForFunction(
+      ({ x, y, local, theme, expected }) => {
+        const game = window.journeyGame.inspect();
+        if (game.theme !== theme) return false;
+        const canvas = document.querySelector(".pj-stage canvas");
+        const stage = canvas.parentElement.getBoundingClientRect();
+        const box = canvas.getBoundingClientRect();
+        const { scale: zoom, skyRows } = game.view;
+        const dx = game.travelX - local + x - Math.round(game.offsets.mid);
+        const screenX = box.left + dx * zoom;
+        const screenY = box.top + (y + skyRows) * zoom;
+        if (
+          screenX < stage.left ||
+          screenX + zoom > stage.right ||
+          screenY < stage.top ||
+          screenY + zoom > stage.bottom
+        )
+          return false;
+        for (const hud of document.querySelectorAll(
+          ".px-location, .px-utility, .px-cabinet"
+        )) {
+          const rect = hud.getBoundingClientRect();
+          if (
+            screenX < rect.right &&
+            screenX + zoom > rect.left &&
+            screenY < rect.bottom &&
+            screenY + zoom > rect.top
+          )
+            return false;
+        }
+        const pixel = canvas
+          .getContext("2d")
+          .getImageData(dx * 2, (y + skyRows) * 2, 1, 1).data;
+        return expected.every((channel, i) => pixel[i] === channel);
+      },
+      { x, y, local, theme, expected },
+      { timeout: 5000 }
+    );
     await screenshot(name);
     if (id === "kyoto" && width >= 768) {
       await go(id, 480);
@@ -369,9 +504,13 @@ async function captureTowers(page, width, go, screenshot) {
 async function checkJourneyUpgrades(page, surface, width, directory) {
   const wait = (predicate, value) => page.waitForFunction(predicate, value);
   const inspect = () => page.evaluate(() => window.journeyGame.inspect());
-  const go = (id, x) => page.evaluate(({ id, x }) => window.journeyGame.jumpTo(id, x), { id, x });
-  const setWeather = mode => page.evaluate(mode => window.journeyGame.setWeather(mode), mode);
-  const screenshot = name => directory && page.screenshot({ path: join(directory, name + "-" + width + ".png") });
+  const go = (id, x) =>
+    page.evaluate(({ id, x }) => window.journeyGame.jumpTo(id, x), { id, x });
+  const setWeather = mode =>
+    page.evaluate(mode => window.journeyGame.setWeather(mode), mode);
+  const screenshot = name =>
+    directory &&
+    page.screenshot({ path: join(directory, name + "-" + width + ".png") });
   const touch = width < 640;
   if (directory && !touch) await captureSheets(directory);
   await wait(() => !!window.journeyGame);
@@ -387,7 +526,12 @@ async function checkJourneyUpgrades(page, surface, width, directory) {
   const crouched = await inspect();
   await page.keyboard.down("ArrowRight");
   assert.equal(await page.evaluate(() => scrollY), 0);
-  await wait(x => window.journeyGame.inspect().crouched && window.journeyGame.inspect().x === x, crouched.x);
+  await wait(
+    x =>
+      window.journeyGame.inspect().crouched &&
+      window.journeyGame.inspect().x === x,
+    crouched.x
+  );
   await setWeather("rain");
   await wait(() => window.journeyGame.inspect().umbrella?.pose === "crouch");
   const crouchedUmbrella = (await inspect()).umbrella;
@@ -395,16 +539,39 @@ async function checkJourneyUpgrades(page, surface, width, directory) {
   await page.keyboard.up("ArrowDown");
   await wait(() => window.journeyGame.inspect().umbrella?.pose === "idle");
   assert.ok(crouchedUmbrella.y > (await inspect()).umbrella.y);
-  await wait(() => window.journeyDraws().some(({ src, sx, sourceWidth, drawWidth }) =>
-    src.endsWith("/gear/umbrella.png") && sx === 0 && sourceWidth === 24 && drawWidth === 24));
+  await wait(() =>
+    window
+      .journeyDraws()
+      .some(
+        ({ src, sx, sourceWidth, drawWidth }) =>
+          src.endsWith("/gear/umbrella.png") &&
+          sx === 0 &&
+          sourceWidth === 24 &&
+          drawWidth === 24
+      )
+  );
   await screenshot("rain-umbrella");
   await setWeather("snow");
-  await wait(() => window.journeyGame.inspect().umbrella?.weather === "snow" &&
-    window.journeyDraws().some(({ src, sx, sourceWidth, drawWidth }) =>
-      src.endsWith("/gear/umbrella.png") && sx === 24 && sourceWidth === 24 && drawWidth === 24));
+  await wait(
+    () =>
+      window.journeyGame.inspect().umbrella?.weather === "snow" &&
+      window
+        .journeyDraws()
+        .some(
+          ({ src, sx, sourceWidth, drawWidth }) =>
+            src.endsWith("/gear/umbrella.png") &&
+            sx === 24 &&
+            sourceWidth === 24 &&
+            drawWidth === 24
+        )
+  );
   await setWeather("clear");
   await wait(() => !window.journeyGame.inspect().umbrella);
-  await wait(() => window.journeyGame.inspect().npcs.some(npc => npc.id === "salaryman" && npc.y === 137));
+  await wait(() =>
+    window.journeyGame
+      .inspect()
+      .npcs.some(npc => npc.id === "salaryman" && npc.y === 137)
+  );
   await screenshot(touch ? "mobile-dpad" : "tokyo-npcs");
 
   await page.locator(touch ? ".px-pocket-brand" : ".px-location").click();
@@ -419,24 +586,58 @@ async function checkJourneyUpgrades(page, surface, width, directory) {
   assert.equal((await inspect()).focused, false);
 
   if (touch) {
-    assert.deepEqual(await surface.evaluate(el => [
-      el.parentElement.scrollTop, el.closest(".pixel-hero-stage").scrollTop,
-    ]), [0, 0], "Canvas focus keeps both clipping containers at their original offsets");
-    const buttons = await page.locator(".px-pocket-controls button").evaluateAll(elements => elements.map(button => {
-      const box = button.getBoundingClientRect();
-      const stage = document.querySelector(".pj-stage").getBoundingClientRect();
-      return { direction: button.dataset.action, dpad: !!button.closest(".px-dpad"),
-        w: box.width, h: box.height, x: box.left, y: box.top,
-        belowStage: box.top >= stage.bottom };
-    }));
+    assert.deepEqual(
+      await surface.evaluate(el => [
+        el.parentElement.scrollTop,
+        el.closest(".pixel-hero-stage").scrollTop,
+      ]),
+      [0, 0],
+      "Canvas focus keeps both clipping containers at their original offsets"
+    );
+    const buttons = await page
+      .locator(".px-pocket-controls button")
+      .evaluateAll(elements =>
+        elements.map(button => {
+          const box = button.getBoundingClientRect();
+          const stage = document
+            .querySelector(".pj-stage")
+            .getBoundingClientRect();
+          return {
+            direction: button.dataset.action,
+            dpad: !!button.closest(".px-dpad"),
+            w: box.width,
+            h: box.height,
+            x: box.left,
+            y: box.top,
+            belowStage: box.top >= stage.bottom,
+          };
+        })
+      );
     assert.equal(buttons.length, 6);
-    assert(buttons.every(({ w, h, dpad, belowStage }) =>
-      belowStage && w >= (dpad ? 44 : 48) && h >= (dpad ? 44 : 48)));
-    const byDirection = Object.fromEntries(buttons.filter(({ dpad }) => dpad).map(button => [button.direction, button]));
-    assert(byDirection.left.x < byDirection.down.x && byDirection.down.x < byDirection.right.x);
-    assert(byDirection.up.y < byDirection.left.y && byDirection.left.y < byDirection.down.y);
+    assert(
+      buttons.every(
+        ({ w, h, dpad, belowStage }) =>
+          belowStage && w >= (dpad ? 44 : 48) && h >= (dpad ? 44 : 48)
+      )
+    );
+    const byDirection = Object.fromEntries(
+      buttons
+        .filter(({ dpad }) => dpad)
+        .map(button => [button.direction, button])
+    );
+    assert(
+      byDirection.left.x < byDirection.down.x &&
+        byDirection.down.x < byDirection.right.x
+    );
+    assert(
+      byDirection.up.y < byDirection.left.y &&
+        byDirection.left.y < byDirection.down.y
+    );
     assert.equal(byDirection.up.x, byDirection.down.x);
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      390
+    );
   }
 
   const cities = [
@@ -453,14 +654,34 @@ async function checkJourneyUpgrades(page, surface, width, directory) {
       if (document.documentElement.dataset.theme !== theme)
         document.dispatchEvent(new CustomEvent("yarrow:toggle-theme"));
     }, theme);
-    await wait(({ ids, theme }) => {
-      const state = window.journeyGame.inspect();
-      const draws = window.journeyDraws();
-      const hero = draws.findIndex(({ src }) => src.endsWith("/characters/yarrow/sheet.png"));
-      return ids.every(id => state.npcs.some(npc => npc.id === id && (npc.y === state.groundY - 3 || (id.startsWith("kimono-") && npc.y === state.groundY - 6)) &&
-        npc.lantern === (theme === "dark")) && draws.slice(0, hero).some(({ src, sourceWidth, drawWidth }) =>
-          src.endsWith("/npcs/" + id + "/sheet.png") && sourceWidth === 64 && drawWidth === 32));
-    }, { ids, theme });
+    await wait(
+      ({ ids, theme }) => {
+        const state = window.journeyGame.inspect();
+        const draws = window.journeyDraws();
+        const hero = draws.findIndex(({ src }) =>
+          src.endsWith("/characters/yarrow/sheet.png")
+        );
+        return ids.every(
+          id =>
+            state.npcs.some(
+              npc =>
+                npc.id === id &&
+                (npc.y === state.groundY - 3 ||
+                  (id.startsWith("kimono-") && npc.y === state.groundY - 6)) &&
+                npc.lantern === (theme === "dark")
+            ) &&
+            draws
+              .slice(0, hero)
+              .some(
+                ({ src, sourceWidth, drawWidth }) =>
+                  src.endsWith("/npcs/" + id + "/sheet.png") &&
+                  sourceWidth === 64 &&
+                  drawWidth === 32
+              )
+        );
+      },
+      { ids, theme }
+    );
     observed[id] = (await inspect()).npcs;
     if (id === "kyoto") await screenshot("kyoto-npc-lanterns");
     if (id === "tokyo-yokohama") await screenshot("yokohama-npc");
@@ -483,10 +704,16 @@ async function checkJourneyUpgrades(page, surface, width, directory) {
     await page.keyboard.down("w");
     await wait(() => window.journeyGame.inspect().airJumpUsed);
     await page.keyboard.down("ArrowRight");
-    await page.waitForFunction(() => window.journeyGame.inspect().npcs.some(({ flash }) => flash), null, { timeout: 2500 });
+    await page.waitForFunction(
+      () => window.journeyGame.inspect().npcs.some(({ flash }) => flash),
+      null,
+      { timeout: 2500 }
+    );
     await page.keyboard.up("ArrowRight");
     await page.keyboard.up("w");
-    await wait(() => window.journeyGame.inspect().npcs.every(({ flash }) => !flash));
+    await wait(() =>
+      window.journeyGame.inspect().npcs.every(({ flash }) => !flash)
+    );
   }
   await go("tokyo-east");
   await surface.focus();
@@ -515,11 +742,17 @@ async function checkJourneyUpgrades(page, surface, width, directory) {
     return !grounded && vy >= 0;
   });
   const secondApex = await inspect();
-  assert.ok(secondApex.y < firstApex - 12 && secondApex.y >= secondApex.frameHeight);
+  assert.ok(
+    secondApex.y < firstApex - 12 && secondApex.y >= secondApex.frameHeight
+  );
   await page.keyboard.up("w");
   await page.keyboard.press("Space");
   assert.ok((await inspect()).vy >= 0, "a third jump fired");
-  await wait(() => window.journeyGame.inspect().grounded && !window.journeyGame.inspect().airJumpUsed);
+  await wait(
+    () =>
+      window.journeyGame.inspect().grounded &&
+      !window.journeyGame.inspect().airJumpUsed
+  );
 
   await setWeather("rain");
   await wait(() => window.journeyGame.inspect().umbrella?.weather === "rain");
@@ -527,18 +760,52 @@ async function checkJourneyUpgrades(page, surface, width, directory) {
   await page.keyboard.down("Space");
   await wait(() => window.journeyGame.inspect().umbrella?.pose === "jump");
   await page.keyboard.up("Space");
-  await wait(() => window.journeyGame.inspect().grounded && window.journeyGame.inspect().particles === 3);
+  await wait(
+    () =>
+      window.journeyGame.inspect().grounded &&
+      window.journeyGame.inspect().particles === 3
+  );
 
   if (!touch) {
     await surface.click();
-    await wait(() => window.journeyGame.inspect().focused && !window.journeyGame.inspect().auto);
-    await wait(() => !window.journeyGame.inspect().focused && window.journeyGame.inspect().auto);
+    await wait(
+      () =>
+        window.journeyGame.inspect().focused &&
+        !window.journeyGame.inspect().auto
+    );
+    await wait(
+      () =>
+        !window.journeyGame.inspect().focused &&
+        window.journeyGame.inspect().auto
+    );
   }
 
-  const arrows = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight"];
-  const controllerButtons = ["up", "up", "down", "down", "left", "right", "left", "right"];
+  const arrows = [
+    "ArrowUp",
+    "ArrowUp",
+    "ArrowDown",
+    "ArrowDown",
+    "ArrowLeft",
+    "ArrowRight",
+    "ArrowLeft",
+    "ArrowRight",
+  ];
+  const controllerButtons = [
+    "up",
+    "up",
+    "down",
+    "down",
+    "left",
+    "right",
+    "left",
+    "right",
+  ];
   const cdp = touch ? await page.context().newCDPSession(page) : undefined;
-  if (cdp) await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
+  if (cdp)
+    await cdp.send("Emulation.setTouchEmulationEnabled", {
+      enabled: true,
+      maxTouchPoints: 1,
+    });
   async function enterSecret() {
     await go("tokyo-east");
     if (!cdp) {
@@ -547,15 +814,22 @@ async function checkJourneyUpgrades(page, surface, width, directory) {
       return;
     }
     for (const direction of controllerButtons) {
-      const box = await page.locator('.px-dpad [data-action="' + direction + '"]').boundingBox();
+      const box = await page
+        .locator('.px-dpad [data-action="' + direction + '"]')
+        .boundingBox();
       await cdp.send("Input.dispatchTouchEvent", {
-        type: "touchStart", touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
+        type: "touchStart",
+        touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
       });
-      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchEnd",
+        touchPoints: [],
+      });
     }
   }
 
-  const capture = directory && (cdp || await page.context().newCDPSession(page));
+  const capture =
+    directory && (cdp || (await page.context().newCDPSession(page)));
   await page.evaluate(() => document.fonts.ready.then(() => {}));
   if (capture) await page.evaluate(() => window.journeyHoldGlow());
   await enterSecret();
@@ -566,18 +840,35 @@ async function checkJourneyUpgrades(page, surface, width, directory) {
   const glow = await overlay.evaluate(el => {
     const bounds = el.getBoundingClientRect();
     const css = getComputedStyle(el);
-    return { full: bounds.width === innerWidth && bounds.height === innerHeight && bounds.left === 0 &&
-      bounds.top === 0, depth: css.zIndex, pointer: css.pointerEvents, reduced: el.hasAttribute("data-reduced") };
+    return {
+      full:
+        bounds.width === innerWidth &&
+        bounds.height === innerHeight &&
+        bounds.left === 0 &&
+        bounds.top === 0,
+      depth: css.zIndex,
+      pointer: css.pointerEvents,
+      reduced: el.hasAttribute("data-reduced"),
+    };
   });
-  assert.deepEqual(glow, { full: true, depth: "9999", pointer: "none", reduced: false });
+  assert.deepEqual(glow, {
+    full: true,
+    depth: "9999",
+    pointer: "none",
+    reduced: false,
+  });
   const flight = await inspect();
   assert.ok(!flight.umbrella && flight.y < flight.groundY - 30);
   if (capture) {
     await wait(() => window.journeyGlowHeld());
-    const { data } = await capture.send("Page.captureScreenshot", { format: "png" })
+    const { data } = await capture
+      .send("Page.captureScreenshot", { format: "png" })
       .finally(() => page.evaluate(() => window.journeyReleaseGlow()));
     const image = Buffer.from(data, "base64");
-    assert.ok((await sharp(image).stats()).entropy > 1, "flight evidence missed the scene");
+    assert.ok(
+      (await sharp(image).stats()).entropy > 1,
+      "flight evidence missed the scene"
+    );
     await writeFile(join(directory, "secret-flight-" + width + ".png"), image);
   }
   await wait(() => window.journeyNavigation.length === 1);
@@ -585,7 +876,11 @@ async function checkJourneyUpgrades(page, surface, width, directory) {
   assert.equal(navigation.url, "https://nohentai.com");
   const duration = navigation.time - triggered;
   assert.ok(duration >= 2000 && duration < 2850, "flight duration " + duration);
-  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+  await page.evaluate(() =>
+    window.dispatchEvent(
+      new PageTransitionEvent("pageshow", { persisted: true })
+    )
+  );
   assert.equal(await overlay.count(), 0);
   assert.ok((await inspect()).grounded && !(await inspect()).flight);
 
@@ -598,26 +893,57 @@ async function checkJourneyUpgrades(page, surface, width, directory) {
     const reducedFlight = await inspect();
     assert.equal(reducedFlight.y, reducedFlight.groundY);
     await wait(() => window.journeyNavigation.length === 2);
-    const reducedDuration = await page.evaluate(start => window.journeyNavigation[1].time - start, reducedStart);
-    assert.ok(reducedDuration >= 480 && reducedDuration < 1000, "reduced flight duration " + reducedDuration);
-    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+    const reducedDuration = await page.evaluate(
+      start => window.journeyNavigation[1].time - start,
+      reducedStart
+    );
+    assert.ok(
+      reducedDuration >= 480 && reducedDuration < 1000,
+      "reduced flight duration " + reducedDuration
+    );
+    await page.evaluate(() =>
+      window.dispatchEvent(
+        new PageTransitionEvent("pageshow", { persisted: true })
+      )
+    );
   }
 
   // Exercise the cache lifecycle separately from the direct reset above.
   await enterSecret();
   await overlay.waitFor();
   const unloaded = await page.evaluate(() => {
-    window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
+    window.dispatchEvent(
+      new PageTransitionEvent("pagehide", { persisted: true })
+    );
     return window.journeyResources();
   });
-  assert.deepEqual([unloaded.raf, unloaded.listeners, unloaded.intersection, unloaded.resize], [0, 0, 0, 0]);
+  assert.deepEqual(
+    [unloaded.raf, unloaded.listeners, unloaded.intersection, unloaded.resize],
+    [0, 0, 0, 0]
+  );
   assert.equal(await overlay.count(), 0);
-  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
-  await wait(() => !window.journeyGame.inspect().destroyed && !!document.querySelector(".pj-stage"));
+  await page.evaluate(() =>
+    window.dispatchEvent(
+      new PageTransitionEvent("pageshow", { persisted: true })
+    )
+  );
+  await wait(
+    () =>
+      !window.journeyGame.inspect().destroyed &&
+      !!document.querySelector(".pj-stage")
+  );
   assert.ok((await inspect()).grounded);
   await enterSecret();
   await overlay.waitFor();
-  return { firstApex, secondApex: secondApex.y, observed, towers, glow, navigation, unloaded };
+  return {
+    firstApex,
+    secondApex: secondApex.y,
+    observed,
+    towers,
+    glow,
+    navigation,
+    unloaded,
+  };
 }
 
 export async function checkDeferredAnalytics(page, routes, visit) {
@@ -626,9 +952,10 @@ export async function checkDeferredAnalytics(page, routes, visit) {
       window.analyticsPageLoad = location.pathname + location.search;
     });
   });
-  const waitForPageLoad = () => page.waitForFunction(() =>
-    window.analyticsPageLoad === location.pathname + location.search
-  );
+  const waitForPageLoad = () =>
+    page.waitForFunction(
+      () => window.analyticsPageLoad === location.pathname + location.search
+    );
   const requests = { ga4: 0, counts: 0 };
   const count = request => {
     const url = new URL(request.url());
@@ -649,7 +976,11 @@ export async function checkDeferredAnalytics(page, routes, visit) {
       page.waitForRequest(/busuanzi\.ibruce\.info\/busuanzi/),
       page.keyboard.press("Shift"),
     ]);
-    const open = id => page.locator(`[data-world-open="${id}"]`).filter({ visible: true }).click();
+    const open = id =>
+      page
+        .locator(`[data-world-open="${id}"]`)
+        .filter({ visible: true })
+        .click();
     await open("world-profile");
     await page.locator("#busuanzi-stats").waitFor();
     assert.deepEqual(requests, { ga4: 1, counts: 1 });
@@ -691,7 +1022,14 @@ export async function checkDeferredAnalytics(page, routes, visit) {
   }
 }
 
-export async function checkWorldHud(page, routes, visit, width, height, capture) {
+export async function checkWorldHud(
+  page,
+  routes,
+  visit,
+  width,
+  height,
+  capture
+) {
   const mobile = width < 768;
   const key = "yarrow:pixel-rpg-v3";
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -705,7 +1043,8 @@ export async function checkWorldHud(page, routes, visit, width, height, capture)
     };
   });
   const inspect = () => page.evaluate(() => window.journeyGame.inspect());
-  const open = id => page.locator(`[data-world-open="${id}"]`).filter({ visible: true });
+  const open = id =>
+    page.locator(`[data-world-open="${id}"]`).filter({ visible: true });
   const world = routes.home + "?pixel-journey-review";
   await visit(page, world);
   await page.locator(canvas).waitFor();
@@ -713,30 +1052,75 @@ export async function checkWorldHud(page, routes, visit, width, height, capture)
   await page.evaluate(() => document.fonts.ready);
   const geometry = await page.evaluate(() => {
     const { skyRows, scale } = window.journeyGame.inspect().view;
-    const main = document.querySelector("[data-pixel-world]").getBoundingClientRect();
-    const stage = document.querySelector("#pixel-journey-root").getBoundingClientRect();
-    const image = document.querySelector(".pj-stage canvas").getBoundingClientRect();
+    const main = document
+      .querySelector("[data-pixel-world]")
+      .getBoundingClientRect();
+    const stage = document
+      .querySelector("#pixel-journey-root")
+      .getBoundingClientRect();
+    const image = document
+      .querySelector(".pj-stage canvas")
+      .getBoundingClientRect();
     const dock = document.querySelector(".px-cabinet").getBoundingClientRect();
-    const topTools = document.querySelector(".px-location").getBoundingClientRect();
+    const topTools = document
+      .querySelector(".px-location")
+      .getBoundingClientRect();
     return {
-      width: main.width, height: main.height, scrollWidth: document.documentElement.scrollWidth,
-      scrollHeight: document.documentElement.scrollHeight, stageTop: stage.top,
-      stageBottom: stage.bottom, dockTop: dock.top, toolsBottom: topTools.bottom, scale,
+      width: main.width,
+      height: main.height,
+      scrollWidth: document.documentElement.scrollWidth,
+      scrollHeight: document.documentElement.scrollHeight,
+      stageTop: stage.top,
+      stageBottom: stage.bottom,
+      dockTop: dock.top,
+      toolsBottom: topTools.bottom,
+      scale,
       worldTop: image.top + skyRows * scale,
       worldBottom: image.top + (160 + skyRows) * scale,
       feet: image.top + (140 + skyRows) * scale,
       cls: window.journeyCLS,
     };
   });
-  assert.deepEqual([geometry.width, geometry.height, geometry.scrollWidth, geometry.scrollHeight], [width, height, width, height]);
+  assert.deepEqual(
+    [
+      geometry.width,
+      geometry.height,
+      geometry.scrollWidth,
+      geometry.scrollHeight,
+    ],
+    [width, height, width, height]
+  );
   assert.equal(geometry.cls, 0);
   assert.equal(geometry.scale, mobile ? 2 : 3);
-  assert(geometry.worldTop >= geometry.stageTop && geometry.worldBottom <= geometry.stageBottom);
+  assert(
+    geometry.worldTop >= geometry.stageTop &&
+      geometry.worldBottom <= geometry.stageBottom
+  );
   if (mobile) assert(geometry.dockTop >= geometry.stageBottom);
-  else assert(geometry.feet < geometry.dockTop && geometry.worldTop + 9 * geometry.scale > geometry.toolsBottom);
-  assert.equal(await page.evaluate(() => window.worldTones), 0, "Sound starts muted");
+  else
+    assert(
+      geometry.feet < geometry.dockTop &&
+        geometry.worldTop + 9 * geometry.scale > geometry.toolsBottom
+    );
+  assert.equal(
+    await page.evaluate(() => window.worldTones),
+    0,
+    "Sound starts muted"
+  );
   if (mobile) {
     const crouch = page.locator('[data-world-ability][data-action="down"]');
+    const jump = page.locator('[data-world-ability][data-action="up"]');
+    for (const [button, label] of [
+      [jump, "跳跃"],
+      [crouch, "下蹲"],
+    ]) {
+      assert.equal(await button.getAttribute("aria-label"), label);
+      assert.equal((await button.textContent()).trim(), "");
+      assert.equal(
+        (await button.locator('svg[aria-hidden="true"] path').count()) > 0,
+        true
+      );
+    }
     const box = await crouch.boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
@@ -747,7 +1131,6 @@ export async function checkWorldHud(page, routes, visit, width, height, capture)
       await page.mouse.up();
     }
     await page.waitForFunction(() => !window.journeyGame.inspect().crouched);
-    const jump = page.locator('[data-world-ability][data-action="up"]');
     await jump.click();
     await page.waitForFunction(() => !window.journeyGame.inspect().grounded);
     await jump.click();
@@ -759,26 +1142,59 @@ export async function checkWorldHud(page, routes, visit, width, height, capture)
   }
 
   for (const theme of ["light", "dark"]) {
-    if (theme === "dark") await page.locator("[data-theme-toggle]").filter({ visible: true }).click();
+    if (theme === "dark")
+      await page
+        .locator("[data-theme-toggle]")
+        .filter({ visible: true })
+        .click();
     await page.locator(`.pj-stage[data-theme="${theme}"]`).waitFor();
-    await page.waitForFunction(() => window.journeyDraws().some(({ src }) => src.includes("/segments/tokyo-east/mid.png")));
+    if (mobile) {
+      const toggle = page.locator(".px-pocket-theme");
+      const { width, height } = await toggle.boundingBox();
+      assert.deepEqual([width, height], [44, 44]);
+      const icon = toggle.locator(".px-icon").filter({ visible: true });
+      assert.equal(await icon.count(), 1);
+      const asset = theme === "light" ? "moon" : "sun";
+      assert(
+        (
+          await icon.evaluate(el => getComputedStyle(el).backgroundImage)
+        ).includes(`/pixel-journey/ui/${asset}.png`)
+      );
+    }
+    await page.waitForFunction(() =>
+      window
+        .journeyDraws()
+        .some(({ src }) => src.includes("/segments/tokyo-east/mid.png"))
+    );
     const sky = await page.evaluate(() => {
       const { skyRows } = window.journeyGame.inspect().view;
       const canvas = document.querySelector(".pj-stage canvas");
       const ctx = canvas.getContext("2d");
       const base = y => {
         const colors = new Map();
-        for (const rgb of ctx.getImageData(0, y * 2, canvas.width, 1).data.reduce((rows, _, i, bytes) => {
-          if (i % 8 === 0) rows.push([...bytes.slice(i, i + 3)].join(","));
-          return rows;
-        }, [])) colors.set(rgb, (colors.get(rgb) ?? 0) + 1);
-        return [...colors].sort((a, b) => b[1] - a[1])[0][0].split(",").map(Number);
+        for (const rgb of ctx
+          .getImageData(0, y * 2, canvas.width, 1)
+          .data.reduce((rows, _, i, bytes) => {
+            if (i % 8 === 0) rows.push([...bytes.slice(i, i + 3)].join(","));
+            return rows;
+          }, []))
+          colors.set(rgb, (colors.get(rgb) ?? 0) + 1);
+        return [...colors]
+          .sort((a, b) => b[1] - a[1])[0][0]
+          .split(",")
+          .map(Number);
       };
       return [base(skyRows - 1), base(skyRows), base(skyRows + 1)];
     });
-    assert.deepEqual(sky[0], sky[1], "Extended and original sky meet on the same RGB row");
+    assert.deepEqual(
+      sky[0],
+      sky[1],
+      "Extended and original sky meet on the same RGB row"
+    );
     assert(sky[1].every((channel, i) => Math.abs(channel - sky[2][i]) <= 2));
-    await capture?.(`world-${width}x${height}-${theme === "dark" ? "night" : "day"}.png`);
+    await capture?.(
+      `world-${width}x${height}-${theme === "dark" ? "night" : "day"}.png`
+    );
   }
 
   const map = page.locator("#world-map");
@@ -791,7 +1207,13 @@ export async function checkWorldHud(page, routes, visit, width, height, capture)
   assert.equal((await inspect()).x, x);
   for (let i = 0; i < 12; i++) {
     await page.keyboard.press("Tab");
-    assert(await map.evaluate(el => el.contains(document.activeElement) || document.activeElement === document.body));
+    assert(
+      await map.evaluate(
+        el =>
+          el.contains(document.activeElement) ||
+          document.activeElement === document.body
+      )
+    );
   }
   if (width !== 1288) await capture?.(`world-map-${width}.png`);
   await page.keyboard.press("Escape");
@@ -810,32 +1232,46 @@ export async function checkWorldHud(page, routes, visit, width, height, capture)
 
   if (width === 1288) return geometry;
   await mapButton.click();
-  const audio = page.locator("[data-world-sound]").filter({ visible: true }).last();
+  const audio = page
+    .locator("[data-world-sound]")
+    .filter({ visible: true })
+    .last();
   await audio.click();
   assert.equal(await audio.getAttribute("aria-pressed"), "true");
   await page.locator('#world-map [data-world-weather="rain"]').click();
   assert.equal((await inspect()).weather.target, "rain");
   for (const city of ["tokyo-yokohama", "osaka", "tokyo-east", "kyoto"]) {
     await page.locator(`[data-world-teleport="${city}"]`).click();
-    await page.waitForFunction(id => window.journeyGame.inspect().zone?.id === id, city);
+    await page.waitForFunction(
+      id => window.journeyGame.inspect().zone?.id === id,
+      city
+    );
     await map.waitFor({ state: "hidden" });
     if (city !== "kyoto") await mapButton.click();
   }
-  await page.waitForFunction(() => window.journeyGame.inspect().umbrella?.weather === "rain");
+  await page.waitForFunction(
+    () => window.journeyGame.inspect().umbrella?.weather === "rain"
+  );
   await page.locator(canvas).focus();
   await page.keyboard.press("Space");
-  await page.waitForFunction(() => window.worldTones > 0, null, { timeout: 4000 });
+  await page.waitForFunction(() => window.worldTones > 0, null, {
+    timeout: 4000,
+  });
   await page.waitForFunction(() => window.journeyGame.inspect().grounded);
 
   // Trigger the existing drop and reach its actual world coordinate.
-  await page.waitForFunction(() => window.journeyGame.inspect().drops !== undefined);
+  await page.waitForFunction(
+    () => window.journeyGame.inspect().drops !== undefined
+  );
   assert(await page.evaluate(() => window.journeyGame.dropOnce()));
   const before = await inspect();
   const drop = before.drops.active[0];
   const direction = drop.x > before.travelX ? "ArrowRight" : "ArrowLeft";
   await page.keyboard.down(direction);
   try {
-    await page.waitForFunction(() => window.journeyGame.inspect().drops.collected === 1);
+    await page.waitForFunction(
+      () => window.journeyGame.inspect().drops.collected === 1
+    );
   } finally {
     await page.keyboard.up(direction);
   }
@@ -850,31 +1286,58 @@ export async function checkWorldHud(page, routes, visit, width, height, capture)
   await open("world-profile").click();
   const profile = page.locator('[data-travel-panel="profile"]');
   await profile.waitFor();
-  assert.equal(await profile.locator('[data-collected="true"]').getAttribute("data-world-item"), drop.id);
-  assert.equal(await profile.locator("[data-world-count]").textContent(), "1/16");
+  assert.equal(
+    await profile
+      .locator('[data-collected="true"]')
+      .getAttribute("data-world-item"),
+    drop.id
+  );
+  assert.equal(
+    await profile.locator("[data-world-count]").textContent(),
+    "1/16"
+  );
   await page.keyboard.press("Escape");
-  const audioResources = await page.evaluate(() =>
-    performance.getEntriesByType("resource").filter(({ name }) =>
-      /\.(mp3|wav|ogg|m4a|aac)(\?|$)/i.test(name)
-    ).length
+  const audioResources = await page.evaluate(
+    () =>
+      performance
+        .getEntriesByType("resource")
+        .filter(({ name }) => /\.(mp3|wav|ogg|m4a|aac)(\?|$)/i.test(name))
+        .length
   );
   assert.equal(audioResources, 0);
   const toneCount = await page.evaluate(() => window.worldTones);
-  const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
+  const saved = await page.evaluate(
+    key => JSON.parse(localStorage.getItem(key)),
+    key
+  );
   assert.deepEqual(saved, { zone: "kyoto", collected: [drop.id], sound: true });
   await visit(page, world);
   await page.locator(canvas).waitFor();
-  await page.waitForFunction(() => window.journeyGame.inspect().zone?.id === "kyoto");
+  await page.waitForFunction(
+    () => window.journeyGame.inspect().zone?.id === "kyoto"
+  );
   await open("world-book").click();
-  assert.equal(await book.locator('[data-collected="true"]').getAttribute("data-world-item"), drop.id);
+  assert.equal(
+    await book
+      .locator('[data-collected="true"]')
+      .getAttribute("data-world-item"),
+    drop.id
+  );
   await page.keyboard.press("Escape");
   await mapButton.click();
-  assert.equal(await page.locator("[data-world-sound]").filter({ visible: true }).last().getAttribute("aria-pressed"), "true");
+  assert.equal(
+    await page
+      .locator("[data-world-sound]")
+      .filter({ visible: true })
+      .last()
+      .getAttribute("aria-pressed"),
+    "true"
+  );
   await map.locator('button[type="submit"]').click();
   for (const [id, link] of [
-    ["bag", '[data-bag-query]'],
-    ["gallery", '[data-gallery-album]'],
-    ["profile", '[data-profile-figure]'],
+    ["bag", "[data-bag-query]"],
+    ["gallery", "[data-gallery-album]"],
+    ["profile", "[data-profile-figure]"],
   ]) {
     await open("world-" + id).click();
     const shell = page.locator("#world-" + (mobile ? "bag" : id));
@@ -902,14 +1365,26 @@ export async function checkNativeGameCache(page, routes, visit) {
   await surface.waitFor();
   await page.evaluate(() => {
     // Register after the world's own pagehide cleanup.
-    window.addEventListener("pagehide", event => {
-      window.nativeWorldCache.left = event.persisted;
-      window.nativeWorldCache.cleanup = window.journeyResources();
-    }, { once: true });
+    window.addEventListener(
+      "pagehide",
+      event => {
+        window.nativeWorldCache.left = event.persisted;
+        window.nativeWorldCache.cleanup = window.journeyResources();
+      },
+      { once: true }
+    );
   });
   await surface.focus();
-  for (const key of ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown",
-    "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight"])
+  for (const key of [
+    "ArrowUp",
+    "ArrowUp",
+    "ArrowDown",
+    "ArrowDown",
+    "ArrowLeft",
+    "ArrowRight",
+    "ArrowLeft",
+    "ArrowRight",
+  ])
     await page.keyboard.press(key);
   await page.locator(".pj-secret-overlay").waitFor();
 
@@ -922,11 +1397,30 @@ export async function checkNativeGameCache(page, routes, visit) {
     const { cleanup, left, restored } = window.nativeWorldCache;
     const current = window.journeyResources();
     const { grounded, flight, destroyed } = window.journeyGame.inspect();
-    return { cleanup, left, restored, current, grounded, flight: Boolean(flight), destroyed };
+    return {
+      cleanup,
+      left,
+      restored,
+      current,
+      grounded,
+      flight: Boolean(flight),
+      destroyed,
+    };
   });
-  assert(restored.left && restored.restored && restored.grounded && !restored.flight && !restored.destroyed);
+  assert(
+    restored.left &&
+      restored.restored &&
+      restored.grounded &&
+      !restored.flight &&
+      !restored.destroyed
+  );
   assert.deepEqual(
-    [restored.cleanup.raf, restored.cleanup.listeners, restored.cleanup.resize, restored.cleanup.intersection],
+    [
+      restored.cleanup.raf,
+      restored.cleanup.listeners,
+      restored.cleanup.resize,
+      restored.cleanup.intersection,
+    ],
     [0, 0, 0, 0]
   );
   assert.equal(restored.current.raf, 1);

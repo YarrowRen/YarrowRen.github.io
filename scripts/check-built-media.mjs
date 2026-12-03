@@ -8,7 +8,9 @@ const manifest = JSON.parse(
   readFileSync("src/generated/gallery-manifest.json", "utf8")
 );
 assert.equal(manifest.version, 1);
-const travelAlbums = JSON.parse(readFileSync("dist/gallery-index.json", "utf8"));
+const travelAlbums = JSON.parse(
+  readFileSync("dist/gallery-index.json", "utf8")
+);
 const travelById = new Map(travelAlbums.map(album => [album.id, album]));
 assert.equal(travelAlbums.length, 10);
 assert.equal(travelAlbums.filter(album => album.region === "japan").length, 6);
@@ -75,7 +77,10 @@ for (const album of manifest.albums) {
       assert(output.src.startsWith(`/generated/gallery/${album.slug}/`));
       assert(output.src.endsWith(`-${maxWidth}.${ext}`));
       assert(statSync("dist" + output.src).size > 0);
-      assert.equal(output.src, `/generated/gallery/${entry.id}/${indexed.key}-${maxWidth}.${ext}`);
+      assert.equal(
+        output.src,
+        `/generated/gallery/${entry.id}/${indexed.key}-${maxWidth}.${ext}`
+      );
       travelVariants++;
     }
     photos++;
@@ -85,11 +90,15 @@ assert(exif > 0, "Expected some gallery photos with EXIF");
 assert.equal(photos, 332);
 assert.equal(travelVariants, 1006);
 
-const journey = JSON.parse(readFileSync("src/lib/pixel-journey/manifest.json", "utf8"));
+const journey = JSON.parse(
+  readFileSync("src/lib/pixel-journey/manifest.json", "utf8")
+);
 const journeyArt = new Set([
   join("items", "drops.png"),
   join("gear", journey.umbrella.sprite),
-  ...Object.entries(journey.npcs).map(([id, config]) => join("npcs", id, config.sprite)),
+  ...Object.entries(journey.npcs).map(([id, config]) =>
+    join("npcs", id, config.sprite)
+  ),
 ]);
 assert.equal(Object.keys(journey.world.palette).length, 32);
 for (const group of ["segments", "connectors"]) {
@@ -106,7 +115,9 @@ for (const artwork of journeyArt) {
   assert.equal(png.toString("ascii", 1, 4), "PNG", path);
   assert.equal(png[24], 8, path + " bit depth");
   assert.equal(png[25], 3, path + " indexed color");
-  assert(png.equals(readFileSync(join("public/pixel-journey/assets", artwork))));
+  assert(
+    png.equals(readFileSync(join("public/pixel-journey/assets", artwork)))
+  );
 }
 assert(!existsSync("dist/pixel-journey/assets/world.json"));
 
@@ -114,8 +125,14 @@ assert.equal(journey.items.items.length, 16);
 assert.equal(new Set(journey.items.items.map(item => item.id)).size, 16);
 const ui = "dist/pixel-journey/ui";
 for (const file of [
-  "sun.png", "moon.png", "social-rss.png",
-  "org-zuoyebang.png", "org-lightspeed.png", "org-hougarden.png", "org-uoa.png", "org-swu.png",
+  "sun.png",
+  "moon.png",
+  "social-rss.png",
+  "org-zuoyebang.png",
+  "org-lightspeed.png",
+  "org-hougarden.png",
+  "org-uoa.png",
+  "org-swu.png",
   ...journey.items.items.map(item => {
     assert(item.clue.length > 8, item.id);
     assert.equal(item.icon, "../ui/drop-" + item.id + ".png");
@@ -124,8 +141,17 @@ for (const file of [
 ]) {
   const path = join(ui, file);
   const { width, height, hasAlpha, format } = await sharp(path).metadata();
-  assert.deepEqual([width, height, hasAlpha, format], [48, 48, true, "png"], file);
-  assert(readFileSync(path).equals(readFileSync(join("public/pixel-journey/ui", file))), file);
+  assert.deepEqual(
+    [width, height, hasAlpha, format],
+    [48, 48, true, "png"],
+    file
+  );
+  assert(
+    readFileSync(path).equals(
+      readFileSync(join("public/pixel-journey/ui", file))
+    ),
+    file
+  );
 }
 const pixelFont = readFileSync("dist/fonts/fusion-pixel-12px-ui.woff2");
 assert.equal(pixelFont.toString("ascii", 0, 4), "wOF2");
