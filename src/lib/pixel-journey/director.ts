@@ -39,6 +39,7 @@ export class WorldDirector {
   private shown?: StreetProp;
   private elapsed = 0;
   private boostUntil = 0;
+  private dismissBusNotice?: () => void;
   private fortuneAt?: number;
   private bus?: {
     x: number;
@@ -118,12 +119,41 @@ export class WorldDirector {
     return signedGap(x, center, this.world.width);
   }
 
-  private choose(city: CityId) {
-    let roll = this.random() * 100;
+  private weight(city: CityId, id: PropId) {
     const weights = city === "kyoto" ? data.weights.kyoto : data.weights.urban;
+    return weights[propIds.indexOf(id)];
+  }
+
+  private choose<T>(options: { value: T; weight: number }[]): T {
+    let roll =
+      this.random() * options.reduce((sum, option) => sum + option.weight, 0);
     return (
-      propIds[weights.findIndex(weight => (roll -= weight) < 0)] ?? "bus-stop"
-    );
+      options.find(option => (roll -= option.weight) < 0) ?? options.at(-1)!
+    ).value;
+  }
+
+  private assignKinds(slots: Slot[]) {
+    const assignments: { value: PropId[]; weight: number }[] = [];
+    const visit = (kinds: PropId[], weight: number) => {
+      const index = kinds.length;
+      if (index === slots.length) {
+        if (new Set(kinds).size === propIds.length)
+          assignments.push({ value: kinds, weight });
+        return;
+      }
+      const { city } = slots[index];
+      for (const id of propIds) {
+        if (
+          id === kinds.at(-1) ||
+          (index === slots.length - 1 && id === kinds[0]) ||
+          kinds.some((other, i) => id === other && slots[i].city === city)
+        )
+          continue;
+        visit([...kinds, id], weight * this.weight(city, id));
+      }
+    };
+    visit([], 1);
+    return this.choose(assignments);
   }
 
   private layout() {
@@ -156,14 +186,37 @@ export class WorldDirector {
     walk([], 0);
     const best = Math.max(...layouts.map(layout => layout.closest));
     const wide = layouts.filter(layout => layout.closest >= best - 40);
-    const slots = wide[Math.floor(this.random() * wide.length)]?.slots ?? [];
-    let kinds: PropId[] = [];
-    for (let attempt = 0; attempt < 70; attempt++) {
-      kinds = slots.map(slot => this.choose(slot.city));
-      if (new Set(kinds).size === 4) break;
-    }
-    if (new Set(kinds).size < 4) kinds.splice(0, 4, ...propIds);
+    const slots = wide[Math.floor(this.random() * wide.length)].slots.sort(
+      (a, b) => a.x - b.x
+    );
+    const kinds = this.assignKinds(slots);
     return slots.map((slot, i) => ({ ...slot, id: kinds[i], added: 0 }));
+  }
+
+  private replacement(prop: StreetProp, slot: Slot) {
+    const ordered = this.props
+      .filter(other => other !== prop)
+      .sort((a, b) => a.x - b.x);
+    const next = ordered.findIndex(other => other.x > slot.x);
+    const index = next < 0 ? 0 : next;
+    const right = ordered[index];
+    const left = ordered[(index + ordered.length - 1) % ordered.length];
+    const neighbors = propIds.filter(id => id !== left.id && id !== right.id);
+    const strict = neighbors.filter(
+      id =>
+        id !== prop.id &&
+        !ordered.some(other => other.city === slot.city && other.id === id)
+    );
+    // A city's slots are contiguous on the ring, so the fallback still excludes its neighbor.
+    const candidates = (strict.length ? strict : neighbors).map(id => ({
+      value: id,
+      count: ordered.filter(other => other.id === id).length,
+      weight: this.weight(slot.city, id),
+    }));
+    const fewest = Math.min(...candidates.map(candidate => candidate.count));
+    return this.choose(
+      candidates.filter(candidate => candidate.count === fewest)
+    );
   }
 
   avoids(x: number, radius: number) {
@@ -198,7 +251,7 @@ export class WorldDirector {
       if (slot)
         Object.assign(prop, {
           ...slot,
-          id: this.choose(prop.city),
+          id: this.replacement(prop, slot),
           added: this.elapsed,
           fired: undefined,
         });
@@ -216,6 +269,8 @@ export class WorldDirector {
       this.ui.fortune(drawFortune(this.random));
     }
     if (this.bus && this.elapsed >= this.bus.at) {
+      this.dismissBusNotice?.();
+      this.dismissBusNotice = undefined;
       const age = this.elapsed - this.bus.at;
       this.bus.x = this.bus.from + this.bus.direction * age * 104;
       if (this.bus.x < -busWidth - 2 || this.bus.x > view.width + busWidth + 2)
@@ -438,7 +493,7 @@ export class WorldDirector {
         };
       } else {
         this.sound("bus");
-        this.ui.announce("下一班车即将进站…");
+        this.dismissBusNotice = this.ui.announce("下一班车即将进站…", 1100);
         const viewWidth = this.currentWidth;
         const direction = this.random() < 0.5 ? 1 : -1;
         const x = direction > 0 ? -busWidth : viewWidth + busWidth;
@@ -459,6 +514,7 @@ export class WorldDirector {
     this.street.hold();
     this.weather.clearBloom();
     this.fortuneAt = undefined;
+    this.dismissBusNotice = undefined;
     this.bus = this.drink = this.target = undefined;
   }
 

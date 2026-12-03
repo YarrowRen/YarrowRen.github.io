@@ -116,14 +116,6 @@ const total = manifest.items.items.length;
         data-world-open="world-map"
       />
       <PixelButton
-        icon="sound-off"
-        alternateIcon="sound-on"
-        aria-label="音效"
-        aria-pressed="false"
-        title="音效"
-        data-world-sound
-      />
-      <PixelButton
         icon="moon"
         alternateIcon="sun"
         aria-label="切换深色主题"
@@ -156,6 +148,11 @@ const total = manifest.items.items.length;
         </select></label>
       </div>
       <label class="px-music-volume"><span>音量</span><input data-music-volume type="range" min="0" max="100" value="65" /></label>
+      <label class="px-music-effects">
+        <span>互动音效</span>
+        <input class="sr-only" type="checkbox" role="switch" {...{ switch: "" }} data-music-effects />
+        <span class="px-music-switch" aria-hidden="true"></span>
+      </label>
     </section>
 
     <section class="px-cabinet" aria-label="掌机操控">
@@ -277,14 +274,6 @@ const total = manifest.items.items.length;
           )
         }
       </fieldset>
-      <PixelButton
-        class="px-map-sound"
-        icon="sound-off"
-        alternateIcon="sound-on"
-        aria-label="音效"
-        aria-pressed="false"
-        data-world-sound>音效</PixelButton
-      >
     </PixelWindow>
 
     <PixelWindow id="world-book" title="御朱印帐图鉴" icon="book">

@@ -1036,6 +1036,12 @@ export async function checkWorldHud(
   await page.addInitScript(watchGameResources);
   await page.addInitScript(() => {
     window.worldTones = 0;
+    window.worldJumpTone = false;
+    const ramp = AudioParam.prototype.exponentialRampToValueAtTime;
+    AudioParam.prototype.exponentialRampToValueAtTime = function (...args) {
+      if (args[0] === 660) window.worldJumpTone = true;
+      return ramp.apply(this, args);
+    };
     const oscillator = AudioContext.prototype.createOscillator;
     AudioContext.prototype.createOscillator = function () {
       window.worldTones++;
@@ -1231,13 +1237,15 @@ export async function checkWorldHud(
   await page.waitForFunction(() => !window.journeyGame.inspect().paused);
 
   if (width === 1288) return geometry;
+  const music = page.locator("[data-music-toggle]").filter({ visible: true });
+  const audio = page.getByRole("switch", { name: "互动音效" });
+  await music.click();
+  await page.waitForFunction(
+    () => document.querySelector("[data-music-effects]").checked
+  );
+  assert(await audio.isChecked());
+  await page.keyboard.press("Escape");
   await mapButton.click();
-  const audio = page
-    .locator("[data-world-sound]")
-    .filter({ visible: true })
-    .last();
-  await audio.click();
-  assert.equal(await audio.getAttribute("aria-pressed"), "true");
   await page.locator('#world-map [data-world-weather="rain"]').click();
   assert.equal((await inspect()).weather.target, "rain");
   for (const city of ["tokyo-yokohama", "osaka", "tokyo-east", "kyoto"]) {
@@ -1254,7 +1262,7 @@ export async function checkWorldHud(
   );
   await page.locator(canvas).focus();
   await page.keyboard.press("Space");
-  await page.waitForFunction(() => window.worldTones > 0, null, {
+  await page.waitForFunction(() => window.worldJumpTone, null, {
     timeout: 4000,
   });
   await page.waitForFunction(() => window.journeyGame.inspect().grounded);
@@ -1310,7 +1318,13 @@ export async function checkWorldHud(
     key => JSON.parse(localStorage.getItem(key)),
     key
   );
-  assert.deepEqual(saved, { zone: "kyoto", collected: [drop.id], sound: true });
+  assert.deepEqual(saved, { zone: "kyoto", collected: [drop.id] });
+  assert.equal(
+    await page.evaluate(
+      () => JSON.parse(localStorage.getItem("yarrow:pixel-music")).effects
+    ),
+    true
+  );
   await visit(page, world);
   await page.locator(canvas).waitFor();
   await page.waitForFunction(
@@ -1324,16 +1338,9 @@ export async function checkWorldHud(
     drop.id
   );
   await page.keyboard.press("Escape");
-  await mapButton.click();
-  assert.equal(
-    await page
-      .locator("[data-world-sound]")
-      .filter({ visible: true })
-      .last()
-      .getAttribute("aria-pressed"),
-    "true"
-  );
-  await map.locator('button[type="submit"]').click();
+  await music.click();
+  assert(await audio.isChecked());
+  await page.keyboard.press("Escape");
   for (const [id, link] of [
     ["bag", "[data-bag-query]"],
     ["gallery", "[data-gallery-album]"],

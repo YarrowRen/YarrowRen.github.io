@@ -46,9 +46,6 @@ export function prepareWorldControls(root: HTMLElement, signal: AbortSignal) {
   const weather = root.querySelector<HTMLElement>(
     "[data-world-weather-label]"
   )!;
-  const buttons = [
-    ...root.querySelectorAll<HTMLButtonElement>("[data-world-sound]"),
-  ];
   const cards = [
     ...root.querySelectorAll<HTMLButtonElement>("[data-world-teleport]"),
   ];
@@ -75,7 +72,7 @@ export function prepareWorldControls(root: HTMLElement, signal: AbortSignal) {
         JSON.stringify({
           zone: prefs.zone,
           collected: [...collected],
-          sound: audio.enabled,
+          sound: prefs.sound || undefined,
         })
       );
     } catch {
@@ -116,11 +113,6 @@ export function prepareWorldControls(root: HTMLElement, signal: AbortSignal) {
     weather.textContent = choice?.textContent?.trim() ?? "";
   }
 
-  function reflectSound() {
-    for (const button of buttons)
-      button.setAttribute("aria-pressed", String(audio.enabled));
-  }
-
   function syncModal() {
     const blocked = !!document.querySelector("dialog[open]");
     if (!game || modalPaused === blocked) return;
@@ -154,7 +146,6 @@ export function prepareWorldControls(root: HTMLElement, signal: AbortSignal) {
   }
 
   drawBook();
-  reflectSound();
   for (const button of [...cards, ...weatherButtons]) button.disabled = true;
   const opts = { signal };
   window.addEventListener(
@@ -168,12 +159,6 @@ export function prepareWorldControls(root: HTMLElement, signal: AbortSignal) {
     },
     opts
   );
-  function unlock(event: Event) {
-    if (event.isTrusted) audio.unlock();
-  }
-
-  root.addEventListener("pointerdown", unlock, opts);
-  window.addEventListener("keydown", unlock, opts);
   document.addEventListener(
     "toggle",
     event => {
@@ -192,12 +177,6 @@ export function prepareWorldControls(root: HTMLElement, signal: AbortSignal) {
       if (!(event.target instanceof Element)) return;
       const button = event.target.closest<HTMLElement>(".px-button");
       if (!button || button.hasAttribute("data-action")) return;
-      if (button.hasAttribute("data-world-sound")) {
-        audio.enabled = !audio.enabled;
-        if (event.isTrusted) audio.unlock();
-        reflectSound();
-        save();
-      }
       const { worldOpen, worldTeleport, worldWeather } = button.dataset;
       if (worldOpen) {
         present(worldOpen, button);

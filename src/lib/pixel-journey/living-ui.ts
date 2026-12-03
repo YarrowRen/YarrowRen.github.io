@@ -13,6 +13,7 @@ export class LivingUI {
   readonly button = document.createElement("button");
   private readonly dialog = document.createElement("dialog");
   private readonly toast = document.createElement("output");
+  private readonly touch = matchMedia("(pointer: coarse), (max-width: 720px)");
   private timer = 0;
   private messageTimer = 0;
 
@@ -44,14 +45,7 @@ export class LivingUI {
       },
       { signal }
     );
-    signal.addEventListener(
-      "abort",
-      () => {
-        this.dismiss();
-        clearTimeout(this.messageTimer);
-      },
-      { once: true }
-    );
+    signal.addEventListener("abort", () => this.dismiss(), { once: true });
   }
 
   position(target: ActionTarget | undefined, view: View) {
@@ -67,18 +61,23 @@ export class LivingUI {
     );
     this.button.style.transform = `translate(${x}px, ${y}px) translate(-50%, -74%)`;
     this.button.dataset.target = target.id;
-    const label = "[E] " + target.label;
+    const label = (this.touch.matches ? "点按 · " : "[E] ") + target.label;
     if (this.button.textContent !== label)
       this.button.firstElementChild!.textContent = label;
   }
 
-  announce(message: string) {
+  announce(message: string, duration = 2900) {
     clearTimeout(this.messageTimer);
     this.toast.textContent = message;
     this.toast.hidden = false;
-    this.messageTimer = window.setTimeout(() => {
+    const hide = () => {
+      if (this.messageTimer !== timer) return;
+      clearTimeout(timer);
       this.toast.hidden = true;
-    }, 2900);
+    };
+    const timer = window.setTimeout(hide, duration);
+    this.messageTimer = timer;
+    return hide;
   }
 
   private open(title: string, variant: string) {

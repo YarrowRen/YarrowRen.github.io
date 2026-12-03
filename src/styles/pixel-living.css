@@ -39,9 +39,10 @@
 }
 .pj-living-toast {
   position: absolute;
-  inset: auto auto 18% 50%;
+  inset: clamp(84px, 24%, 216px) auto auto 50%;
   z-index: 3;
   transform: translateX(-50%);
+  pointer-events: none;
   color: #fff5d9;
   font: 700 0.85rem var(--px-ui-font);
   white-space: nowrap;
@@ -165,8 +166,8 @@
   white-space: nowrap;
   pointer-events: none;
 }
-.px-utility:has([data-music-toggle][aria-expanded="true"]) .px-music-readout {
-  visibility: hidden;
+[data-music-open="true"] .px-music-readout {
+  display: none;
 }
 [data-music-title] {
   overflow: hidden;
@@ -209,7 +210,7 @@
   z-index: 9;
   position: absolute;
   inset: 100px 24px auto auto;
-  inline-size: min(326px, calc(100% - 24px));
+  inline-size: min(344px, calc(100% - 24px));
   display: grid;
   gap: 9px;
   padding: 14px;
@@ -221,6 +222,42 @@
   display: flex;
   align-items: center;
   gap: 8px;
+}
+.px-music-effects {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-block-size: 44px;
+  padding: 0 4px;
+  border-top: 1px solid var(--px-rim);
+  cursor: pointer;
+}
+.px-music-switch {
+  display: flex;
+  align-items: center;
+  inline-size: 40px;
+  block-size: 22px;
+  padding: 2px;
+  border: 2px solid var(--px-rim);
+  background: var(--px-panel);
+}
+.px-music-switch::before {
+  content: "";
+  inline-size: 14px;
+  block-size: 14px;
+  background: var(--px-text);
+}
+[data-music-effects]:checked + .px-music-switch {
+  border-color: var(--px-selected);
+}
+[data-music-effects]:checked + .px-music-switch::before {
+  transform: translateX(18px);
+  background: var(--px-selected);
+}
+[data-music-effects]:focus-visible + .px-music-switch {
+  outline: 2px solid var(--px-text);
+  outline-offset: 3px;
 }
 .px-music-transport .px-button,
 .px-music-transport select {
@@ -269,6 +306,14 @@
 .px-music-volume input:focus-visible {
   outline: 2px solid var(--px-selected);
 }
+@media (pointer: coarse), (max-width: 720px) {
+  .pj-action {
+    inline-size: 126px;
+  }
+  .pj-action span {
+    inline-size: 114px;
+  }
+}
 @media (max-width: 767px) {
   .px-pocket-bar {
     grid-template-columns: minmax(89px, 103px) minmax(0, 1fr) 44px 44px;
@@ -283,6 +328,7 @@
   }
   .px-music-panel {
     inset: max(57px, calc(env(safe-area-inset-top) + 50px)) 12px auto auto;
+    inline-size: min(326px, calc(100% - 24px));
   }
   .pj-living-dialog[data-variant="dialogue"] {
     inset-block-end: max(20px, 22dvh);

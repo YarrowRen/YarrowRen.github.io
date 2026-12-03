@@ -20,28 +20,32 @@ function setContext() {
   reflect?.();
 }
 
-function prefs() {
+interface MusicPreferences {
+  mode?: PlayMode;
+  track?: TrackId;
+  volume?: number;
+  effects?: boolean;
+}
+
+function prefs(): MusicPreferences {
   try {
-    return JSON.parse(localStorage.getItem(key) ?? "{}");
+    return JSON.parse(localStorage.getItem(key) ?? "{}") ?? {};
   } catch {
     return {};
   }
 }
 
-function save() {
-  if (!engine) return;
+function save(settings: MusicPreferences) {
   try {
-    localStorage.setItem(
-      key,
-      JSON.stringify({
-        mode: engine.playMode,
-        track: engine.trackId,
-        volume: engine.volume,
-      })
-    );
+    localStorage.setItem(key, JSON.stringify({ ...prefs(), ...settings }));
   } catch {
     // Music settings remain available for the current session.
   }
+}
+
+function saveMusic() {
+  if (!engine) return;
+  save({ mode: engine.playMode, track: engine.trackId, volume: engine.volume });
 }
 
 function unlock() {
@@ -57,15 +61,16 @@ function unlock() {
     ])
       .then(([{ JourneyAudio }, { SONGS, TRACK_IDS }]) => {
         const audio = new JourneyAudio(context, () => {
-          save();
+          saveMusic();
           reflect?.();
         });
         const { volume, mode, track } = prefs();
-        if (Number.isFinite(volume))
+        if (typeof volume === "number" && Number.isFinite(volume))
           audio.volume = Math.max(0, Math.min(1, volume));
-        if (["shuffle", "sequence", "single"].includes(mode))
+        if (mode && ["shuffle", "sequence", "single"].includes(mode))
           audio.playMode = mode as PlayMode;
-        if (TRACK_IDS.includes(track)) audio.trackId = track as TrackId;
+        if (track && TRACK_IDS.includes(track))
+          audio.trackId = track as TrackId;
         title = () => SONGS[audio.trackId].title;
         engine = audio;
         setContext();
@@ -105,7 +110,7 @@ window.addEventListener("pagehide", event => {
 export function bindWorldAudio(
   root: HTMLElement,
   signal: AbortSignal,
-  enabled: boolean
+  legacySound: boolean
 ) {
   const panel = root.querySelector<HTMLElement>("[data-music-panel]")!;
   const buttons = [
@@ -117,6 +122,11 @@ export function bindWorldAudio(
   const mode = panel.querySelector<HTMLSelectElement>("[data-music-mode]")!;
   const volume = panel.querySelector<HTMLInputElement>("[data-music-volume]")!;
   const state = panel.querySelector<HTMLElement>("[data-music-state]")!;
+  const effectsSwitch = panel.querySelector<HTMLInputElement>(
+    "[data-music-effects]"
+  )!;
+  const stored = prefs().effects;
+  let effects = typeof stored === "boolean" ? stored : legacySound || undefined;
   let trigger: HTMLButtonElement | undefined;
   let started = false;
   let action = 0;
@@ -129,6 +139,8 @@ export function bindWorldAudio(
       label.textContent = name;
     });
     root.dataset.musicPlaying = String(active);
+    root.dataset.musicOpen = String(!panel.hidden);
+    effectsSwitch.checked = effects === true;
     play.textContent = active ? "暂停" : "播放";
     play.setAttribute("aria-pressed", String(active));
     mode.value = engine?.playMode ?? "shuffle";
@@ -143,6 +155,13 @@ export function bindWorldAudio(
     }
   };
   reflect = draw;
+
+  function preparePlayback() {
+    started = true;
+    if (effects !== undefined) return;
+    effects = true;
+    save({ effects });
+  }
 
   function collapse(restore = false) {
     if (panel.hidden) return;
@@ -165,7 +184,7 @@ export function bindWorldAudio(
         const index = ++action;
         const audio = await unlock();
         if (signal.aborted || !audio || index !== action) return;
-        started = true;
+        preparePlayback();
         audio.start();
       },
       opts
@@ -178,9 +197,13 @@ export function bindWorldAudio(
       const index = ++action;
       const audio = await unlock();
       if (signal.aborted || !audio || index !== action) return;
-      started = true;
-      if (audio.active) audio.stop();
-      else audio.start();
+      if (audio.active) {
+        started = true;
+        audio.stop();
+      } else {
+        preparePlayback();
+        audio.start();
+      }
     },
     opts
   );
@@ -191,8 +214,17 @@ export function bindWorldAudio(
       const index = ++action;
       const audio = await unlock();
       if (signal.aborted || !audio || index !== action) return;
-      started = true;
+      preparePlayback();
       audio.transitionTo(audio.next());
+    },
+    opts
+  );
+  effectsSwitch.addEventListener(
+    "change",
+    event => {
+      effects = effectsSwitch.checked;
+      save({ effects });
+      if (effects && event.isTrusted) void unlock();
     },
     opts
   );
@@ -201,7 +233,7 @@ export function bindWorldAudio(
     () => {
       if (!engine) return;
       engine.playMode = mode.value as PlayMode;
-      save();
+      saveMusic();
       draw();
     },
     opts
@@ -212,7 +244,7 @@ export function bindWorldAudio(
       if (!engine) return;
       engine.volume = Number(volume.value) / 100;
       engine.updateFilter();
-      save();
+      saveMusic();
     },
     opts
   );
@@ -249,16 +281,12 @@ export function bindWorldAudio(
   draw();
 
   return {
-    enabled,
-    unlock() {
-      if (this.enabled) void unlock();
-    },
     play(sound: Sound) {
-      if (!this.enabled) return;
+      if (!effects) return;
       if (engine) engine.playSfx(sound);
       else
         void loading?.then(audio => {
-          if (!signal.aborted && this.enabled) audio?.playSfx(sound);
+          if (!signal.aborted && effects) audio?.playSfx(sound);
         });
     },
     weather(mode: string) {

@@ -3,7 +3,18 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import { staticPreview } from "./serve-static.mjs";
 
-const directory = "artifacts/redesign-v2/v3-1";
+const directory = "artifacts/redesign-v2/v3-1-refinements";
+const selected = process.argv[2];
+const scenarios = [
+  { label: "390-light", mobile: true, theme: "light" },
+  { label: "390-dark", mobile: true, theme: "dark" },
+  { label: "1440-light", mobile: false, theme: "light" },
+  { label: "1440-dark", mobile: false, theme: "dark" },
+];
+const scenario = scenarios.find(({ label }) => label === selected);
+if (selected && !scenario)
+  throw new Error("Unknown living-world scenario: " + selected);
+
 await mkdir(directory, { recursive: true });
 const server = staticPreview("dist");
 await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
@@ -19,6 +30,55 @@ const snapshot = page => page.evaluate(() => window.journey.inspect());
 const wait = (page, predicate, arg) => page.waitForFunction(predicate, arg);
 const click = (page, selector) =>
   page.locator(selector).filter({ visible: true }).first().click();
+const labels = {
+  vending: "买饮料",
+  torii: "赏樱",
+  shrine: "抽签",
+  "bus-stop": "等公交",
+  "kimono-woman": "对话",
+};
+
+async function checkPrompt(page, target) {
+  const text = await page.locator(".pj-action").innerText();
+  const touch = await page.evaluate(
+    () => matchMedia("(pointer: coarse), (max-width: 720px)").matches
+  );
+  assert.equal(text, (touch ? "点按 · " : "[E] ") + labels[target]);
+}
+
+function checkLayout(props, width) {
+  assert.equal(props.length, 5);
+  const ordered = props.toSorted((a, b) => a.x - b.x);
+  const cities = new Map();
+  for (const [index, prop] of ordered.entries()) {
+    const next = ordered[(index + 1) % ordered.length];
+    const distance = (next.x - prop.x + width) % width;
+    assert(distance >= 260, "unsafe ring spacing");
+    assert.notEqual(
+      prop.id,
+      next.id,
+      "adjacent props repeat, including the seam"
+    );
+    const ids = cities.get(prop.city) ?? new Set();
+    assert(!ids.has(prop.id), "same-city props repeat");
+    ids.add(prop.id);
+    cities.set(prop.city, ids);
+  }
+  assert.equal(cities.size, 4);
+  assert(Math.max(...Array.from(cities.values(), ids => ids.size)) <= 2);
+  return ordered.map(({ city, x, id }) => ({ city, x, id }));
+}
+
+async function jump(page, mobile) {
+  await wait(page, () => window.journey.inspect().grounded);
+  if (mobile) await click(page, "[data-world-ability][data-action=up]");
+  else {
+    await page.locator(".pj-stage canvas").focus();
+    await page.keyboard.press("Space");
+  }
+  await wait(page, () => !window.journey.inspect().grounded);
+}
+
 async function walkToProp(page, id) {
   const prop = (await snapshot(page)).living.props.find(prop => prop.id === id);
   assert(prop, id + " was missing");
@@ -27,6 +87,7 @@ async function walkToProp(page, id) {
     prop
   );
   await wait(page, id => window.journey.inspect().living.target === id, id);
+  await checkPrompt(page, id);
   const hit = await page.locator(".pj-action").boundingBox();
   assert(hit.width >= 44 && hit.height >= 44, "interaction hit area");
   // Wait for the just-entered city's art and the on-demand prop sprite.
@@ -55,6 +116,12 @@ async function session({ mobile, theme }) {
         window.journey = event.detail;
       });
       window.audioTargets = [];
+      window.jumpSlides = 0;
+      const ramp = AudioParam.prototype.exponentialRampToValueAtTime;
+      AudioParam.prototype.exponentialRampToValueAtTime = function (...args) {
+        if (args[0] === 660) window.jumpSlides++;
+        return ramp.apply(this, args);
+      };
       const update = AudioParam.prototype.setTargetAtTime;
       AudioParam.prototype.setTargetAtTime = function (...args) {
         window.audioTargets.push(args[0]);
@@ -99,19 +166,14 @@ async function session({ mobile, theme }) {
     );
     await page.evaluate(() => window.journey.setWeather("clear"));
     const { width, living } = await snapshot(page);
-    const activated = living.props;
-    assert.equal(activated.length, 5);
-    assert.equal(new Set(activated.map(({ id }) => id)).size, 4);
-    const cityTotals = new Map();
-    for (const [i, prop] of activated.entries()) {
-      cityTotals.set(prop.city, (cityTotals.get(prop.city) ?? 0) + 1);
-      for (const other of activated.slice(i + 1)) {
-        const delta = Math.abs(prop.x - other.x);
-        assert(Math.min(delta, width - delta) >= 260, "unsafe ring spacing");
-      }
-    }
-    assert.equal(cityTotals.size, 4);
-    assert(Math.max(...cityTotals.values()) <= 2);
+    const initialLayout = checkLayout(living.props, width);
+    assert.deepEqual(
+      living.props.map(({ x }) => x),
+      initialLayout.map(({ x }) => x)
+    );
+    assert.equal(new Set(initialLayout.map(({ id }) => id)).size, 4);
+    assert.equal(await page.locator(".px-utility > button").count(), 4);
+    assert.equal(await page.locator("[data-world-sound]").count(), 0);
 
     const machine = await walkToProp(page, "vending");
     assert(
@@ -153,20 +215,28 @@ async function session({ mobile, theme }) {
         undefined,
         "long-press B opened the machine"
       );
+      // An 80ms tap should stay short even when the CDP round trip is slow.
+      const releasedAt = Date.now() / 1000;
       await cdp.send("Input.dispatchTouchEvent", {
         type: "touchStart",
         touchPoints: [point],
+        timestamp: releasedAt - 0.08,
       });
       await cdp.send("Input.dispatchTouchEvent", {
         type: "touchEnd",
         touchPoints: [],
+        timestamp: releasedAt,
       });
       await cdp.detach();
     } else {
       await page.keyboard.press("Enter");
     }
-    await wait(page, () => !!window.journey.inspect().living.drink);
-    await screenshot(page, "vending-drink-" + label);
+    await wait(page, () => {
+      const { drink, boost } = window.journey.inspect().living;
+      return !!drink || boost;
+    });
+    if ((await snapshot(page)).living.drink)
+      await screenshot(page, "vending-drink-" + label);
     await wait(page, () => window.journey.inspect().living.boost);
     assert.equal(
       (await snapshot(page)).living.props.find(prop => prop.id === "vending")
@@ -179,7 +249,7 @@ async function session({ mobile, theme }) {
     await wait(page, () => window.journey.inspect().weather.bloom > 0);
     await screenshot(page, "torii-sakura-" + label);
 
-    await walkToProp(page, "shrine");
+    const shrine = await walkToProp(page, "shrine");
     await click(page, ".pj-action");
     const fortune = page.locator('.pj-living-dialog[data-variant="fortune"]');
     await fortune.waitFor({ state: "visible" });
@@ -192,6 +262,21 @@ async function session({ mobile, theme }) {
 
     await walkToProp(page, "bus-stop");
     await click(page, ".pj-action");
+    const notice = page.locator(".pj-living-toast");
+    await notice.waitFor({ state: "visible" });
+    assert.match(await notice.innerText(), /即将进站/);
+    const toastBox = await notice.boundingBox();
+    const stageBox = await page.locator(".pj-stage").boundingBox();
+    assert(
+      toastBox.y > stageBox.y + 75 &&
+        toastBox.y + toastBox.height < stageBox.y + stageBox.height / 2
+    );
+    await screenshot(page, "bus-arrival-" + label);
+    await wait(page, () => window.journey.inspect().living.bus?.moving);
+    assert(
+      await notice.isHidden(),
+      "bus notice was visible once the bus started moving"
+    );
     await wait(page, () => {
       const { living, anchor } = window.journey.inspect();
       return living.bus?.moving && Math.abs(living.bus.x - (anchor + 21)) < 12;
@@ -217,6 +302,8 @@ async function session({ mobile, theme }) {
       page,
       () => window.journey.inspect().living.target === "kimono-woman"
     );
+    await checkPrompt(page, "kimono-woman");
+    await screenshot(page, "interaction-capsule-" + label);
     if (mobile) {
       const hit = await page.locator(".pj-action").boundingBox();
       await page.touchscreen.tap(hit.x + hit.width / 2, hit.y + hit.height / 2);
@@ -253,6 +340,11 @@ async function session({ mobile, theme }) {
         .getAttribute("data-music-playing"),
       "false"
     );
+    assert.equal(
+      await page.evaluate(() => window.audioTargets.length),
+      0,
+      "audio must stay locked before audio interaction"
+    );
     await click(page, "[data-music-toggle]");
     const panel = page.locator("[data-music-panel]");
     await panel.waitFor({ state: "visible" });
@@ -261,6 +353,18 @@ async function session({ mobile, theme }) {
       () =>
         document.querySelector("[data-pixel-world]").dataset.musicPlaying ===
         "true"
+    );
+    const musicState = page.locator("[data-pixel-world]");
+    const effects = page.getByRole("switch", { name: "互动音效" });
+    const readout = page.locator(".px-music-readout");
+    assert.equal(await musicState.getAttribute("data-music-open"), "true");
+    assert.equal(
+      await readout.evaluate(el => getComputedStyle(el).display),
+      "none"
+    );
+    assert(
+      await effects.isChecked(),
+      "first play must also enable interaction sounds"
     );
     await screenshot(page, "music-expanded-" + label);
     await page.evaluate(() => window.journey.setWeather("rain"));
@@ -280,7 +384,26 @@ async function session({ mobile, theme }) {
     );
     await click(page, "[data-music-toggle]");
     await panel.waitFor({ state: "hidden" });
+    assert.equal(await musicState.getAttribute("data-music-open"), "false");
+    if (!mobile) assert(await readout.isVisible());
     await screenshot(page, "music-folded-" + label);
+    await jump(page, mobile);
+    assert.equal(
+      await page.evaluate(() => window.jumpSlides),
+      1,
+      "jump must synthesize its own SFX"
+    );
+    await click(page, "[data-music-toggle]");
+    await page.locator(".px-music-effects").click();
+    assert(!(await effects.isChecked()));
+    assert.equal(await musicState.getAttribute("data-music-playing"), "true");
+    await page.keyboard.press("Escape");
+    await jump(page, mobile);
+    assert.equal(
+      await page.evaluate(() => window.jumpSlides),
+      1,
+      "muting effects must suppress jump audio"
+    );
     await click(page, '[data-world-open="world-bag"]');
     await wait(
       page,
@@ -293,6 +416,41 @@ async function session({ mobile, theme }) {
       page,
       () =>
         document.querySelector("[data-music-panel]").dataset.muffled === "false"
+    );
+
+    // The shrine was interacted with above. Move far enough for its real cooldown and recycle path.
+    await page.evaluate(
+      ({ width, x }) => {
+        const opposite = (x + width / 2) % width;
+        const city = window.journey.catalog.pieces.find(
+          piece =>
+            !piece.connector &&
+            opposite >= piece.start - 48 &&
+            opposite < piece.end + 48
+        );
+        return window.journey.jumpTo(
+          city.config.id,
+          Math.max(0, Math.min(city.config.width - 1, opposite - city.start))
+        );
+      },
+      { width, x: shrine.x }
+    );
+    await wait(
+      page,
+      city =>
+        window.journey
+          .inspect()
+          .living.props.some(prop => prop.city === city && prop.added > 0),
+      shrine.city
+    );
+    const recycledLayout = checkLayout(
+      (await snapshot(page)).living.props,
+      width
+    );
+    assert.notDeepEqual(
+      recycledLayout,
+      initialLayout,
+      "recycling must change the layout"
     );
 
     const skies =
@@ -344,7 +502,30 @@ async function session({ mobile, theme }) {
     assert.equal(metrics.runtime, "");
     assert.equal(metrics.overflow, 0);
     assert.equal(metrics.CLS, 0, JSON.stringify(metrics));
-    return { label, metrics, cityTotals: Object.fromEntries(cityTotals) };
+    await page.reload();
+    await wait(
+      page,
+      () => !!window.journey && document.querySelector("[data-pixel-ready]")
+    );
+    await click(page, "[data-music-toggle]");
+    await wait(
+      page,
+      () =>
+        document.querySelector("[data-pixel-world]").dataset.musicPlaying ===
+        "true"
+    );
+    assert(
+      !(await effects.isChecked()),
+      "manual mute must survive reload and first play"
+    );
+    return {
+      label,
+      metrics,
+      initialLayout,
+      recycledLayout,
+      adjacentDuplicates: 0,
+      sameCityDuplicates: 0,
+    };
   } finally {
     await context.close();
   }
@@ -352,16 +533,21 @@ async function session({ mobile, theme }) {
 
 try {
   const runs = [];
-  for (const mobile of [true, false]) {
+  if (scenario) {
+    runs.push(...(await Promise.allSettled([session(scenario)])));
+  } else {
+    for (const mobile of scenarios.filter(scenario => scenario.mobile)) {
+      // Serial touch sessions keep browser window focus from interrupting B presses.
+      runs.push(...(await Promise.allSettled([session(mobile)])));
+    }
     runs.push(
-      ...(await Promise.allSettled([
-        session({ mobile, theme: "light" }),
-        session({ mobile, theme: "dark" }),
-      ]))
+      ...(await Promise.allSettled(
+        scenarios.filter(scenario => !scenario.mobile).map(session)
+      ))
     );
   }
   await writeFile(
-    `${directory}/living-world-report.json`,
+    `${directory}/living-world-report${selected ? "-" + selected : ""}.json`,
     JSON.stringify(
       {
         runs: runs.map(run =>
@@ -382,7 +568,7 @@ try {
   for (const run of runs) if (run.status === "rejected") throw run.reason;
   assert.deepEqual(problems, []);
   process.stdout.write(
-    `Verified four desktop/mobile day/night runs and ${results.length} screenshots.\n`
+    `Verified ${runs.length} desktop/mobile day/night run(s) and ${results.length} screenshots. Initial and recycled routes have zero adjacent and same-city duplicates.\n`
   );
 } finally {
   await browser.close();
