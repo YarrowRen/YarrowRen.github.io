@@ -161,7 +161,10 @@ export default function CommandPalette({
       setActive(0);
       setStatus("");
       element.showModal();
-      input.current?.focus();
+      if (input.current) {
+        input.current.value = "";
+        input.current.focus();
+      }
       setOpen(true);
       return true;
     }
@@ -321,7 +324,6 @@ export default function CommandPalette({
             }
             placeholder="搜索文章或打开面板…"
             autoComplete="off"
-            value={query}
             onChange={event => {
               setQuery(event.target.value);
               setActive(0);
@@ -404,12 +406,12 @@ export default function CommandPalette({
             data-variant="blue"
             type="button"
             onClick={() => {
-              dialog.current?.close();
               const href = worldHref({
                 panel: "bag",
-                query: term,
+                query: input.current?.value.trim(),
                 focusSearch: true,
               });
+              dialog.current?.close();
               if (!openWorldHere(href)) void navigate(href);
             }}
           >

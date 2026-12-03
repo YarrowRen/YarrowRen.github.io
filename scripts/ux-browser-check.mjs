@@ -410,6 +410,7 @@ async function commandFooter404(page, width, theme) {
     await page.waitForURL(
       url => url.pathname === "/" && url.searchParams.get("panel") === "bag"
     );
+    assert.equal(new URL(page.url()).searchParams.get("q"), "Claude");
     await page.waitForFunction(() => {
       const search = document.querySelector("#world-bag [data-bag-query]");
       return search?.value === "Claude" && document.activeElement === search;
