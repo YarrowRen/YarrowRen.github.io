@@ -74,11 +74,30 @@ export async function checkBackpack(
 ) {
   const mobile = width < 768;
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route(
+    "**/fonts/fusion-pixel-12px-ui.woff2",
+    async route => {
+      await new Promise(resolve => setTimeout(resolve, 450));
+      await route.continue();
+    },
+    { times: 1 }
+  );
   await page.addInitScript(() => {
-    window.backpackCLS = 0;
+    window.backpackShifts = [];
     new PerformanceObserver(list => {
-      for (const entry of list.getEntries())
-        if (!entry.hadRecentInput) window.backpackCLS += entry.value;
+      for (const { hadRecentInput, value, sources } of list.getEntries()) {
+        if (hadRecentInput) continue;
+        window.backpackShifts.push({
+          value,
+          sources: sources.map(({ node, previousRect, currentRect }) => ({
+            element: node?.nodeName,
+            id: node?.id,
+            classes: node?.getAttribute?.("class"),
+            from: previousRect.toJSON(),
+            to: currentRect.toJSON(),
+          })),
+        });
+      }
     }).observe({ type: "layout-shift", buffered: true });
   });
   const requests = [];
@@ -99,9 +118,19 @@ export async function checkBackpack(
     await page
       .locator("#pixel-journey-root[data-pixel-ready] canvas")
       .waitFor();
-    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise(resolve =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve))
+      );
+    });
     assert.deepEqual(requests, []);
-    assert.equal(await page.evaluate(() => window.backpackCLS), 0);
+    const shifts = await page.evaluate(() => window.backpackShifts);
+    assert.equal(
+      shifts.reduce((total, { value }) => total + value, 0),
+      0,
+      `Homepage layout shifts: ${JSON.stringify(shifts)}`
+    );
     const open = page.locator('[data-world-open="world-bag"]');
     const response = page.waitForResponse(
       url => new URL(url.url()).pathname === "/posts-index.json"

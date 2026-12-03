@@ -410,12 +410,10 @@ async function commandFooter404(page, width, theme) {
     await page.waitForURL(
       url => url.pathname === "/" && url.searchParams.get("panel") === "bag"
     );
-    const search = page.locator("#world-bag [data-bag-query]");
-    await search.waitFor();
-    assert.equal(await search.inputValue(), "Claude");
-    await page.waitForFunction(() =>
-      document.activeElement?.matches("[data-bag-query]")
-    );
+    await page.waitForFunction(() => {
+      const search = document.querySelector("#world-bag [data-bag-query]");
+      return search?.value === "Claude" && document.activeElement === search;
+    });
     await page.keyboard.press("Escape");
   }
   await visit(page, routes.memory);
@@ -693,7 +691,11 @@ if (process.env.GITHUB_ACTIONS === "true" && failures.length + errors > 0) {
   const diagnostics = [
     ...failures.map(
       ({ name, path, width, theme, error }) =>
-        `${name ?? path} (${[width, theme].filter(Boolean).join(" ") || "all"}): ${error}`
+        `${name ?? path} (${[width, theme].filter(Boolean).join(" ") || "all"}): ${error
+          .split("\n")
+          .filter(Boolean)
+          .slice(0, 7)
+          .join(" | ")}`
     ),
     ...report.consoleErrors.map(({ label, message }) => `${label}: ${message}`),
     ...report.pageErrors.map(({ label, stack }) => `${label}: ${stack}`),
