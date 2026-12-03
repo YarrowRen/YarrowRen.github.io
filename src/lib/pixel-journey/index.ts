@@ -26,6 +26,8 @@ export type PixelJourneyController = Awaited<
   ReturnType<typeof mountPixelJourney>
 >;
 
+const drawIntervalMs = 1000 / 30;
+
 export async function mountPixelJourney(
   container: HTMLElement,
   options: PixelJourneyOptions
@@ -299,6 +301,12 @@ export async function mountPixelJourney(
     input.clear();
   }
 
+  function drawFrame(now: number) {
+    if (now - lastDraw < drawIntervalMs - 1) return;
+    lastDraw = now;
+    redraw();
+  }
+
   function tick(now: number) {
     frame = 0;
     const dt =
@@ -310,10 +318,7 @@ export async function mountPixelJourney(
       flight.advance(player, now, () =>
         scene.screenPosition(player, character)
       );
-      if (now - lastDraw >= 1000 / 30 - 1) {
-        lastDraw = now;
-        redraw();
-      }
+      drawFrame(now);
       schedule();
       return;
     }
@@ -339,13 +344,7 @@ export async function mountPixelJourney(
       events.emit("playerLand", snapshot);
     }
     events.emit("tick", { dt, player: snapshot });
-    // Idle background motion can paint less often on small viewports. Gameplay
-    // and physics retain the original cadence whenever the player takes control.
-    const rate = mobile && !input.active && player.grounded ? 12 : 30;
-    if (now - lastDraw >= 1000 / rate - 1) {
-      lastDraw = now;
-      redraw();
-    }
+    drawFrame(now);
     schedule();
   }
 
