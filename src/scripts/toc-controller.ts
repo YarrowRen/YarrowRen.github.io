@@ -239,6 +239,7 @@ export function initReadingToc(
     return revealed;
   }
 
+  let anchorFrame = 0;
   toc.addEventListener(
     "click",
     event => {
@@ -260,9 +261,17 @@ export function initReadingToc(
       );
       closeSurfaces();
       if (target) {
-        revealThrough(target);
+        const revealed = revealThrough(target);
         if (!target.hasAttribute("tabindex")) target.tabIndex = -1;
         target.focus({ preventScroll: true });
+        if (revealed) {
+          // Let the fragment update history before aligning the newly expanded content.
+          cancelAnimationFrame(anchorFrame);
+          anchorFrame = requestAnimationFrame(() => {
+            if (location.hash === link.hash)
+              target.scrollIntoView({ block: "start", behavior: "instant" });
+          });
+        }
       }
     },
     { signal }
@@ -384,6 +393,7 @@ export function initReadingToc(
     "abort",
     () => {
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(anchorFrame);
       observer.disconnect();
       resize.disconnect();
     },

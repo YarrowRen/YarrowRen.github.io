@@ -57,6 +57,10 @@ export async function captureReader(page, theme, width, capture) {
 }
 
 async function chooseHeading(page, link) {
+  await page
+    .locator(`${rail} [aria-current="location"]`)
+    .waitFor({ state: "attached" });
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
   const slug = await link.getAttribute("data-toc-target");
   await link.click();
   await page.waitForFunction(
