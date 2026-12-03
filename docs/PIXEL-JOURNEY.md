@@ -94,7 +94,7 @@ node_modules/.bin/vite preview --config tools/pixel-journey/vite.config.ts
 
 首页支持 `/?panel=bag|gallery|profile|map|book`。背包可通过 `tag` 指定标签，通过 `q` 预填搜索，通过 `view=timeline` 打开归档。相册支持 `album` 定位到相册。首页命令面板会原地打开对应窗体。文章尾部标签指向背包筛选。
 
-旅途纪事的机构徽章由 `tools/pixel-journey/scripts/gen-org-badges.mjs` 生成。徽章按 24×24 点阵绘制，使用世界母板，并以最近邻放大至 48×48。
+旅途纪事的机构徽章由 `tools/pixel-journey/scripts/gen-org-badges.mjs` 生成。徽章使用世界母板，统一输出 48×48。奥克兰校徽直接绘制在 48×48 点阵上，其余徽章从 24×24 最近邻放大。
 
 
 ## 纯 V3 发布清单

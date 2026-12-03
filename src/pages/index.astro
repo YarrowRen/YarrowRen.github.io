@@ -55,12 +55,11 @@ const total = manifest.items.items.length;
       >
       <PixelButton
         class="px-pocket-theme"
+        icon="moon"
+        alternateIcon="sun"
         data-theme-toggle
         aria-label="切换深色主题"
-      >
-        <span class="px-pocket-night"><PixelIcon name="moon" /></span>
-        <span class="px-pocket-day"><PixelIcon name="sun" /></span>
-      </PixelButton>
+      />
     </header>
 
     <section
@@ -175,14 +174,18 @@ const total = manifest.items.items.length;
         </div>
         <div class="px-pocket-actions" role="group" aria-label="动作键">
           <PixelButton
+            icon="action-a"
             variant="blue"
             data-action="up"
             data-world-ability
-            aria-label="跳跃">跳</PixelButton
-          >
-          <PixelButton data-action="down" data-world-ability aria-label="下蹲"
-            >蹲</PixelButton
-          >
+            aria-label="跳跃"
+          />
+          <PixelButton
+            icon="action-b"
+            data-action="down"
+            data-world-ability
+            aria-label="下蹲"
+          />
         </div>
       </div>
       <PixelButton

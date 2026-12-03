@@ -217,6 +217,24 @@ const icons = {
   "arrow-right": rotate(1),
   "arrow-down": rotate(2),
   "arrow-left": rotate(3),
+  "action-a": [
+    [5, 3, 6, 2],
+    [4, 5, 2, 2],
+    [10, 5, 2, 2],
+    [3, 7, 2, 6],
+    [11, 7, 2, 6],
+    [5, 8, 6, 2],
+  ],
+  "action-b": [
+    [3, 3, 2, 10],
+    [5, 3, 6, 2],
+    [10, 4, 2, 4],
+    [11, 5, 2, 2],
+    [5, 7, 6, 2],
+    [10, 8, 2, 4],
+    [11, 9, 2, 2],
+    [5, 11, 6, 2],
+  ],
 } satisfies Record<string, PixelRect[]>;
 
 export const rasterPixelIcons = new Set([

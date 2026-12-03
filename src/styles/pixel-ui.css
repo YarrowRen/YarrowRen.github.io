@@ -226,10 +226,7 @@ body:has([data-pixel-world]) {
 [data-world-sound][aria-pressed="true"] .px-alternate {
   display: inline-block;
 }
-:root[data-theme="dark"]
-  .px-utility
-  [data-theme-toggle]
-  .px-icon:not(.px-alternate),
+:root[data-theme="dark"] .pixel-world [data-theme-toggle] > .px-icon:not(.px-alternate),
 [data-world-sound][aria-pressed="true"] .px-icon:not(.px-alternate) {
   display: none;
 }
@@ -322,7 +319,8 @@ body:has([data-pixel-world]) {
   display: flex;
   gap: 9px;
 }
-.px-utility .px-button {
+.px-utility .px-button,
+.px-pocket-theme {
   inline-size: 52px;
   block-size: 52px;
   padding: 0;
@@ -578,7 +576,7 @@ body:has([data-pixel-world]) {
   }
   .px-pocket-bar {
     display: grid;
-    grid-template-columns: 103px minmax(0, 1fr) 59px;
+    grid-template-columns: 103px minmax(0, 1fr) 44px;
     align-items: center;
     gap: 5px;
     min-block-size: 50px;
@@ -609,27 +607,12 @@ body:has([data-pixel-world]) {
     block-size: 16px;
   }
   .px-pocket-theme {
-    gap: 0;
-    inline-size: 59px;
-    padding: 6px 4px;
+    inline-size: 44px;
+    block-size: 44px;
   }
-  .px-pocket-theme > span {
-    flex: 1;
-    display: grid;
-    justify-items: center;
-    padding: 3px 2px;
-  }
-  .px-pocket-night {
-    --px-icon-ink: #fffdf3;
-    background: #293849;
-  }
-  .px-pocket-day {
-    --px-icon-ink: #293849;
-    background: #f4bc69;
-  }
-  :root[data-theme="dark"] .px-pocket-day,
-  :root:not([data-theme="dark"]) .px-pocket-night {
-    opacity: 0.69;
+  .px-pocket-theme .px-icon {
+    inline-size: 28px;
+    block-size: 28px;
   }
   .pixel-hero-stage {
     border: 3px solid var(--px-edge);
@@ -722,7 +705,10 @@ body:has([data-pixel-world]) {
     inline-size: 64px;
     block-size: 64px;
     padding: 0;
-    font-size: 1.2rem;
+  }
+  .px-pocket-actions .px-icon {
+    inline-size: 32px;
+    block-size: 32px;
   }
   .px-pocket-actions .px-button::before {
     border: 0;
