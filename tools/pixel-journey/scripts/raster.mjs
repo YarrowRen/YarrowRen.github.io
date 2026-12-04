@@ -26,7 +26,7 @@ export class Raster {
   pixel(x, y, color) {
     if (!Number.isInteger(x) || !Number.isInteger(y)) throw new Error("Noninteger pixel " + x + "," + y);
     if (x >= 0 && x < this.width && y >= 0 && y < this.height) {
-      this.data.set(rgba[color], (y * this.width + x) * 4);
+      this.data.set(typeof color === "string" ? rgba[color] : color, (y * this.width + x) * 4);
     }
   }
 

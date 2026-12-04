@@ -20,21 +20,31 @@ function frameInto(atlas, tile, column, row) {
   }
 }
 
+// Silver-lilac swatches are local to Yarrow's hair.
+const yarrowHair = {
+  back: Buffer.from("8b7297ff", "hex"),
+  base: Buffer.from("d4d0e4ff", "hex"),
+  fringe: Buffer.from("ab91b4ff", "hex"),
+  shine: Buffer.from("eeeaf7ff", "hex"),
+  softShine: Buffer.from("e2dcecff", "hex"),
+  edgeShine: Buffer.from("c3bdd3ff", "hex"),
+};
+
 // Large unbroken swatches: one hard outline, a violet shadow block along the
-// back, and a broken white arc over the crown.
-function journeyHead({ shape, rect }, blink) {
+// back, and a broken lilac-white arc over the crown.
+function journeyHead({ shape, rect }, blink, hair) {
   shape("ink", [[-12,9],[-10,9],[-10,6],[-8,6],[-8,4],[-6,4],[-6,2],[-4,2],[-4,1],[-1,1],[-1,2],[2,2],[2,1],[4,1],[4,2],[6,2],[6,4],[8,4],[8,6],[9,6],[9,9],[10,9],[10,12],[9,12],[9,15],[8,15],[8,17],[5,17],[5,18],[-5,18],[-5,17],[-8,17],[-8,15],[-10,15],[-10,13],[-11,13],[-11,11],[-12,11]]);
-  shape("plum", [[-11,9],[-9,9],[-9,6],[-7,6],[-7,4],[-5,4],[-5,3],[-3,3],[-3,2],[-1,2],[-1,3],[2,3],[2,2],[4,2],[4,3],[6,3],[6,5],[7,5],[7,7],[8,7],[8,9],[9,9],[9,12],[8,12],[8,15],[7,15],[7,16],[4,16],[4,17],[-4,17],[-4,16],[-7,16],[-7,14],[-9,14],[-9,12],[-10,12],[-10,10],[-11,10]]);
-  shape("haze", [[-8,8],[-7,6],[-5,4],[-3,3],[5,3],[7,6],[8,8],[8,13],[6,15],[-5,15],[-6,12],[-8,11]]);
-  shape("mauve", [[-7,8],[-6,10],[-4,11],[-3,10],[1,10],[1,9],[2,9],[2,11],[5,11],[5,9],[6,9],[6,11],[8,11],[8,14],[7,14],[7,16],[4,16],[4,17],[-4,17],[-4,16],[-6,16],[-6,13],[-7,13]]);
-  rect("paper", -7, 5, 2, 2);
-  rect("paper", -5, 3, 2, 2);
-  rect("paper", -3, 2, 2, 2);
-  rect("paper", 1, 3, 3, 1);
-  rect("fog", 4, 4, 2, 1);
-  rect("ice", 6, 5, 1, 2);
-  rect("fog", -8, 7, 2, 2);
-  rect("haze", -8, 9, 1, 2);
+  shape(hair.back, [[-11,9],[-9,9],[-9,6],[-7,6],[-7,4],[-5,4],[-5,3],[-3,3],[-3,2],[-1,2],[-1,3],[2,3],[2,2],[4,2],[4,3],[6,3],[6,5],[7,5],[7,7],[8,7],[8,9],[9,9],[9,12],[8,12],[8,15],[7,15],[7,16],[4,16],[4,17],[-4,17],[-4,16],[-7,16],[-7,14],[-9,14],[-9,12],[-10,12],[-10,10],[-11,10]]);
+  shape(hair.base, [[-8,8],[-7,6],[-5,4],[-3,3],[5,3],[7,6],[8,8],[8,13],[6,15],[-5,15],[-6,12],[-8,11]]);
+  shape(hair.fringe, [[-7,8],[-6,10],[-4,11],[-3,10],[1,10],[1,9],[2,9],[2,11],[5,11],[5,9],[6,9],[6,11],[8,11],[8,14],[7,14],[7,16],[4,16],[4,17],[-4,17],[-4,16],[-6,16],[-6,13],[-7,13]]);
+  rect(hair.shine, -7, 5, 2, 2);
+  rect(hair.shine, -5, 3, 2, 2);
+  rect(hair.shine, -3, 2, 2, 2);
+  rect(hair.shine, 1, 3, 3, 1);
+  rect(hair.softShine, 4, 4, 2, 1);
+  rect(hair.edgeShine, 6, 5, 1, 2);
+  rect(hair.softShine, -8, 7, 2, 2);
+  rect(hair.base, -8, 9, 1, 2);
 
   shape("skin", [[-3,11],[0,11],[0,12],[3,12],[3,11],[6,11],[6,12],[7,12],[7,15],[6,15],[6,17],[4,17],[4,18],[-1,18],[-1,17],[-3,17],[-3,15],[-4,15],[-4,13],[-3,13]]);
   shape("peach", [[-1,13],[6,13],[6,16],[5,17],[0,17],[-1,16],[-2,16],[-2,14]]);
@@ -79,7 +89,7 @@ function journeyBoot({ rect }, lift) {
   rect("slate", 1, -4 - lift, 1, 1);
 }
 
-function drawJourneyPose(art, density, [bob, stride, rear, lead, lean, crouch], blink) {
+function drawJourneyPose(art, density, [bob, stride, rear, lead, lean, crouch], blink, hair) {
   const mid = art.width / (2 * density) + 1;
   const ground = art.height / density - 2;
   journeyBoot(brush(art, mid - 4 - stride, ground, density), rear);
@@ -87,10 +97,10 @@ function drawJourneyPose(art, density, [bob, stride, rear, lead, lean, crouch], 
   const shoulder = ground - 13 + bob + Math.min(crouch, 2);
   const tail = Math.min(1, Math.max(0, stride + rear));
   journeyCoat(brush(art, mid + lean, shoulder, density), tail);
-  journeyHead(brush(art, mid + lean, ground - 30 + bob + crouch, density), blink);
+  journeyHead(brush(art, mid + lean, ground - 30 + bob + crouch, density), blink, hair);
 }
 
-export function drawYarrow({ frameWidth, frameHeight, pixelDensity, animations }) {
+export function drawYarrow({ frameWidth, frameHeight, pixelDensity, animations }, hair = yarrowHair) {
   const poses = {
     idle: [[0,0,0,0,0,0], [0.5,0,0,0,0,0], [0.5,0,0,0,0,0], [0,0,0,0,0,0]],
     walk: [[0,2,0,1,1,0], [-0.5,1,0,2,1,0], [0,0,0,1,0,0],
@@ -107,7 +117,7 @@ export function drawYarrow({ frameWidth, frameHeight, pixelDensity, animations }
   for (const [action, clip] of rows) {
     for (let frame = 0; frame < clip.frames; frame++) {
       const tile = new Raster(frameWidth, frameHeight);
-      drawJourneyPose(tile, pixelDensity, poses[action][frame], action === "idle" && frame === 2);
+      drawJourneyPose(tile, pixelDensity, poses[action][frame], action === "idle" && frame === 2, hair);
       frameInto(atlas, tile, frame, clip.row);
     }
   }
