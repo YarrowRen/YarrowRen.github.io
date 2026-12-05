@@ -32,16 +32,16 @@ html[data-theme="dark"] .train-entry__cabin {
     animation: te-reveal 160ms ease-out;
   }
   .te-cloud-drift {
-    animation: te-cloud 22s steps(22) infinite alternate;
+    animation: te-cloud 22s steps(11) infinite alternate;
   }
   .te-town-drift {
-    animation: te-town 16s steps(28) infinite alternate;
+    animation: te-town 16s steps(12) infinite alternate;
   }
   .te-twinkle {
     animation: te-stars 3.8s ease-in-out infinite alternate;
   }
   .te-petals {
-    animation: te-petal 8s steps(16) infinite alternate;
+    animation: te-petal 8s steps(8) infinite alternate;
   }
   .te-steam path {
     animation: te-steam 2.7s step-end infinite;
@@ -61,12 +61,12 @@ html[data-theme="dark"] .train-entry__cabin {
 }
 @keyframes te-cloud {
   to {
-    transform: translateX(-15px);
+    transform: translateX(-11px);
   }
 }
 @keyframes te-town {
   to {
-    transform: translateX(-22px);
+    transform: translateX(-12px);
   }
 }
 @keyframes te-stars {
@@ -79,7 +79,7 @@ html[data-theme="dark"] .train-entry__cabin {
 }
 @keyframes te-petal {
   to {
-    transform: translate(-14px, 8px);
+    transform: translate(-8px, 8px);
   }
 }
 @keyframes te-steam {

@@ -1,57 +1,308 @@
 ---
 import critical from "@/styles/train-entry.css?inline";
 
+type Point = readonly [number, number];
+
+// Emit a closed outline on the window's logical pixel grid.
+function pixelOutline(points: readonly Point[], rowHeight = 1) {
+  const [first, ...rest] = points;
+  const runs: { axis: "h" | "v"; distance: number }[] = [];
+  function run(axis: "h" | "v", distance: number) {
+    if (!distance) return;
+    const last = runs.at(-1);
+    if (last?.axis === axis) last.distance += distance;
+    else runs.push({ axis, distance });
+  }
+  let [x, y] = first;
+  for (const [nextX, nextY] of [...rest, first]) {
+    const startX = x;
+    const startY = y;
+    const rows = Math.max(1, Math.ceil(Math.abs(nextY - y) / rowHeight));
+    for (let row = 1; row <= rows; row++) {
+      const targetX = Math.round(startX + ((nextX - startX) * row) / rows);
+      const targetY = Math.round(startY + ((nextY - startY) * row) / rows);
+      run("h", targetX - x);
+      run("v", targetY - y);
+      x = targetX;
+      y = targetY;
+    }
+  }
+  runs.pop(); // The closing command draws this last orthogonal run.
+  return `M${first.join(" ")}${runs.map(({ axis, distance }) => axis + distance).join("")}z`;
+}
+
+const fuji: [string, Point[]][] = [
+  [
+    "mount-deep",
+    [
+      [0, 55],
+      [13, 52],
+      [30, 45],
+      [41, 37],
+      [51, 29],
+      [60, 20],
+      [68, 10],
+      [75, 4],
+      [88, 4],
+      [94, 9],
+      [107, 22],
+      [123, 35],
+      [143, 47],
+      [163, 54],
+      [193, 59],
+      [215, 62],
+      [215, 75],
+      [0, 75],
+    ],
+  ],
+  [
+    "mount-mid",
+    [
+      [0, 58],
+      [18, 52],
+      [32, 45],
+      [51, 30],
+      [61, 20],
+      [75, 4],
+      [87, 4],
+      [95, 11],
+      [107, 23],
+      [118, 33],
+      [134, 43],
+      [153, 51],
+      [143, 50],
+      [125, 44],
+      [122, 44],
+      [134, 57],
+      [119, 54],
+      [107, 43],
+      [102, 45],
+      [107, 58],
+      [95, 54],
+      [87, 47],
+      [79, 50],
+      [85, 66],
+      [65, 63],
+      [57, 57],
+      [46, 60],
+      [48, 68],
+      [31, 66],
+      [19, 67],
+      [0, 67],
+    ],
+  ],
+  [
+    "snow-shadow",
+    [
+      [39, 39],
+      [56, 26],
+      [68, 10],
+      [75, 4],
+      [88, 4],
+      [97, 13],
+      [107, 23],
+      [117, 31],
+      [132, 41],
+      [116, 37],
+      [108, 32],
+      [110, 37],
+      [98, 31],
+      [86, 19],
+      [88, 28],
+      [81, 24],
+      [75, 14],
+      [69, 20],
+      [63, 29],
+      [52, 36],
+      [55, 28],
+      [48, 35],
+    ],
+  ],
+  [
+    "snow",
+    [
+      [47, 33],
+      [59, 22],
+      [68, 10],
+      [75, 4],
+      [87, 4],
+      [94, 10],
+      [104, 21],
+      [117, 31],
+      [120, 34],
+      [109, 29],
+      [100, 23],
+      [94, 16],
+      [97, 25],
+      [90, 21],
+      [84, 13],
+      [81, 12],
+      [76, 8],
+      [70, 15],
+      [64, 23],
+      [57, 28],
+      [59, 21],
+      [53, 28],
+    ],
+  ],
+  [
+    "snow-rim",
+    [
+      [61, 19],
+      [68, 10],
+      [75, 4],
+      [86, 4],
+      [91, 8],
+      [86, 7],
+      [77, 7],
+      [73, 9],
+      [69, 14],
+      [67, 13],
+    ],
+  ],
+];
+
+const ridges: [string, Point[]][] = [
+  [
+    "ridge-far",
+    [
+      [0, 24],
+      [11, 20],
+      [19, 20],
+      [30, 15],
+      [41, 16],
+      [52, 9],
+      [65, 5],
+      [79, 10],
+      [91, 16],
+      [105, 18],
+      [120, 24],
+      [135, 25],
+      [151, 22],
+      [167, 15],
+      [184, 8],
+      [193, 9],
+      [207, 4],
+      [222, 10],
+      [233, 9],
+      [247, 13],
+      [260, 11],
+      [272, 7],
+      [272, 61],
+      [0, 61],
+    ],
+  ],
+  [
+    "ridge-near",
+    [
+      [0, 33],
+      [13, 25],
+      [31, 25],
+      [39, 23],
+      [50, 27],
+      [65, 28],
+      [80, 33],
+      [101, 34],
+      [121, 33],
+      [135, 33],
+      [152, 30],
+      [169, 25],
+      [184, 19],
+      [197, 18],
+      [209, 16],
+      [219, 19],
+      [232, 21],
+      [243, 19],
+      [258, 14],
+      [272, 13],
+      [272, 61],
+      [0, 61],
+    ],
+  ],
+];
+
 const windows = [
   {
     id: "wide",
-    width: 520,
-    height: 289,
-    x: 8,
-    y: 5,
-    w: 504,
-    h: 249,
-    corner: 30,
-    moon: "translate(405 83)",
-    cloud: "translate(278 82) scale(1.65)",
-    fringe: "translate(-31 122) scale(1.48)",
-    mountain: "translate(14 121) scale(1.53)",
-    ridge: "translate(0 176)",
-    town: "translate(13 222)",
-    cup: "translate(174 228)",
-    sill: "M125 249H395l9 7 12 6v9l-9 6H113l-9-6v-9l12-6Z",
-    daySill: "M38 249H482l9 7 12 6v9l-9 6H26l-9-6v-9l12-6Z",
-    grain:
-      "M46 12h82m4 0h19m189 0h120M29 18h35m327 0h72M147 267h227m-181 4h141",
+    width: 256,
+    height: 144,
+    frame: [4, 3, 248, 123, 15] as const,
+    moon: "translate(199 39)",
+    clouds: [
+      [-18, 63],
+      [17, 62],
+      [137, 47],
+      [172, 46],
+      [212, 47],
+    ],
+    mountain: "translate(12 57)",
+    ridge: "translate(-8 86)",
+    mountainGrid: ([x, y]: Point): Point => [x, y],
+    town: "translate(-5 108)",
+    cup: "translate(86 113)",
+    sill: "M60 122h136v2h5v2h5v3h4v5h-4v3H50v-3h-4v-5h4v-3h5v-2h5z",
+    daySill: "M18 122h220v2h5v2h5v3h4v5h-4v3H8v-3H4v-5h4v-3h5v-2h5z",
+    glint: "M53 130h150v2H53zM56 135h144v2H56z",
+    dayGlint: "M10 130h236v2H10zM13 135h230v2H13z",
   },
   {
     id: "tall",
-    width: 150,
-    height: 224,
-    x: 5,
-    y: 3,
-    w: 140,
-    h: 199,
-    corner: 24,
-    moon: "translate(109 46) scale(.82)",
-    cloud: "translate(89 91) scale(.8)",
-    fringe: "translate(-38 66) scale(.86)",
-    mountain: "translate(2 119) scale(.65)",
-    ridge: "translate(-11 149) scale(.62)",
-    town: "translate(8 174) scale(.66)",
-    cup: "translate(43 180) scale(.84)",
-    sill: "M14 200H136l6 5 6 5v6l-4 3H6l-4-3v-6l6-5Z",
+    width: 80,
+    height: 120,
+    frame: [2, 2, 76, 105, 13] as const,
+    moon: "translate(59 26)",
+    clouds: [
+      [-22, 35],
+      [52, 46],
+    ],
+    mountain: "translate(-4 62)",
+    ridge: "translate(-161 76)",
+    mountainGrid: ([x, y]: Point): Point => [
+      Math.round((x * 112) / 215),
+      Math.round((y * 43) / 75),
+    ],
+    town: "translate(-13 92)",
+    cup: "translate(26 92)",
+    sill: "M8 105h64v2h3v3h3v6h-3v2H5v-2H2v-6h3v-3h3z",
     daySill: "",
-    grain: "M35 9h23m8 0h47M36 13h78M15 213h120m-100 3h77",
+    glint: "M5 111h70v2H5zM7 116h66v2H7z",
+    dayGlint: "",
   },
 ];
+
+// Reflect one stepped corner around the frame. Every border shares the aperture's grid.
+function windowFrame([x, y, width, height, radius]: readonly number[]) {
+  const inner = Math.max(1, Math.floor(radius / 5));
+  const middle = Math.max(inner + 1, Math.round(radius * 0.4));
+  const outer = Math.max(middle + 1, Math.round(radius * 0.67));
+  const corner = [
+    [0, radius],
+    [0, outer],
+    [inner, outer],
+    [inner, middle],
+    [middle, middle],
+    [middle, inner],
+    [outer, inner],
+    [outer, 0],
+    [radius, 0],
+  ];
+  const topLeft = corner.map(([dx, dy]): Point => [x + dx, y + dy]);
+  const topRight = topLeft
+    .map(([px, py]): Point => [2 * x + width - px, py])
+    .reverse();
+  const bottom = [...topLeft, ...topRight]
+    .map(([px, py]): Point => [px, 2 * y + height - py])
+    .reverse();
+  return pixelOutline([...topLeft, ...topRight, ...bottom]);
+}
 const stars = Array.from({ length: 20 }, (_, i) => {
-  const x = (i * 97 + i * i * 13) % 183;
-  const y = 21 + ((i * 41 + i * i * 9) % 143);
+  const x = (i * 97 + i * i * 13) % 97;
+  const y = 11 + ((i * 41 + i * i * 9) % 79);
   return `M${x} ${y}h1v1h-1z`;
 }).join("");
 const lights = Array.from({ length: 14 }, (_, i) => {
-  const x = (i * 47 + i * i * 9) % 126;
-  const y = 5 + ((i * 11 + i * i) % 13);
+  const x = (i * 47 + i * i * 9) % 73;
+  const y = 3 + ((i * 11 + i * i) % 9);
   return `M${x} ${y}h${i % 7 === 0 ? 2 : 1}v1h-${i % 7 === 0 ? 2 : 1}z`;
 }).join("");
 const constellations = [
@@ -66,7 +317,7 @@ const constellations = [
   [235, 124],
   [485, 123],
 ]
-  .map(([x, y]) => `M${x} ${y}h2v-2h1v2h2v1h-2v2h-1v-2h-2z`)
+  .map(([x, y]) => `M${x >> 1} ${y >> 1}h1v-1h1v1h1v1h-1v1h-1v-1h-1z`)
   .join("");
 const petals = [
   [53, 101],
@@ -125,117 +376,103 @@ const heading = [..."YARROW.REN"].map(char => {
       </pattern>
       <pattern
         id="te-stars"
-        width="183"
-        height="178"
+        width="97"
+        height="90"
         patternUnits="userSpaceOnUse"
       >
         <path fill="#a7cef7" opacity=".65" d={stars}></path>
       </pattern>
       <pattern
         id="te-lamps"
-        width="126"
-        height="23"
+        width="73"
+        height="13"
         patternUnits="userSpaceOnUse"
       >
         <path fill="#ffbe77" d={lights}></path>
       </pattern>
       <g id="te-moon">
-        <circle r="39" fill="url(#te-moon-glow)"></circle>
+        <rect x="-21" y="-21" width="42" height="42" fill="url(#te-moon-glow)"
+        ></rect>
         <path
           fill="#fff1c6"
-          d="M-5-15h10v2h4v2h3v4h2V6h-2v4h-3v2H5v2H-5v-2h-4v-2h-3V6h-2V-7h2v-4h3v-2h4z"
+          d="M-3-7h6v1h2v2h1v2h1v5H6v2H4v1H2v1h-5V6h-2V4h-1V2h-1v-4h1v-2h1v-2h2z"
         ></path>
         <path
           fill="#e8dfc3"
-          d="M-9-8h5v-3H2v2h4v5H4v3H0v4h-3v-3h-5v-3h-2zm15 8h4v3h2v4h-3v3H3V7H1V4h5zm-14 7h3v4h-3z"
+          d="M-4-4h2v-1h3v1h2v2H2v1H0v2h-2V0h-2zm7 3h2v2h1v2H5v2H2V4H1V2h2zm-7 4h2v2h-2z"
         ></path>
-        <path fill="#fff8df" d="M-5-14h9v2H0v2h-6v1h-3v-2h4zM8-8h3v3H8z"></path>
+        <path fill="#fff8df" d="M-3-6h5v1H0v1h-3zM4-4h1v2H4z"></path>
       </g>
       <g id="te-cloud">
         <path
           fill="var(--cloud-low)"
-          d="M0 19h11v-2h13v-2h5v-3h7V9h7V6h5V4h7V2h8v2h6v3h7v3h9V7h4V4h8V1h12v2h7v4h7v4h6v4h8v2h11v3h13v3H4z"
-        ></path>
+          d="M0 11h6V9h8V7h6V5h5V3h7V1h8v1h5v2h5v2h5v2h7v2h7v2h7v2H2z"></path>
         <path
           fill="var(--cloud-top)"
-          d="M17 18h16v-3h8v-3h5V9h7V6h11v2h8v5h8v2h10v-2h7V8h6V4h11v3h6v4h7v4h10v3h13v2h-36v-2h-10v1H56v-2H46v3H17z"
-        ></path>
-        <path
-          fill="var(--cloud-rim)"
-          d="M40 12h7V9h5V6h12v2h7v2H58v2zm55-1h8V8h4V5h8v2h5v3h-9v2h-16z"
-        ></path>
-      </g>
-      <g id="te-fuji">
-        <path
-          fill="var(--mount-deep)"
-          d="M0 81h9v-3h9v-4h8v-3h9v-5h8v-4h6v-4h7v-5h7v-4h6v-5h7v-6h6v-6h6v-6h5v-6h5v-6h5V9h4V6h15v3h5v5h5v5h5v5h6v5h6v5h6v4h8v6h7v5h8v4h8v4h8v4h10v4h11v4h10v3h10v3h12v3h15v3h17v3h16v3h22v18H0z"
-        ></path>
-        <path
-          fill="var(--mount-mid)"
-          d="M0 86l24-10 32-18 23-18 23-30 6-4h14l30 29 15 10 18 9 18 9-21-4 10 9-18-4-12-11-7 2 14 17-21-7-11-13-6 5 5 12-13-1 8 23-20-13-11 5 10 12-31 5-26-5-30 5H0z"
-        ></path>
-        <path
-          fill="var(--snow-shadow)"
-          d="m54 60 19-16 17-19 8-12 9-7h15l21 20 13 11 17 11 13 6-17-4 7 6-16-4-12-9 6 10-12-6-15-14 3 9-10-4-7-13-8-7-7 13-14 10 3-9-14 14-8 5 8-11z"
-        ></path>
-        <path
-          fill="var(--snow)"
-          d="M69 49l13-13 11-15 8-10 7-5h12l5 3 4 5 8 8 8 7 9 8 9 6 12 7-13-3-15-9 8 9-16-11-8-8-7-10 1 11 9 10-13-7-9-12-4 3-6 11-14 10 5-10-12 9z"
-        ></path>
-        <path
-          fill="var(--snow-rim)"
-          d="M104 10h4V7h13l5 5h-5l11 14-12-8-4-8h-3l-5 13-7 6 4-13-9 11 4-10zM142 33l12 10-10-3z"
+          d="M8 11h9V9h5V7h4V5h7V3h8v1h4v2h6v2h5v2h8v2H44v-1H32v1H8z"></path>
+        <path fill="var(--cloud-rim)" d="M24 8h3V6h6V4h7v1h4v1H36v1h-6v1z"
         ></path>
       </g>
       <g id="te-ridge">
-        <path
-          fill="var(--ridge-far)"
-          d="M0 50l18-13 16 2 14-10 17 2 18-12 21-7 18 7 26 12 21 4 22 12 30 4 27-4 24-12 17-8 22-12 16 2 18-10 24 8 22-4 25 4 18 8 21-4 25-6 31-2 20-5v67H0z"
-        ></path>
-        <path
-          fill="var(--ridge-near)"
-          d="M0 44h19v-3h14v-3h16v6h17v3h26v6h20v-4h19v5h21v4h19v2h25v2h30v-2h25v-4h19v-5h20v-6h18v-9h16v-6h17v-5h15v-3h19v-4h16v7h17v4h18v3h19v-3h19v-8h16v-4h17v-5h23v59H0z"
-        ></path>
+        {
+          ridges.map(([color, points]) => (
+            <path fill={`var(--${color})`} d={pixelOutline(points, 2)} />
+          ))
+        }
       </g>
+      {
+        windows.map(({ id, mountainGrid }) => (
+          <>
+            <path
+              id={`te-peak-${id}`}
+              d={pixelOutline(fuji[0][1].map(mountainGrid))}
+            />
+            <clipPath id={`te-mountain-edge-${id}`}>
+              <use href={`#te-peak-${id}`} />
+            </clipPath>
+            <g id={`te-fuji-${id}`}>
+              <use href={`#te-peak-${id}`} fill="var(--mount-deep)" />
+              <g clip-path={`url(#te-mountain-edge-${id})`}>
+                {fuji.slice(1).map(([color, points]) => (
+                  <path
+                    fill={`var(--${color})`}
+                    d={pixelOutline(points.map(mountainGrid))}
+                  />
+                ))}
+              </g>
+            </g>
+          </>
+        ))
+      }
       <g id="te-town">
         <path
           fill="var(--town)"
-          d="M0 12h23v-3h23v2h18V6h28v5h40V7h23v4h54v-3h17v4h34V6h28v4h26v2h22V7h22v5h42V8h41v4h80v20H0z"
+          d="M-15 8h23V6h11V4h8v3h10V5h15v1h15v2h24V6h13v1h19V4h12v2h15v1h10V4h12v4h18V6h20v2h24V5h18v3h36v16H-15z"
         ></path>
-        <rect class="te-night" width="530" height="20" fill="url(#te-lamps)"
+        <rect class="te-night" width="295" height="13" fill="url(#te-lamps)"
         ></rect>
-        <path
-          class="te-night"
-          fill="#ffd89e"
-          opacity=".64"
-          d="M19 10h2v1h-2zM93 13h5v1h-5zM127 9h2v1h-2zM195 10h3v1h-3zM287 15h4v1h-4zM354 10h3v1h-3zM404 13h6v1h-6z"
-        ></path>
       </g>
       <g id="te-matcha">
-        <path fill="#2c1e20" opacity=".36" d="M-5 35h24v2h4v4H-7v-3h2z"></path>
+        <path fill="#2c1e20" opacity=".36" d="M-3 19h15v2H-4v-1h1z"></path>
         <path
           fill="#26373a"
-          d="M-7 6h3V4h23v2h3v4h1v12h-1v11h-2v4h-4v2H0v-2h-5v-4h-2V22h-1V10h1z"
+          d="M-4 4h2V2h12v1h2v2h1v7h-1v5h-1v2H9v1H0v-1h-2v-2h-1v-5h-1z"></path>
+        <path fill="#698476" d="M-3 6h15v6h-1v4h-1v2H9v1H0v-1h-1v-2h-1v-4h-1z"
         ></path>
-        <path fill="#698476" d="M-5 10h25v13h-1v10h-2v3H0v-2h-4V23h-1z"></path>
-        <path fill="#849f89" d="M-3 13h22v7h-2v7h-2v4H0v-4h-2z"></path>
-        <path fill="#a9bd9c" d="M-5 7h4V5h18v2h3v4h-2v3H-3v-2h-2z"></path>
-        <path fill="#507044" d="M-3 8h4V7h15v1h3v3H-3z"></path>
-        <path fill="#adba6b" d="M-3 9h6V8h12v1h3v2H-3z"></path>
-        <path fill="#d4d9a9" d="M-4 7h4V6h3v1H0v2h-4zm1 4h21v1H-3z"></path>
+        <path fill="#849f89" d="M-2 7h12v5H9v3H0v-2h-1V9h-1z"></path>
+        <path fill="#a9bd9c" d="M-3 4h2V3h11v1h1v3H-2V6h-1z"></path>
+        <path fill="#507044" d="M-2 5h2V4h9v1h1v1H-2z"></path>
+        <path fill="#c9cf8e" d="M0 5h8v1H0zM-2 7h12v1H-2z"></path>
         <path
           fill="#526d65"
-          d="M-3 16h7v1h14v1H4v-1h-7zm2 5h7v1h12v1H4v-1h-5zm0 8h6v1h10v1H3v-1h-4zm3 4h13v2H2z"
-        ></path>
+          d="M-2 10h4v1h8v1H2v-1h-4zm1 4h4v1h6v1H3v-1h-4zm2 3h8v1H1z"></path>
         <g class="te-steam" fill="var(--steam)">
-          <path
-            d="M6 3V0H3v-3H1v-5h2v-3h3v-3h2v-4H6v-4H4v-5h2v4h2v4h2v6H8v4H5v5h2v3h2v4z"
+          <path d="M4 2V0H2v-3H1v-2h1v-2h2v-2H3v-4h1v3h1v3H4v2H3v2h1v2h1v3z"
+          ></path>
+          <path d="M5 2V0h1v-2H4v-2H2v-4h1v-2h2v-4h1v5H5v2H4v2h1v1h2v5H6v1z"
           ></path>
           <path
-            d="M8 2v-4h2v-3H8v-3H5v-3H3v-5h2v-4h3v-4h2v-5h1v5h-1v5H8v4H7v4h3v3h3v5h-2v4z"
-          ></path>
-          <path
-            d="M4 1v-4H2v-5h2v-2h4v-4h2v-4H8v-3H5v-4H3v-5h2v5h2v3h4v3h2v6h-2v3H7v4H5v4h2v3z"
+            d="M3 2V0H2v-3h1v-2h2v-2h1v-3H4v-2H2v-3h1v2h2v2h2v5H6v2H4v3h1v3z"
           ></path>
         </g>
       </g>
@@ -263,39 +500,39 @@ const heading = [..."YARROW.REN"].map(char => {
   <div class="train-entry__cabin" aria-hidden="true">
     <svg
       class="train-entry__seat train-entry__seat--left"
-      viewBox="0 0 124 283"
-      preserveAspectRatio="none"
+      viewBox="0 0 63 192"
       shape-rendering="crispEdges"
     >
       <defs>
         <g id="te-seat">
+          <path fill="var(--wood-mid)" d="M0 2h14v1h5v2h4v3h3v4h2v5h1v62H0z"
+          ></path>
+          <path fill="var(--sky-mid)" d="M0 5h13v1h5v2h4v3h2v4h2v5h1v57H0z"
+          ></path>
           <path
-            fill="var(--sky-mid)"
-            stroke="var(--wood-mid)"
-            stroke-width="5"
-            d="M-6 5h24q33 0 33 36v91H-6Z"></path>
+            fill="var(--wood-dark)"
+            d="M0 69h18v2h8v2h6v4h3v6h2v12h1v21h-2v9h-1v7h2v5h3v4h12v3h5v4h4v6h1v9h-2v5h-3v5h-3v6h-4v6h-4v7H0z"
+          ></path>
           <path
             fill="var(--seat-dark)"
-            stroke="var(--wood-dark)"
-            stroke-width="3"
-            d="M-3 101h20l37 7 10 14 5 43-5 20 11 23h24l16 13 1 12-29 50H-3Z"
+            d="M0 72h17v2h8v2h5v3h3v5h2v12h1v20h-2v9h-1v9h2v5h3v4h13v3h5v4h3v6h1v6h-2v5h-3v5h-3v6h-4v6h-4v8H0z"
           ></path>
           <path
             fill="var(--seat)"
-            d="M0 111h23l31 9 7 13 4 33-7 15-58 20ZM0 205l56-20 13 28 31 1 9 8-24 38-14 23H0Z"
+            d="M0 79h15v2h8v2h6v4h3v11h1v18h-2v9h-5v2h-6v2h-6v2H7v2H0zM0 140h8v-2h6v-2h7v-2h6v-2h4v5h2v5h4v4h13v3h5v5h2v6h-2v5h-3v5h-3v6h-4v6h-4v10H0z"
           ></path>
           <path
             fill="var(--seat-light)"
             opacity=".55"
-            d="m0 114 31 3 27 8 4 12-12-10-50-8zm0 93 53-19 3 4-56 20z"></path>
+            d="M0 81h16v2h8v2h5v3h2v3h-3v-4h-5v-2h-8v-2H0zM0 142h8v-2h7v-2h7v-2h6v-2h3v2h-3v2h-6v2h-7v2H8v2H0z"
+          ></path>
         </g>
       </defs>
       <use href="#te-seat"></use>
     </svg>
     <svg
       class="train-entry__seat train-entry__seat--right"
-      viewBox="0 0 124 283"
-      preserveAspectRatio="none"
+      viewBox="0 0 63 192"
       shape-rendering="crispEdges"><use href="#te-seat"></use></svg
     >
   </div>
@@ -307,36 +544,34 @@ const heading = [..."YARROW.REN"].map(char => {
           id,
           width,
           height,
-          x,
-          y,
-          w,
-          h,
-          corner,
+          frame,
           moon,
-          cloud,
-          fringe,
+          clouds,
           mountain,
           ridge,
           town,
           cup,
           sill,
           daySill,
-          grain,
+          glint,
+          dayGlint,
         }) => {
-          const inset = (length: number) =>
-            id === "wide" ? length : Math.round(length * 0.59);
-          const border = (
-            left: number,
-            top: number,
-            bottom: number,
-            trim: number
-          ) => ({
-            x: x + inset(left),
-            y: y + inset(top),
-            width: w - inset(left) * 2,
-            height: h - inset(top) - inset(bottom),
-            rx: corner - inset(trim),
-          });
+          const [x, y, w, h, radius] = frame;
+          const outline = `te-outline-${id}`;
+          const aperture = windowFrame([
+            x + 9,
+            y + 9,
+            w - 18,
+            h - 19,
+            radius - 6,
+          ]);
+          const trim = [
+            ["wood-void", 18],
+            ["wood-mid", 14],
+            ["wood-highlight", 10],
+            ["wood-void", 6],
+            ["gasket", 4],
+          ] as const;
           return (
             <svg
               class={`train-entry__window train-entry__window--${id}`}
@@ -344,31 +579,27 @@ const heading = [..."YARROW.REN"].map(char => {
               shape-rendering="crispEdges"
             >
               <defs>
+                <path id={outline} d={aperture} />
                 <clipPath id={`te-window-${id}`}>
-                  <rect {...border(18, 18, 18, 12)} />
+                  <use href={`#${outline}`} />
                 </clipPath>
               </defs>
-              <rect
-                {x}
-                y={y + 5}
-                width={w}
-                height={h}
-                rx={corner}
+              <use
+                href={`#${outline}`}
+                transform="translate(0 3)"
                 fill="var(--wood-void)"
+                stroke="var(--wood-void)"
+                stroke-width="18"
                 opacity=".55"
               />
-              <rect
-                {x}
-                {y}
-                width={w}
-                height={h}
-                rx={corner}
-                fill="var(--wood-void)"
-              />
-              <rect {...border(4, 3, 7, 3)} fill="var(--wood-mid)" />
-              <rect {...border(8, 7, 10, 5)} fill="var(--wood-highlight)" />
-              <rect {...border(12, 11, 14, 7)} fill="var(--wood-void)" />
-              <rect {...border(15, 14, 16, 9)} fill="var(--gasket)" />
+              {trim.map(([color, thickness]) => (
+                <use
+                  href={`#${outline}`}
+                  fill="none"
+                  stroke={`var(--${color})`}
+                  stroke-width={thickness}
+                />
+              ))}
               <g clip-path={`url(#te-window-${id})`}>
                 <path d={`M0 0h${width}v${height}H0z`} fill="url(#te-sky)" />
                 <rect
@@ -384,33 +615,24 @@ const heading = [..."YARROW.REN"].map(char => {
                 />
                 <use class="te-night" href="#te-moon" transform={moon} />
                 <g class="te-cloud-drift">
-                  <use href="#te-cloud" transform={cloud} />
-                  <use href="#te-cloud" transform={fringe} />
+                  {clouds.map(([px, py]) => (
+                    <use
+                      href="#te-cloud"
+                      transform={`translate(${px} ${py})`}
+                    />
+                  ))}
                 </g>
                 <use href="#te-ridge" transform={ridge} />
-                <use href="#te-fuji" transform={mountain} />
-                <path
-                  class="te-night"
-                  d={`M0 ${id === "wide" ? 221 : 175}h${width}v32H0z`}
-                  fill="var(--town)"
-                  opacity=".29"
-                />
+                <use href={`#te-fuji-${id}`} transform={mountain} />
                 <g class="te-town-drift">
                   <use href="#te-town" transform={town} />
                 </g>
                 <g class="te-day te-petals" fill="#eea7b9">
                   {petals.map(([px, py]) => (
-                    <path d={`M${px} ${py}h4v2h-1v2h-4v-2h1z`} />
+                    <path d={`M${px >> 1} ${py >> 1}h2v1h-1v1h-2v-1h1z`} />
                   ))}
                 </g>
               </g>
-              <path
-                d={grain}
-                fill="none"
-                stroke="var(--wood-glint)"
-                stroke-width="1"
-                opacity=".52"
-              />
               <g class={daySill ? "te-night" : undefined}>
                 <path
                   d={sill}
@@ -418,25 +640,23 @@ const heading = [..."YARROW.REN"].map(char => {
                   stroke="var(--wood-void)"
                   stroke-width="2"
                 />
+                <path d={glint} fill="var(--wood-highlight)" opacity=".75" />
               </g>
               {daySill && (
-                <path
-                  class="te-day"
-                  d={daySill}
-                  fill="var(--wood-mid)"
-                  stroke="var(--wood-void)"
-                  stroke-width="2"
-                />
+                <g class="te-day">
+                  <path
+                    d={daySill}
+                    fill="var(--wood-mid)"
+                    stroke="var(--wood-void)"
+                    stroke-width="2"
+                  />
+                  <path
+                    d={dayGlint}
+                    fill="var(--wood-highlight)"
+                    opacity=".75"
+                  />
+                </g>
               )}
-              <path
-                d={id === "wide" ? "M107 263h306v3H107z" : "M5 209h140v3H5z"}
-                fill="var(--wood-highlight)"
-                opacity=".8"
-              />
-              <path
-                d={id === "wide" ? "M111 274h299v3H111z" : "M5 215h140v4H5z"}
-                fill="var(--wood-dark)"
-              />
               <use href="#te-matcha" transform={cup} />
             </svg>
           );

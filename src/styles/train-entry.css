@@ -5,7 +5,6 @@
   --wood-dark: #8b5b3e;
   --wood-mid: #c6925d;
   --wood-highlight: #f1c98c;
-  --wood-glint: #edbb83;
   --gasket: #324a56;
   --seat-dark: #35465b;
   --seat: #5d7892;
@@ -61,7 +60,6 @@ html[data-theme="dark"] .train-entry {
   --wood-dark: #563022;
   --wood-mid: #965f37;
   --wood-highlight: #d6a46a;
-  --wood-glint: #d6a272;
   --gasket: #5e6470;
   --seat-dark: #111a2b;
   --seat: #1d2b42;
@@ -135,8 +133,9 @@ html[data-theme="dark"] .train-entry .te-night {
 .train-entry__seat {
   position: absolute;
   bottom: 0;
-  width: 19vw;
-  height: min(88%, 760px);
+  --seat-width: min(19dvw, 252px, 28.6dvh);
+  width: var(--seat-width);
+  aspect-ratio: 63 / 192;
 }
 .train-entry__seat--left {
   left: -2.5%;
@@ -153,8 +152,9 @@ html[data-theme="dark"] .train-entry .te-night {
 }
 .train-entry__window {
   display: block;
-  width: min(72vw, 1080px, (100dvh - 179px) * 1.76);
-  max-height: 100%;
+  --window-width: min(73dvw, 1050px, (100dvh - 179px) * 1.76);
+  width: var(--window-width);
+  aspect-ratio: 256 / 144;
 }
 .train-entry__window--tall {
   display: none;
@@ -168,7 +168,7 @@ html[data-theme="dark"] .train-entry .te-night {
 .train-entry__footer {
   --size: clamp(86px, 12.2vw, 166px);
   position: relative;
-  width: min(73vw, 1050px);
+  width: min(65dvw, 940px);
   padding-top: calc(var(--size) * 0.235);
   text-align: center;
 }
@@ -220,7 +220,8 @@ html[data-theme="dark"] .train-entry .te-night {
 }
 @media (max-width: 700px) and (orientation: portrait) {
   .train-entry {
-    --portrait-width: min(64vw, 310px, (100dvh - 220px) * 0.65);
+    --portrait-space: min(64dvw, 310px, (100dvh - 220px) * 0.65);
+    --portrait-width: var(--portrait-space);
     --frame-top: clamp(4px, 3dvh, 32px);
     padding: 6.1dvh 5vw 6dvh;
     gap: 3.7dvh;
@@ -251,6 +252,7 @@ html[data-theme="dark"] .train-entry .te-night {
   .train-entry__window--tall {
     display: block;
     width: var(--portrait-width);
+    aspect-ratio: 80 / 120;
     z-index: 1;
   }
   .train-entry__footer {
@@ -270,9 +272,33 @@ html[data-theme="dark"] .train-entry .te-night {
     width: 160px;
   }
   .train-entry__window--wide {
-    width: min(67vw, (100dvh - 108px) * 1.7);
+    --window-width: min(67dvw, (100dvh - 108px) * 1.7);
   }
   .train-entry__footer {
     --size: 82px;
+  }
+}
+
+/* Round the displayed art to whole multiples of its SVG grid. */
+@supports (width: round(down, 100px, 10px)) {
+  .train-entry__window--wide {
+    width: max(
+      min(256px, var(--window-width)),
+      round(down, var(--window-width), 256px)
+    );
+  }
+  .train-entry__seat {
+    width: max(
+      min(63px, var(--seat-width)),
+      round(down, var(--seat-width), 63px)
+    );
+  }
+  @media (max-width: 700px) and (orientation: portrait) {
+    .train-entry {
+      --portrait-width: max(
+        min(80px, var(--portrait-space)),
+        round(down, var(--portrait-space), 80px)
+      );
+    }
   }
 }

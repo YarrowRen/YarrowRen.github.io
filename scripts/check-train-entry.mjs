@@ -214,6 +214,66 @@ try {
               return value >= 62 && value < 100;
             });
             await page.evaluate(() => document.fonts.ready);
+            const art = await page.evaluate(() => {
+              const windowArt = document.querySelector(
+                ".train-entry__window" +
+                  (innerWidth === 390 ? "--tall" : "--wide")
+              );
+              const { width, height } = windowArt.getBoundingClientRect();
+              const { width: cellsX, height: cellsY } =
+                windowArt.viewBox.baseVal;
+              const contours = [
+                ...document.querySelectorAll(
+                  '#te-ridge path, [id^="te-fuji-"] path, [id^="te-peak-"], #te-seat path, [id^="te-outline-"]'
+                ),
+              ];
+              const embedded = [...windowArt.querySelectorAll("use")].filter(
+                node =>
+                  /^#te-(fuji|ridge|moon|cloud|matcha)/.test(
+                    node.getAttribute("href")
+                  )
+              );
+              const seats = [
+                ...document.querySelectorAll(".train-entry__seat"),
+              ];
+              const track = document
+                .querySelector(".train-entry__footer")
+                .getBoundingClientRect();
+              return {
+                scaleX: width / cellsX,
+                scaleY: height / cellsY,
+                contours: contours.length,
+                orthogonal: contours.every(path =>
+                  /^[MmHhVvZz\d\s-]+$/.test(path.getAttribute("d"))
+                ),
+                aligned: embedded.every(node =>
+                  /^translate\(-?\d+ -?\d+\)$/.test(
+                    node.getAttribute("transform")
+                  )
+                ),
+                seatVisible: seats.some(
+                  seat => seat.getBoundingClientRect().width > 0
+                ),
+                clearance: Math.min(
+                  track.left - seats[0].getBoundingClientRect().right,
+                  seats[1].getBoundingClientRect().left - track.right
+                ),
+              };
+            });
+            assert(
+              art.contours > 0 && art.orthogonal && art.aligned,
+              JSON.stringify(art)
+            );
+            assert(
+              Number.isInteger(art.scaleX) && art.scaleX === art.scaleY,
+              JSON.stringify(art)
+            );
+            assert.equal(art.seatVisible, width === 1440);
+            if (art.seatVisible)
+              assert(
+                art.clearance >= 24,
+                "Track labels need clear space beside both seats"
+              );
             await page.screenshot({
               path: join(directory, `loading-${width}-${theme}.png`),
             });
