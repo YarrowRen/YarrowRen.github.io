@@ -309,11 +309,7 @@ const total = manifest.items.items.length;
         {
           manifest.items.items.map(item => (
             <li data-world-item={item.id} data-collected="false">
-              <span
-                class="px-item-art"
-                aria-hidden="true"
-                style={`--px-item-img:url('/pixel-journey/${item.icon.slice(3)}')`}
-              />
+              <span class="px-item-art" aria-hidden="true" />
               <strong title={item.clue}>{item.label}</strong>
               <small>未发现</small>
             </li>

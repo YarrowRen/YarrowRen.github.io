@@ -88,6 +88,12 @@ body:has([data-pixel-world]) {
   overscroll-behavior: none;
 }
 
+/* The opaque train curtain covers the world until its layout is ready. */
+:root:is([data-train-entry-state="cold"], [data-train-entry-state="visible"])
+  [data-pixel-world] {
+  visibility: hidden;
+}
+
 .pixel-world {
   position: relative;
   isolation: isolate;
@@ -525,8 +531,11 @@ body:has([data-pixel-world]) {
   block-size: 40px;
   image-rendering: pixelated;
 }
-.px-window[open] .px-item-art {
-  background: var(--px-item-img) center / contain no-repeat;
+.px-item-art img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
 }
 [data-collected="false"] .px-item-art {
   opacity: 0.45;

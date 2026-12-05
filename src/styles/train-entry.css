@@ -214,6 +214,10 @@ html[data-theme="dark"] .train-entry .te-night {
   margin-top: 7px;
   font-size: 0.88em;
 }
+.train-entry__stations,
+.train-entry__message {
+  block-size: 1.3em;
+}
 .train-entry__message {
   margin: min(1.2dvh, 12px) 0 0;
   white-space: nowrap;

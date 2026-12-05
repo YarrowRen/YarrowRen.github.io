@@ -151,23 +151,33 @@
   );
 }
 .px-music-readout {
+  --px-music-title-height: 1rem;
   position: absolute;
   inset: calc(100% + 10px) 0 auto auto;
   display: grid;
   grid-template-columns: 10px minmax(0, 1fr);
+  grid-template-rows: var(--px-music-title-height);
   align-items: center;
   gap: 7px;
+  box-sizing: border-box;
   inline-size: 166px;
+  block-size: calc(var(--px-music-title-height) + 8px);
   padding: 3px 7px;
   border: 1px solid var(--px-rim);
   background: var(--px-paper);
   color: var(--px-text);
-  font: 700 0.75rem var(--px-ui-font);
+  font: 700 0.75rem / var(--px-music-title-height) var(--px-ui-font);
   white-space: nowrap;
   pointer-events: none;
 }
 [data-music-open="true"] .px-music-readout {
   display: none;
+}
+.px-music-readout [data-music-title] {
+  display: block;
+  min-inline-size: 0;
+  block-size: var(--px-music-title-height);
+  line-height: var(--px-music-title-height);
 }
 [data-music-title] {
   overflow: hidden;

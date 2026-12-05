@@ -154,6 +154,9 @@ export async function checkWorldLinks(page, routes, visit) {
   await page.keyboard.press("Escape");
 
   await visit(page, routes.home);
+  await page
+    .locator("#pixel-journey-root[data-pixel-ready]")
+    .waitFor({ state: "attached" });
   await page.waitForFunction(() =>
     document
       .querySelector("[data-command-trigger]")
@@ -258,15 +261,28 @@ export async function checkPhase45(page, routes, visit, capture, width) {
     await stage.evaluate(el => getComputedStyle(el).userSelect),
     "none"
   );
-  assert.deepEqual(
-    await page.evaluate(() =>
-      performance
-        .getEntriesByType("resource")
-        .filter(({ name }) => /(?:\/ui\/drop-|\/items\/drops\.png)/.test(name))
-        .map(({ name }) => name)
-    ),
-    []
-  );
+  const assets = await page.evaluate(() => {
+    const entry = document.querySelector("[data-train-entry]");
+    const readyAt = performance.getEntriesByName("pixel-journey-ready")[0]
+      .startTime;
+    const requested = performance
+      .getEntriesByType("resource")
+      .filter(
+        ({ name, responseEnd }) =>
+          /(?:\/ui\/drop-|\/items\/drops\.png)/.test(name) &&
+          responseEnd <= readyAt
+      )
+      .map(({ name }) => name);
+    return {
+      loaded: Number(entry.dataset.loaded),
+      total: Number(entry.dataset.total),
+      requested: [...new Set(requested)].sort(),
+      expected: window.reviewGame.catalog.items.map(({ src }) => src).sort(),
+    };
+  });
+  assert.deepEqual([assets.loaded, assets.total], [75, 75]);
+  assert.equal(assets.expected.length, 16);
+  assert.deepEqual(assets.requested, assets.expected);
 
   if (desktop) {
     const moon = await stage.evaluate(canvas => {
@@ -348,7 +364,30 @@ export async function checkPhase45(page, routes, visit, capture, width) {
     collected++;
   }
 
-  await opener("book").click();
+  const repeated = [];
+  const watchIcon = request => {
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith("/pixel-journey/ui/drop-")) repeated.push(path);
+  };
+  page.on("request", watchIcon);
+  try {
+    await opener("book").click();
+    const bookIcons = box.locator(".px-item-art img");
+    await bookIcons.first().waitFor();
+    assert.deepEqual(
+      await bookIcons.evaluateAll(nodes => nodes.map(img => img.naturalWidth)),
+      Array(16).fill(48)
+    );
+    await page.evaluate(
+      () =>
+        new Promise(resolve =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve))
+        )
+    );
+    assert.deepEqual(repeated, [], "The book must reuse its preloaded icons");
+  } finally {
+    page.off("request", watchIcon);
+  }
   const grid = box.locator(".px-item-list");
   assert.equal(await grid.locator("li").count(), 16);
   assert.equal(

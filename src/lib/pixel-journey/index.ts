@@ -562,6 +562,7 @@ export async function mountPixelJourney(
       schedule();
     },
     characterPreview: () => character,
+    itemIcon: (id: string) => collectibles?.itemIcon(id),
     inspect() {
       return {
         ...state(),

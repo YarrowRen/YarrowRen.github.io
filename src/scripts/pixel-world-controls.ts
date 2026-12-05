@@ -265,6 +265,21 @@ export function prepareWorldControls(root: HTMLElement, signal: AbortSignal) {
     },
     connect(controller: PixelJourneyController) {
       game = controller;
+      for (const item of items) {
+        const art = item.querySelector(".px-item-art");
+        const id = item.dataset.worldItem;
+        if (!art || !id) continue;
+        // Reuse the decoded node even when the browser's HTTP cache is off.
+        void game
+          .itemIcon(id)
+          ?.then(image => {
+            if (signal.aborted) return;
+            image.alt = "";
+            image.draggable = false;
+            art.replaceChildren(image);
+          })
+          .catch(() => {});
+      }
       travel.reflect();
       for (const button of [...cards, ...weatherButtons])
         button.disabled = false;

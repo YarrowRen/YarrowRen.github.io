@@ -242,6 +242,9 @@ async function checkZen(page, routes, visit, width) {
   const dialog = page.locator("#command-palette");
   const exit = page.locator(".reading-zen-exit");
   await visit(page, routes.home);
+  await page
+    .locator("#pixel-journey-root[data-pixel-ready]")
+    .waitFor({ state: "attached" });
   const trigger = page.locator("[data-command-trigger]");
   await page.waitForFunction(
     () =>

@@ -214,6 +214,21 @@ try {
               return value >= 62 && value < 100;
             });
             await page.evaluate(() => document.fonts.ready);
+            if (width === 1440 && theme === "light") {
+              await page.waitForFunction(
+                () =>
+                  document
+                    .querySelector("[data-command-trigger]")
+                    ?.getAttribute("aria-haspopup") === "dialog"
+              );
+              assert(
+                await page
+                  .locator("[data-pixel-world]")
+                  .evaluate(world => world.inert)
+              );
+              await page.keyboard.press("Control+k");
+              assert(await page.locator("#command-palette").isHidden());
+            }
             const art = await page.evaluate(() => {
               const windowArt = document.querySelector(
                 ".train-entry__window" +
@@ -411,6 +426,94 @@ try {
       await page.goto(pageUrl("?loading=1"), { waitUntil: "domcontentloaded" });
       const forced = await waitForReady(page);
       assert(forced.events.some(({ mode }) => mode === "cold"));
+    }
+  );
+
+  await session(
+    { type: "music-readout-font-swap", reduced: true },
+    async page => {
+      let allow;
+      const gate = new Promise(resolve => {
+        allow = resolve;
+      });
+      await page.route("**/fonts/fusion-pixel-12px-ui.woff2", async route => {
+        await gate;
+        await route.continue();
+      });
+      const measure = () =>
+        page.evaluate(() => {
+          const readout = document.querySelector(".px-music-readout");
+          const title = readout.querySelector("[data-music-title]");
+          return [readout, title].map(element => ({
+            rect: element.getBoundingClientRect().toJSON(),
+            lineHeight: getComputedStyle(element).lineHeight,
+          }));
+        });
+      let fallback;
+      try {
+        await page.goto(pageUrl("?loading=1"), {
+          waitUntil: "domcontentloaded",
+        });
+        assert.equal(
+          await page.evaluate(() =>
+            document.fonts.check('12px "Fusion Pixel UI"', "音乐盒")
+          ),
+          false
+        );
+        fallback = await measure();
+        assert.equal(fallback[0].rect.height, 24);
+        assert.equal(fallback[1].rect.height, 16);
+      } finally {
+        allow();
+      }
+      await waitForReady(page);
+      assert.deepEqual(await measure(), fallback);
+    }
+  );
+
+  await session(
+    { type: "portrait-font-swap", width: 390, reduced: true },
+    async page => {
+      let allow;
+      const gate = new Promise(resolve => {
+        allow = resolve;
+      });
+      await page.route("**/fonts/fusion-pixel-12px-ui.woff2", async route => {
+        await gate;
+        await route.continue();
+      });
+      const measure = () =>
+        page
+          .locator(".train-entry__stations, .train-entry__message")
+          .evaluateAll(nodes =>
+            nodes.map(element => element.getBoundingClientRect().toJSON())
+          );
+      let fallback;
+      try {
+        await page.goto(pageUrl("?loading=hold"), {
+          waitUntil: "domcontentloaded",
+        });
+        await loader(page).waitFor({ state: "visible" });
+        assert.equal(
+          await page
+            .locator("[data-pixel-world]")
+            .evaluate(world => getComputedStyle(world).visibility),
+          "hidden"
+        );
+        await page.evaluate(
+          () =>
+            new Promise(resolve =>
+              requestAnimationFrame(() => requestAnimationFrame(resolve))
+            )
+        );
+        fallback = await measure();
+      } finally {
+        allow();
+      }
+      await page.waitForFunction(
+        () => document.querySelector("[data-train-progress]").value === 100
+      );
+      assert.deepEqual(await measure(), fallback);
     }
   );
 
