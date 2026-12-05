@@ -205,6 +205,12 @@ export interface WorldManifest {
   drops: DropsConfig;
 }
 
+export interface JourneyProgress {
+  loaded: number;
+  total: number;
+  stage: "scenery" | "travelers" | "encounters" | "arrival";
+}
+
 export interface PixelJourneyOptions {
   assetsBaseUrl: string;
   theme: Theme;
@@ -213,7 +219,9 @@ export interface PixelJourneyOptions {
   reducedMotion?: boolean;
   keyboardOnTop?: boolean;
   signal?: AbortSignal;
-  preload?: "all";
+  preload?: "all" | "arrival";
+  preloadDeadline?: number;
+  onProgress?: (progress: JourneyProgress) => void;
   panorama?: boolean;
   controls?: HTMLElement;
   initialZone?: string;

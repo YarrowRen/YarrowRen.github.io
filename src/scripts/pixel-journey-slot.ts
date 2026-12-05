@@ -1,4 +1,5 @@
 import { prepareWorldControls } from "./pixel-world-controls";
+import { beginTrainEntry } from "./train-entry";
 import type { Theme } from "@/lib/pixel-journey";
 
 function mountJourneySlot() {
@@ -11,6 +12,9 @@ function mountJourneySlot() {
   const { signal } = controller;
   const world = root.closest<HTMLElement>("[data-pixel-world]");
   const controls = world ? prepareWorldControls(world, signal) : undefined;
+  const entry = world
+    ? beginTrainEntry(world, controls?.options.initialZone, signal)
+    : undefined;
   const theme = (): Theme =>
     document.documentElement.dataset.theme === "dark" ? "dark" : "light";
   const host = document.createElement("div");
@@ -18,9 +22,6 @@ function mountJourneySlot() {
   host.style.visibility = "hidden";
   root.append(host);
 
-  let paint = 0;
-  let idle = 0;
-  let fallback = 0;
   document.addEventListener("astro:before-swap", () => controller.abort(), {
     once: true,
     signal,
@@ -32,9 +33,6 @@ function mountJourneySlot() {
   signal.addEventListener(
     "abort",
     () => {
-      cancelAnimationFrame(paint);
-      if (idle) window.cancelIdleCallback(idle);
-      clearTimeout(fallback);
       root.removeAttribute("data-pixel-ready");
       host.remove();
     },
@@ -50,6 +48,11 @@ function mountJourneySlot() {
         theme: theme(),
         keyboardOnTop: true,
         ...controls?.options,
+        ...(entry && {
+          preload: "arrival",
+          preloadDeadline: entry.deadline,
+          onProgress: entry.update,
+        }),
         signal,
       });
       if (signal.aborted) {
@@ -65,8 +68,11 @@ function mountJourneySlot() {
       }
       controls?.connect(game);
       game.setTheme(theme());
-      root.dataset.pixelReady = "";
       host.style.visibility = "";
+      await entry?.ready();
+      signal.throwIfAborted();
+      controls?.reveal();
+      root.dataset.pixelReady = "";
       performance.mark("pixel-journey-ready");
       if (new URLSearchParams(location.search).has("pixel-journey-review")) {
         root.dispatchEvent(
@@ -82,14 +88,7 @@ function mountJourneySlot() {
     }
   };
 
-  // Leave a paint opportunity for the server-rendered placeholder.
-  paint = requestAnimationFrame(() => {
-    paint = requestAnimationFrame(() => {
-      if (typeof window.requestIdleCallback === "function")
-        idle = window.requestIdleCallback(() => void mount(), { timeout: 220 });
-      else fallback = window.setTimeout(() => void mount(), 0);
-    });
-  });
+  void mount();
 }
 document.addEventListener("astro:page-load", mountJourneySlot);
 window.addEventListener("pageshow", event => {

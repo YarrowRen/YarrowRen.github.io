@@ -25,10 +25,14 @@ export class JourneyAccents {
   umbrella?: { weather: Precipitation; pose: UmbrellaPose; y: number };
 
   constructor(
-    private image: HTMLImageElement,
+    private image: HTMLImageElement | undefined,
     private config: UmbrellaConfig,
     private manifest: WorldManifest
   ) {}
+
+  useUmbrella(loaded: JourneyAccents) {
+    this.image = loaded.image;
+  }
 
   static async load(
     base: URL,
@@ -120,7 +124,7 @@ export class JourneyAccents {
   ) {
     this.umbrella = undefined;
     const anchor = character.config.umbrellaAnchor;
-    if (!anchor || !weather) return;
+    if (!anchor || !weather || !this.image) return;
     if (!this.night && theme === "dark" && this.manifest.themes.dark.remap)
       this.night = recolor(
         this.image,

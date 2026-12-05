@@ -104,16 +104,20 @@ export class LivingUI {
   }
 
   conversation(
-    portrait: string,
+    portrait: HTMLImageElement | string,
     conversation: NonNullable<ReturnType<Conversations["lines"]>>,
     reduced: boolean
   ) {
     const body = this.open(conversation.name, "dialogue");
-    body.innerHTML = `<img width="72" height="72" draggable="false" alt="">
-      <div class="pj-dialogue-content">
+    body.innerHTML = `<div class="pj-dialogue-content">
         <p class="pj-dialogue-line"></p><button type="button" class="px-button" autofocus></button>
       </div>`;
-    body.querySelector("img")!.src = portrait;
+    const image = typeof portrait === "string" ? new Image() : portrait;
+    if (typeof portrait === "string") image.src = portrait;
+    image.width = image.height = 72;
+    image.draggable = false;
+    image.alt = "";
+    body.prepend(image);
     const line = body.querySelector("p")!;
     const next = body.querySelector("button")!;
     let page = 0;

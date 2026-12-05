@@ -211,25 +211,33 @@ export async function checkPixelJourney(
       )
       .map(entry => ({
         path: new URL(entry.name).pathname,
-        started: entry.startTime,
+        finished: entry.responseEnd,
       }));
-    return { firstPaint, ready, assets, cls: window.journeyCLS };
+    const { loaded, total, result } =
+      document.querySelector("[data-train-entry]").dataset;
+    return {
+      firstPaint,
+      ready,
+      assets,
+      loaded,
+      total,
+      result,
+      cls: window.journeyCLS,
+    };
   });
   assert.ok(initial.assets.every(({ path }) => !path.includes("heroine-")));
-  assert(initial.ready >= initial.firstPaint, "The placeholder painted first");
-  assert(initial.ready - initial.firstPaint <= 1000, JSON.stringify(initial));
+  assert(initial.ready >= initial.firstPaint, "The train entry painted first");
+  assert.equal(initial.result, "complete");
+  assert.equal(initial.loaded, initial.total);
   assert.equal(initial.cls, 0);
   const startup = initial.assets.filter(
-    asset => asset.started < initial.ready + 1000
+    asset => asset.finished <= initial.ready
   );
   assert(startup.length >= 4);
-  assert(
-    startup.every(({ path }) =>
-      /\/(segments\/tokyo-east|characters\/yarrow|shared|gear|npcs\/(akiba-maid|salaryman))\//.test(
-        path
-      )
-    )
-  );
+  for (const city of ["tokyo-east", "tokyo-yokohama", "kyoto", "osaka"])
+    assert(
+      startup.some(({ path }) => path.includes("/segments/" + city + "/"))
+    );
   assert(initial.assets.every(({ path }) => !path.endsWith(".json")));
   for (const name of [
     "gear/umbrella.png",
@@ -238,7 +246,7 @@ export async function checkPixelJourney(
   ])
     assert(
       startup.some(({ path }) => path.endsWith(name)),
-      name + " was not prioritized"
+      name + " was not loaded before arrival"
     );
   const frame = await surface.evaluate(el => el.toDataURL());
   await page.keyboard.down("ArrowRight");

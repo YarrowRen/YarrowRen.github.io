@@ -13,15 +13,25 @@ export function pick(seed: number) {
   };
 }
 
+// Astro keeps the module alive on trips between the world and an article.
+const decodedImages = new Map<string, HTMLImageElement>();
+const decodedImageLimit = 96;
+
 export async function readImage(url: URL | string, signal?: AbortSignal) {
   signal?.throwIfAborted();
+  const source = String(url);
+  const decoded = decodedImages.get(source);
+  if (decoded) return decoded;
   const image = new Image();
   const cancel = () => image.removeAttribute("src");
   signal?.addEventListener("abort", cancel, { once: true });
   try {
-    image.src = String(url);
+    image.src = source;
     await image.decode();
     signal?.throwIfAborted();
+    if (decodedImages.size >= decodedImageLimit)
+      decodedImages.delete(decodedImages.keys().next().value!);
+    decodedImages.set(source, image);
     return image;
   } finally {
     signal?.removeEventListener("abort", cancel);

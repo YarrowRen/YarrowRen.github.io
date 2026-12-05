@@ -60,6 +60,7 @@ export function prepareWorldControls(root: HTMLElement, signal: AbortSignal) {
   const itemIds = new Set(items.map(item => item.dataset.worldItem));
   const collected = new Set(prefs.collected.filter(id => itemIds.has(id)));
   let game: PixelJourneyController | undefined;
+  let pendingRequest = readWorldRequest(new URLSearchParams(location.search));
   let modalPaused = false;
   const travel = prepareTravelPanels(root, signal, () =>
     game?.characterPreview()
@@ -236,12 +237,16 @@ export function prepareWorldControls(root: HTMLElement, signal: AbortSignal) {
     worldOpenEvent,
     event => {
       event.preventDefault();
-      presentRequest((event as CustomEvent<WorldRequest>).detail);
+      const request = (event as CustomEvent<WorldRequest>).detail;
+      if (root.inert) pendingRequest = request;
+      else presentRequest(request);
     },
     opts
   );
-  const request = readWorldRequest(new URLSearchParams(location.search));
-  if (request) presentRequest(request);
+  if (pendingRequest && !root.inert) {
+    presentRequest(pendingRequest);
+    pendingRequest = undefined;
+  }
 
   return {
     options: {
@@ -252,6 +257,11 @@ export function prepareWorldControls(root: HTMLElement, signal: AbortSignal) {
       onZoneChange: setZone,
       onWeatherChange: setWeatherLabel,
       onSound: audio.play.bind(audio),
+    },
+    reveal() {
+      if (!pendingRequest) return;
+      presentRequest(pendingRequest);
+      pendingRequest = undefined;
     },
     connect(controller: PixelJourneyController) {
       game = controller;

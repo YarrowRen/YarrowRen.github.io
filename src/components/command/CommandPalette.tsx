@@ -149,7 +149,10 @@ export default function CommandPalette({
     let controller: AbortController | undefined;
     function show() {
       const element = dialog.current;
-      if (!element || element.open || typeof element.showModal !== "function")
+      if (
+        !element || element.open || typeof element.showModal !== "function" ||
+        document.querySelector("[data-pixel-world][inert]")
+      )
         return false;
       document
         .querySelector<HTMLDialogElement>("[data-pixel-window][open]")

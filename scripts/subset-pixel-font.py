@@ -15,6 +15,7 @@ modules = [
     "src/lib/pixel-journey/manifest.json",
     "src/lib/pixel-journey/drops.ts",
     "src/scripts/pixel-world-controls.ts",
+    "src/scripts/train-entry.ts",
     "src/scripts/pixel-backpack.ts",
     "src/scripts/pixel-gallery.ts",
     "src/components/command/CommandPalette.tsx",

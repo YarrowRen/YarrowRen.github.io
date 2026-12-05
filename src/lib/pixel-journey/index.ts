@@ -1,8 +1,10 @@
 import "./pixel-journey.css";
 import { JourneyAccents } from "./accents";
+import { loadArrivalFont, trackArrival, untilArrivalDeadline } from "./arrival";
 import { CharacterRegistry } from "./assets";
 import bundled from "./manifest.json";
 import { WorldDirector } from "./director";
+import { LivingArt } from "./living-art";
 import type { SkyId } from "./sky-events";
 import { CollectibleDropsPlugin } from "./drops";
 import { JourneyInput } from "./input";
@@ -71,21 +73,65 @@ export async function mountPixelJourney(
     osaka: 343,
   };
   const landmarkOffset = (id: string) => mobile ? mobileLandmarks[id] : undefined;
-  const [initial, accents] = await Promise.all([
-    registry.load(options.characterId ?? manifest.character.defaultId),
-    JourneyAccents.load(base, bundle.umbrella, manifest, signal),
-    loadPiece(first, options.preload === "all" ? undefined : options.theme),
-  ]);
+  const characterId = options.characterId ?? manifest.character.defaultId;
+  const art = options.panorama ? new LivingArt(base, manifest, signal, reportError) : undefined;
   let companion: Character | undefined;
   const collectibles = manifest.features.collectibleDrops
     ? new CollectibleDropsPlugin(bundle.items, manifest.drops, base, manifest.palette, signal)
     : undefined;
   collectibles?.restore(options.collectedIds ?? []);
-  if (options.preload === "all") {
-    await Promise.all(world.pieces.filter(piece => piece !== first).map(piece => loadPiece(piece)));
-    if (companionConfig) companion = await registry.load(companionConfig.id);
+
+  let initial: Character;
+  let accents = new JourneyAccents(undefined, bundle.umbrella, manifest);
+  let arrival: ReturnType<typeof trackArrival> | undefined;
+  let partialArrival = false;
+  try {
+    if (options.preload === "arrival") {
+      const layers = world.arrivalLayers(first);
+      const npcs = Object.keys(bundle.npcs);
+      const progress = trackArrival({
+        scenery: layers.length,
+        travelers: 2 + npcs.length * (art ? 2 : 1) + (companionConfig ? 1 : 0),
+        encounters: (art ? LivingArt.sceneryCount : 0) + (collectibles?.manifest.items.length ?? 0),
+        arrival: 2,
+      }, signal, options.onProgress);
+      arrival = progress;
+      const protagonist = progress.track("travelers", registry.load(characterId));
+      const scenes = layers.map(({ piece, layer }) =>
+        progress.track("scenery", world.loadLayer(piece, layer, signal))
+      );
+      const umbrella = progress.track("travelers", JourneyAccents.load(base, bundle.umbrella, manifest, signal))
+        .then(loaded => accents.useUmbrella(loaded));
+      const otherTraveler = companionConfig && progress.track("travelers", registry.load(companionConfig.id))
+        .then(loaded => { companion = loaded; });
+      const ready = Promise.allSettled([
+        protagonist, ...scenes, umbrella, otherTraveler,
+        ...npcs.map(id => progress.track("travelers", street.preloadNpc(id))),
+        ...(art ? npcs.map(id => progress.track("travelers", art.preloadPortrait(id))) : []),
+        art?.preloadAll(job => progress.track("encounters", job)),
+        collectibles?.preloadAll(job => progress.track("encounters", job)),
+        progress.track("arrival", loadArrivalFont()),
+      ]).then(progress.assetsReady);
+      partialArrival = !(await untilArrivalDeadline(
+        ready, options.preloadDeadline ?? performance.now() + 8000, signal
+      ));
+      initial = await protagonist;
+    } else {
+      [initial, accents] = await Promise.all([
+        registry.load(characterId),
+        JourneyAccents.load(base, bundle.umbrella, manifest, signal),
+        loadPiece(first, options.preload === "all" ? undefined : options.theme),
+      ]);
+      if (options.preload === "all") {
+        await Promise.all(world.pieces.filter(piece => piece !== first).map(piece => loadPiece(piece)));
+        if (companionConfig) companion = await registry.load(companionConfig.id);
+      }
+    }
+    signal.throwIfAborted();
+  } catch (error) {
+    abort.abort();
+    throw error;
   }
-  signal.throwIfAborted();
   const root = document.createElement("section");
   root.className = "pj-stage";
   root.dataset.theme = options.theme;
@@ -132,8 +178,8 @@ export async function mountPixelJourney(
   let painted = false;
   const reduced = () => options.reducedMotion ?? media.matches;
   weather.setMode(options.weather ?? "auto", reduced());
-  const director = options.panorama ? new WorldDirector(
-    world, player, street, weather, base, root, signal, reportError,
+  const director = art ? new WorldDirector(
+    world, player, street, weather, art, root, signal,
     sound => options.onSound?.(sound),
     () => !!collectibles && collectibles.snapshot().collected === collectibles.manifest.items.length,
     () => { redraw(); schedule(); }
@@ -144,7 +190,7 @@ export async function mountPixelJourney(
     controls: options.controls,
     keyboardOnTop: options.keyboardOnTop ?? false,
     idleDelay: manifest.physics.autoStrollDelay,
-    visible: () => visible && !paused,
+    visible: () => visible && !paused && !container.closest("[inert]"),
     locked: () => flight.active,
     onActivate: () => player.takeControl(),
     onDirection(direction) {
@@ -232,7 +278,7 @@ export async function mountPixelJourney(
       city.style.opacity = String(opacity);
     }
     const view = scene.view(player, still);
-    if (painted && incomingView) {
+    if (painted && incomingView && !partialArrival) {
       director?.prompt(view, true);
       return;
     }
@@ -439,10 +485,11 @@ export async function mountPixelJourney(
     container.append(root);
     started = true;
     resize();
+    if (arrival && painted) arrival.painted();
     resizeObserver.observe(root);
     intersection.observe(root);
     schedule();
-    if (options.preload !== "all") loadInBackground();
+    if (!options.preload) loadInBackground();
   } catch (error) {
     destroy();
     throw error;

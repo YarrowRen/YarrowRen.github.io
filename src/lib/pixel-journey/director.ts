@@ -1,7 +1,7 @@
 import { clamp } from "./assets";
 import type { Sound } from "./audio";
 import { Conversations } from "./dialogue";
-import { LivingArt } from "./living-art";
+import type { LivingArt } from "./living-art";
 import data from "./living-data.json";
 import { LivingUI, type ActionTarget } from "./living-ui";
 import { drawFortune } from "./omikuji";
@@ -30,7 +30,6 @@ const minimumGap = 260;
 
 export class WorldDirector {
   readonly sky: SkyEvents;
-  private readonly art: LivingArt;
   private readonly ui: LivingUI;
   private readonly vocabulary = new Conversations();
   private readonly slots: Slot[];
@@ -64,17 +63,15 @@ export class WorldDirector {
     private player: Player,
     private street: StreetLife,
     private weather: WeatherSystem,
-    base: URL,
+    private art: LivingArt,
     root: HTMLElement,
     signal: AbortSignal,
-    report: (error: unknown) => void,
     private sound: (sound: Sound) => void,
     private complete: () => boolean,
     private wake: () => void,
     private random = Math.random
   ) {
-    this.art = new LivingArt(base, world.manifest, signal, report);
-    this.sky = new SkyEvents(this.art, random);
+    this.sky = new SkyEvents(art, random);
     this.ui = new LivingUI(
       root,
       signal,
@@ -102,6 +99,7 @@ export class WorldDirector {
           event.metaKey ||
           !["KeyE", "Enter"].includes(event.code) ||
           !this.target ||
+          root.closest("[inert]") ||
           (event.target instanceof HTMLElement &&
             (event.target.isContentEditable ||
               event.target.closest(
@@ -467,7 +465,7 @@ export class WorldDirector {
       this.street.hold(target.npc);
       this.sound("cat");
       this.ui.conversation(
-        this.art.url("portraits/" + target.npc + ".png"),
+        this.art.portrait(target.npc),
         conversation,
         this.reduced
       );

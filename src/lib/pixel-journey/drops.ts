@@ -86,6 +86,10 @@ export class CollectibleDropsPlugin implements PixelJourneyPlugin {
     return pending;
   }
 
+  preloadAll(track: (job: Promise<HTMLImageElement>) => Promise<unknown>) {
+    return Promise.allSettled(this.manifest.items.map(item => track(this.loadIcon(item))));
+  }
+
   restore(ids: string[]) {
     for (const { id } of this.manifest.items) {
       if (ids.includes(id)) this.seen.add(id);

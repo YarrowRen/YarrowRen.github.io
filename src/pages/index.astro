@@ -6,11 +6,13 @@ import PixelGallery from "@/components/pixel-ui/PixelGallery.astro";
 import PixelProfile from "@/components/pixel-ui/PixelProfile.astro";
 import ExhibitionLightbox from "@/components/gallery/ExhibitionLightbox.astro";
 import PixelWindow from "@/components/pixel-ui/PixelWindow.astro";
+import TrainEntry from "@/components/pixel-ui/TrainEntry.astro";
 import type { PixelIconName } from "@/components/pixel-ui/pixel-icons";
 import manifest from "@/lib/pixel-journey/manifest.json";
 import "@/styles/pixel-ui.css";
 import "@/styles/pixel-travel.css";
 import "@/styles/pixel-living.css";
+import "@/styles/train-entry-motion.css";
 
 const windows = [
   { id: "bag", title: "背包", icon: "backpack" },
@@ -40,12 +42,30 @@ const total = manifest.items.items.length;
 ---
 
 <Layout>
+  <TrainEntry />
   <main
     id="main-content"
     class="pixel-world"
     data-pixel-world
     data-layout="index"
   >
+    <script is:inline data-astro-rerun>
+      (() => {
+        const entry = document.querySelector("[data-train-entry]");
+        const world = document.querySelector("[data-pixel-world]");
+        if (!entry || !world) return;
+        entry.dataset.started = performance.now();
+        world.inert = true;
+        world.setAttribute("aria-busy", "true");
+        entry.dataset.watchdog = setTimeout(() => {
+          if (!entry.isConnected) return;
+          entry.hidden = true;
+          world.inert = false;
+          world.removeAttribute("aria-busy");
+          delete document.documentElement.dataset.trainEntryState;
+        }, 8000);
+      })();
+    </script>
     <h1 class="sr-only">像素旅途</h1>
     <header class="px-pocket-bar">
       <span class="px-pocket-brand"><PixelIcon name="profile" />YARROW.REN</span

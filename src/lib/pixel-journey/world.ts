@@ -124,32 +124,44 @@ export class WorldAssembler {
   }
 
   async loadArt(piece: Piece, signal: AbortSignal, theme?: Theme) {
-    const layers = Object.keys(piece.sources) as LayerId[];
     await Promise.all(
-      layers.map(layer => {
-        if (theme === "light" && this.manifest.layers[layer].nightOnly) return;
-        const source = piece.sources[layer];
-        if (this.loaded.has(source)) return;
-        let pending = this.pending.get(source);
-        if (!pending) {
-          pending = readImage(source, signal)
-            .then(light => {
-              if (
-                light.naturalWidth !== piece.config.width ||
-                light.naturalHeight !== this.manifest.virtualHeight
-              )
-                throw new Error(
-                  "场景图层尺寸不符 " + piece.config.id + "/" + layer
-                );
-              this.loaded.set(source, { light });
-              this.artVersion++;
-            })
-            .finally(() => this.pending.delete(source));
-          this.pending.set(source, pending);
-        }
-        return pending;
-      })
+      (Object.keys(piece.sources) as LayerId[])
+        .filter(layer => theme !== "light" || !this.manifest.layers[layer].nightOnly)
+        .map(layer => this.loadLayer(piece, layer, signal))
     );
+  }
+
+  arrivalLayers(first: Piece) {
+    const ordered = [first, ...this.pieces.filter(piece => piece !== first)];
+    const unique = new Map<string, { piece: Piece; layer: LayerId }>();
+    for (const piece of ordered) {
+      for (const layer of Object.keys(piece.sources) as LayerId[]) {
+        const source = piece.sources[layer];
+        if (!unique.has(source)) unique.set(source, { piece, layer });
+      }
+    }
+    return [...unique.values()];
+  }
+
+  loadLayer(piece: Piece, layer: LayerId, signal: AbortSignal) {
+    const source = piece.sources[layer];
+    if (this.loaded.has(source)) return Promise.resolve();
+    let pending = this.pending.get(source);
+    if (!pending) {
+      pending = readImage(source, signal)
+        .then(light => {
+          if (
+            light.naturalWidth !== piece.config.width ||
+            light.naturalHeight !== this.manifest.virtualHeight
+          )
+            throw new Error("场景图层尺寸不符 " + piece.config.id + "/" + layer);
+          this.loaded.set(source, { light });
+          this.artVersion++;
+        })
+        .finally(() => this.pending.delete(source));
+      this.pending.set(source, pending);
+    }
+    return pending;
   }
 
   readyFor(piece: Piece, theme: Theme) {

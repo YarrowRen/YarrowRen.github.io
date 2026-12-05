@@ -1,0 +1,96 @@
+.train-entry__cabin {
+  background:
+    linear-gradient(
+      90deg,
+      transparent 10%,
+      var(--wood-mid) 10% 12%,
+      transparent 12% 88%,
+      var(--wood-mid) 88% 90%,
+      transparent 90%
+    ),
+    linear-gradient(
+      0deg,
+      transparent 38%,
+      var(--wood-dark) 38% 38.3%,
+      var(--wood-mid) 38.3% 40.6%,
+      transparent 40.6%
+    );
+}
+html[data-theme="dark"] .train-entry__cabin {
+  background: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .train-entry__travel,
+  .train-entry__trail {
+    transition: transform 180ms ease-out;
+  }
+  html[data-train-entry-state="leaving"] .train-entry {
+    transition: opacity 360ms ease-in-out;
+  }
+  html[data-train-entry-state="visible"] .train-entry {
+    animation: te-reveal 160ms ease-out;
+  }
+  .te-cloud-drift {
+    animation: te-cloud 22s steps(22) infinite alternate;
+  }
+  .te-town-drift {
+    animation: te-town 16s steps(28) infinite alternate;
+  }
+  .te-twinkle {
+    animation: te-stars 3.8s ease-in-out infinite alternate;
+  }
+  .te-petals {
+    animation: te-petal 8s steps(16) infinite alternate;
+  }
+  .te-steam path {
+    animation: te-steam 2.7s step-end infinite;
+  }
+  .te-steam path:nth-child(2) {
+    animation-delay: 0.9s;
+  }
+  .te-steam path:nth-child(3) {
+    animation-delay: 1.8s;
+  }
+}
+
+@keyframes te-reveal {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes te-cloud {
+  to {
+    transform: translateX(-15px);
+  }
+}
+@keyframes te-town {
+  to {
+    transform: translateX(-22px);
+  }
+}
+@keyframes te-stars {
+  from {
+    opacity: 0.58;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes te-petal {
+  to {
+    transform: translate(-14px, 8px);
+  }
+}
+@keyframes te-steam {
+  0%,
+  99% {
+    opacity: 0;
+  }
+  1% {
+    opacity: 0.84;
+  }
+  34% {
+    opacity: 0;
+  }
+}

@@ -36,17 +36,19 @@ export class StreetLife {
 
   async load({ config }: Piece) {
     await Promise.all(
-      (config.npcSpawns ?? []).map(({ id }) => {
-        const existing = this.pending.get(id);
-        if (existing) return existing;
-        const load = this.loadNpc(id).catch(error => {
-          this.pending.delete(id);
-          throw error;
-        });
-        this.pending.set(id, load);
-        return load;
-      })
+      (config.npcSpawns ?? []).map(({ id }) => this.preloadNpc(id))
     );
+  }
+
+  preloadNpc(id: string) {
+    const existing = this.pending.get(id);
+    if (existing) return existing;
+    const load = this.loadNpc(id).catch(error => {
+      this.pending.delete(id);
+      throw error;
+    });
+    this.pending.set(id, load);
+    return load;
   }
 
   private async loadNpc(id: string) {

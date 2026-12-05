@@ -1,0 +1,509 @@
+---
+import critical from "@/styles/train-entry.css?inline";
+
+const windows = [
+  {
+    id: "wide",
+    width: 520,
+    height: 289,
+    x: 8,
+    y: 5,
+    w: 504,
+    h: 249,
+    corner: 30,
+    moon: "translate(405 83)",
+    cloud: "translate(278 82) scale(1.65)",
+    fringe: "translate(-31 122) scale(1.48)",
+    mountain: "translate(14 121) scale(1.53)",
+    ridge: "translate(0 176)",
+    town: "translate(13 222)",
+    cup: "translate(174 228)",
+    sill: "M125 249H395l9 7 12 6v9l-9 6H113l-9-6v-9l12-6Z",
+    daySill: "M38 249H482l9 7 12 6v9l-9 6H26l-9-6v-9l12-6Z",
+    grain:
+      "M46 12h82m4 0h19m189 0h120M29 18h35m327 0h72M147 267h227m-181 4h141",
+  },
+  {
+    id: "tall",
+    width: 150,
+    height: 224,
+    x: 5,
+    y: 3,
+    w: 140,
+    h: 199,
+    corner: 24,
+    moon: "translate(109 46) scale(.82)",
+    cloud: "translate(89 91) scale(.8)",
+    fringe: "translate(-38 66) scale(.86)",
+    mountain: "translate(2 119) scale(.65)",
+    ridge: "translate(-11 149) scale(.62)",
+    town: "translate(8 174) scale(.66)",
+    cup: "translate(43 180) scale(.84)",
+    sill: "M14 200H136l6 5 6 5v6l-4 3H6l-4-3v-6l6-5Z",
+    daySill: "",
+    grain: "M35 9h23m8 0h47M36 13h78M15 213h120m-100 3h77",
+  },
+];
+const stars = Array.from({ length: 20 }, (_, i) => {
+  const x = (i * 97 + i * i * 13) % 183;
+  const y = 21 + ((i * 41 + i * i * 9) % 143);
+  return `M${x} ${y}h1v1h-1z`;
+}).join("");
+const lights = Array.from({ length: 14 }, (_, i) => {
+  const x = (i * 47 + i * i * 9) % 126;
+  const y = 5 + ((i * 11 + i * i) % 13);
+  return `M${x} ${y}h${i % 7 === 0 ? 2 : 1}v1h-${i % 7 === 0 ? 2 : 1}z`;
+}).join("");
+const constellations = [
+  [55, 48],
+  [99, 69],
+  [136, 35],
+  [195, 74],
+  [266, 48],
+  [328, 62],
+  [444, 55],
+  [72, 124],
+  [235, 124],
+  [485, 123],
+]
+  .map(([x, y]) => `M${x} ${y}h2v-2h1v2h2v1h-2v2h-1v-2h-2z`)
+  .join("");
+const petals = [
+  [53, 101],
+  [107, 78],
+  [175, 165],
+  [229, 153],
+  [276, 115],
+  [365, 144],
+  [411, 125],
+  [463, 93],
+];
+const glyphs: Record<string, string> = {
+  Y: "M0 0v2h1v1h1v3m2-6v2H3v1H2",
+  A: "M0 6V2H1V1h2v1h1v4M1 3h2",
+  R: "M0 6V0h3v1h1v1H3v1H0m2 1h1v1h1v1",
+  O: "M0 1h1V0h2v1h1v4H3v1H1V5H0z",
+  W: "M0 0v6h1V5h1V3v2h1v1h1V0",
+  ".": "M0 6h1",
+  E: "M4 0H0v6h4M0 3h3",
+  N: "M0 6V0h1v2h1v2h1v1h1M4 0v6",
+};
+let headingWidth = 0;
+const heading = [..."YARROW.REN"].map(char => {
+  const glyph = { at: headingWidth, path: glyphs[char] };
+  headingWidth += char === "." ? 3 : 6;
+  return glyph;
+});
+---
+
+<style is:inline set:html={critical}></style>
+<section class="train-entry" data-train-entry aria-label="旅途载入">
+  <svg
+    class="train-defs"
+    width="0"
+    height="0"
+    shape-rendering="crispEdges"
+    aria-hidden="true"
+  >
+    <defs>
+      <linearGradient id="te-sky" x2="0" y2="1">
+        <stop stop-color="var(--sky-top)"></stop><stop
+          offset=".53"
+          stop-color="var(--sky-mid)"></stop>
+        <stop offset=".76" stop-color="var(--sky-band)"></stop><stop
+          offset="1"
+          stop-color="var(--sky-low)"></stop>
+      </linearGradient>
+      <radialGradient id="te-moon-glow">
+        <stop offset=".26" stop-color="#abc8ed" stop-opacity=".55"></stop>
+        <stop offset="1" stop-color="#8abeff" stop-opacity="0"></stop>
+      </radialGradient>
+      <pattern id="te-ties" width="7" height="6" patternUnits="userSpaceOnUse">
+        <path fill="var(--tie)" d="M1 0h4v6H1z"></path><path
+          fill="var(--tie-light)"
+          d="M1 0h4v1H1z"></path>
+      </pattern>
+      <pattern
+        id="te-stars"
+        width="183"
+        height="178"
+        patternUnits="userSpaceOnUse"
+      >
+        <path fill="#a7cef7" opacity=".65" d={stars}></path>
+      </pattern>
+      <pattern
+        id="te-lamps"
+        width="126"
+        height="23"
+        patternUnits="userSpaceOnUse"
+      >
+        <path fill="#ffbe77" d={lights}></path>
+      </pattern>
+      <g id="te-moon">
+        <circle r="39" fill="url(#te-moon-glow)"></circle>
+        <path
+          fill="#fff1c6"
+          d="M-5-15h10v2h4v2h3v4h2V6h-2v4h-3v2H5v2H-5v-2h-4v-2h-3V6h-2V-7h2v-4h3v-2h4z"
+        ></path>
+        <path
+          fill="#e8dfc3"
+          d="M-9-8h5v-3H2v2h4v5H4v3H0v4h-3v-3h-5v-3h-2zm15 8h4v3h2v4h-3v3H3V7H1V4h5zm-14 7h3v4h-3z"
+        ></path>
+        <path fill="#fff8df" d="M-5-14h9v2H0v2h-6v1h-3v-2h4zM8-8h3v3H8z"></path>
+      </g>
+      <g id="te-cloud">
+        <path
+          fill="var(--cloud-low)"
+          d="M0 19h11v-2h13v-2h5v-3h7V9h7V6h5V4h7V2h8v2h6v3h7v3h9V7h4V4h8V1h12v2h7v4h7v4h6v4h8v2h11v3h13v3H4z"
+        ></path>
+        <path
+          fill="var(--cloud-top)"
+          d="M17 18h16v-3h8v-3h5V9h7V6h11v2h8v5h8v2h10v-2h7V8h6V4h11v3h6v4h7v4h10v3h13v2h-36v-2h-10v1H56v-2H46v3H17z"
+        ></path>
+        <path
+          fill="var(--cloud-rim)"
+          d="M40 12h7V9h5V6h12v2h7v2H58v2zm55-1h8V8h4V5h8v2h5v3h-9v2h-16z"
+        ></path>
+      </g>
+      <g id="te-fuji">
+        <path
+          fill="var(--mount-deep)"
+          d="M0 81h9v-3h9v-4h8v-3h9v-5h8v-4h6v-4h7v-5h7v-4h6v-5h7v-6h6v-6h6v-6h5v-6h5v-6h5V9h4V6h15v3h5v5h5v5h5v5h6v5h6v5h6v4h8v6h7v5h8v4h8v4h8v4h10v4h11v4h10v3h10v3h12v3h15v3h17v3h16v3h22v18H0z"
+        ></path>
+        <path
+          fill="var(--mount-mid)"
+          d="M0 86l24-10 32-18 23-18 23-30 6-4h14l30 29 15 10 18 9 18 9-21-4 10 9-18-4-12-11-7 2 14 17-21-7-11-13-6 5 5 12-13-1 8 23-20-13-11 5 10 12-31 5-26-5-30 5H0z"
+        ></path>
+        <path
+          fill="var(--snow-shadow)"
+          d="m54 60 19-16 17-19 8-12 9-7h15l21 20 13 11 17 11 13 6-17-4 7 6-16-4-12-9 6 10-12-6-15-14 3 9-10-4-7-13-8-7-7 13-14 10 3-9-14 14-8 5 8-11z"
+        ></path>
+        <path
+          fill="var(--snow)"
+          d="M69 49l13-13 11-15 8-10 7-5h12l5 3 4 5 8 8 8 7 9 8 9 6 12 7-13-3-15-9 8 9-16-11-8-8-7-10 1 11 9 10-13-7-9-12-4 3-6 11-14 10 5-10-12 9z"
+        ></path>
+        <path
+          fill="var(--snow-rim)"
+          d="M104 10h4V7h13l5 5h-5l11 14-12-8-4-8h-3l-5 13-7 6 4-13-9 11 4-10zM142 33l12 10-10-3z"
+        ></path>
+      </g>
+      <g id="te-ridge">
+        <path
+          fill="var(--ridge-far)"
+          d="M0 50l18-13 16 2 14-10 17 2 18-12 21-7 18 7 26 12 21 4 22 12 30 4 27-4 24-12 17-8 22-12 16 2 18-10 24 8 22-4 25 4 18 8 21-4 25-6 31-2 20-5v67H0z"
+        ></path>
+        <path
+          fill="var(--ridge-near)"
+          d="M0 44h19v-3h14v-3h16v6h17v3h26v6h20v-4h19v5h21v4h19v2h25v2h30v-2h25v-4h19v-5h20v-6h18v-9h16v-6h17v-5h15v-3h19v-4h16v7h17v4h18v3h19v-3h19v-8h16v-4h17v-5h23v59H0z"
+        ></path>
+      </g>
+      <g id="te-town">
+        <path
+          fill="var(--town)"
+          d="M0 12h23v-3h23v2h18V6h28v5h40V7h23v4h54v-3h17v4h34V6h28v4h26v2h22V7h22v5h42V8h41v4h80v20H0z"
+        ></path>
+        <rect class="te-night" width="530" height="20" fill="url(#te-lamps)"
+        ></rect>
+        <path
+          class="te-night"
+          fill="#ffd89e"
+          opacity=".64"
+          d="M19 10h2v1h-2zM93 13h5v1h-5zM127 9h2v1h-2zM195 10h3v1h-3zM287 15h4v1h-4zM354 10h3v1h-3zM404 13h6v1h-6z"
+        ></path>
+      </g>
+      <g id="te-matcha">
+        <path fill="#2c1e20" opacity=".36" d="M-5 35h24v2h4v4H-7v-3h2z"></path>
+        <path
+          fill="#26373a"
+          d="M-7 6h3V4h23v2h3v4h1v12h-1v11h-2v4h-4v2H0v-2h-5v-4h-2V22h-1V10h1z"
+        ></path>
+        <path fill="#698476" d="M-5 10h25v13h-1v10h-2v3H0v-2h-4V23h-1z"></path>
+        <path fill="#849f89" d="M-3 13h22v7h-2v7h-2v4H0v-4h-2z"></path>
+        <path fill="#a9bd9c" d="M-5 7h4V5h18v2h3v4h-2v3H-3v-2h-2z"></path>
+        <path fill="#507044" d="M-3 8h4V7h15v1h3v3H-3z"></path>
+        <path fill="#adba6b" d="M-3 9h6V8h12v1h3v2H-3z"></path>
+        <path fill="#d4d9a9" d="M-4 7h4V6h3v1H0v2h-4zm1 4h21v1H-3z"></path>
+        <path
+          fill="#526d65"
+          d="M-3 16h7v1h14v1H4v-1h-7zm2 5h7v1h12v1H4v-1h-5zm0 8h6v1h10v1H3v-1h-4zm3 4h13v2H2z"
+        ></path>
+        <g class="te-steam" fill="var(--steam)">
+          <path
+            d="M6 3V0H3v-3H1v-5h2v-3h3v-3h2v-4H6v-4H4v-5h2v4h2v4h2v6H8v4H5v5h2v3h2v4z"
+          ></path>
+          <path
+            d="M8 2v-4h2v-3H8v-3H5v-3H3v-5h2v-4h3v-4h2v-5h1v5h-1v5H8v4H7v4h3v3h3v5h-2v4z"
+          ></path>
+          <path
+            d="M4 1v-4H2v-5h2v-2h4v-4h2v-4H8v-3H5v-4H3v-5h2v5h2v3h4v3h2v6h-2v3H7v4H5v4h2v3z"
+          ></path>
+        </g>
+      </g>
+    </defs>
+  </svg>
+
+  <svg
+    class="train-entry__title"
+    viewBox={`-.5 -.5 ${headingWidth - 1} 7`}
+    shape-rendering="crispEdges"
+    aria-label="YARROW.REN"
+    role="img"
+  >
+    {
+      heading.map(({ at, path }) => (
+        <path
+          transform={`translate(${at})`}
+          d={path}
+          fill="none"
+          stroke="currentColor"
+        />
+      ))
+    }
+  </svg>
+  <div class="train-entry__cabin" aria-hidden="true">
+    <svg
+      class="train-entry__seat train-entry__seat--left"
+      viewBox="0 0 124 283"
+      preserveAspectRatio="none"
+      shape-rendering="crispEdges"
+    >
+      <defs>
+        <g id="te-seat">
+          <path
+            fill="var(--sky-mid)"
+            stroke="var(--wood-mid)"
+            stroke-width="5"
+            d="M-6 5h24q33 0 33 36v91H-6Z"></path>
+          <path
+            fill="var(--seat-dark)"
+            stroke="var(--wood-dark)"
+            stroke-width="3"
+            d="M-3 101h20l37 7 10 14 5 43-5 20 11 23h24l16 13 1 12-29 50H-3Z"
+          ></path>
+          <path
+            fill="var(--seat)"
+            d="M0 111h23l31 9 7 13 4 33-7 15-58 20ZM0 205l56-20 13 28 31 1 9 8-24 38-14 23H0Z"
+          ></path>
+          <path
+            fill="var(--seat-light)"
+            opacity=".55"
+            d="m0 114 31 3 27 8 4 12-12-10-50-8zm0 93 53-19 3 4-56 20z"></path>
+        </g>
+      </defs>
+      <use href="#te-seat"></use>
+    </svg>
+    <svg
+      class="train-entry__seat train-entry__seat--right"
+      viewBox="0 0 124 283"
+      preserveAspectRatio="none"
+      shape-rendering="crispEdges"><use href="#te-seat"></use></svg
+    >
+  </div>
+
+  <div class="train-entry__scene" aria-hidden="true">
+    {
+      windows.map(
+        ({
+          id,
+          width,
+          height,
+          x,
+          y,
+          w,
+          h,
+          corner,
+          moon,
+          cloud,
+          fringe,
+          mountain,
+          ridge,
+          town,
+          cup,
+          sill,
+          daySill,
+          grain,
+        }) => {
+          const inset = (length: number) =>
+            id === "wide" ? length : Math.round(length * 0.59);
+          const border = (
+            left: number,
+            top: number,
+            bottom: number,
+            trim: number
+          ) => ({
+            x: x + inset(left),
+            y: y + inset(top),
+            width: w - inset(left) * 2,
+            height: h - inset(top) - inset(bottom),
+            rx: corner - inset(trim),
+          });
+          return (
+            <svg
+              class={`train-entry__window train-entry__window--${id}`}
+              viewBox={`0 0 ${width} ${height}`}
+              shape-rendering="crispEdges"
+            >
+              <defs>
+                <clipPath id={`te-window-${id}`}>
+                  <rect {...border(18, 18, 18, 12)} />
+                </clipPath>
+              </defs>
+              <rect
+                {x}
+                y={y + 5}
+                width={w}
+                height={h}
+                rx={corner}
+                fill="var(--wood-void)"
+                opacity=".55"
+              />
+              <rect
+                {x}
+                {y}
+                width={w}
+                height={h}
+                rx={corner}
+                fill="var(--wood-void)"
+              />
+              <rect {...border(4, 3, 7, 3)} fill="var(--wood-mid)" />
+              <rect {...border(8, 7, 10, 5)} fill="var(--wood-highlight)" />
+              <rect {...border(12, 11, 14, 7)} fill="var(--wood-void)" />
+              <rect {...border(15, 14, 16, 9)} fill="var(--gasket)" />
+              <g clip-path={`url(#te-window-${id})`}>
+                <path d={`M0 0h${width}v${height}H0z`} fill="url(#te-sky)" />
+                <rect
+                  class="te-night"
+                  width={width}
+                  height={height}
+                  fill="url(#te-stars)"
+                />
+                <path
+                  class="te-night te-twinkle"
+                  fill="#caddff"
+                  d={constellations}
+                />
+                <use class="te-night" href="#te-moon" transform={moon} />
+                <g class="te-cloud-drift">
+                  <use href="#te-cloud" transform={cloud} />
+                  <use href="#te-cloud" transform={fringe} />
+                </g>
+                <use href="#te-ridge" transform={ridge} />
+                <use href="#te-fuji" transform={mountain} />
+                <path
+                  class="te-night"
+                  d={`M0 ${id === "wide" ? 221 : 175}h${width}v32H0z`}
+                  fill="var(--town)"
+                  opacity=".29"
+                />
+                <g class="te-town-drift">
+                  <use href="#te-town" transform={town} />
+                </g>
+                <g class="te-day te-petals" fill="#eea7b9">
+                  {petals.map(([px, py]) => (
+                    <path d={`M${px} ${py}h4v2h-1v2h-4v-2h1z`} />
+                  ))}
+                </g>
+              </g>
+              <path
+                d={grain}
+                fill="none"
+                stroke="var(--wood-glint)"
+                stroke-width="1"
+                opacity=".52"
+              />
+              <g class={daySill ? "te-night" : undefined}>
+                <path
+                  d={sill}
+                  fill="var(--wood-mid)"
+                  stroke="var(--wood-void)"
+                  stroke-width="2"
+                />
+              </g>
+              {daySill && (
+                <path
+                  class="te-day"
+                  d={daySill}
+                  fill="var(--wood-mid)"
+                  stroke="var(--wood-void)"
+                  stroke-width="2"
+                />
+              )}
+              <path
+                d={id === "wide" ? "M107 263h306v3H107z" : "M5 209h140v3H5z"}
+                fill="var(--wood-highlight)"
+                opacity=".8"
+              />
+              <path
+                d={id === "wide" ? "M111 274h299v3H111z" : "M5 215h140v4H5z"}
+                fill="var(--wood-dark)"
+              />
+              <use href="#te-matcha" transform={cup} />
+            </svg>
+          );
+        }
+      )
+    }
+  </div>
+
+  <div class="train-entry__footer">
+    <progress
+      class="sr-only"
+      data-train-progress
+      aria-label="旅途载入进度"
+      max="100"
+      value="0"></progress>
+    <div class="train-entry__track" aria-hidden="true">
+      <svg
+        viewBox="0 0 560 8"
+        preserveAspectRatio="none"
+        shape-rendering="crispEdges"
+      >
+        <path fill="var(--rail-dark)" d="M1 0h558v1h1v6h-1v1H1V7H0V1h1z"></path>
+        <path fill="url(#te-ties)" d="M2 1h556v6H2z"></path>
+        <path fill="var(--rail)" d="M1 1h558v1H1zM1 6h558v1H1z"></path>
+      </svg>
+      <div class="train-entry__trail"></div>
+      <div class="train-entry__travel">
+        <svg viewBox="0 0 112 37" shape-rendering="crispEdges">
+          <path
+            fill="#222a38"
+            d="M5 12h102v2h3v15h-2v3h-8v3h-9v-3H24v3h-9v-3H5v-2H2V15h3z"></path>
+          <path
+            fill="#333947"
+            d="M18 12v-3h2V7h3V5h3v2h2v2h3v3h-2V9h-3V7h-3v2h-3v3zm59 0V8h2V6h3V4h3v2h3v2h2v4h-2V9h-2V7h-4v2h-3v3z"
+          ></path>
+          <path fill="#606e7d" d="M42 8h24v3H42zM7 11h99v1H7z"></path>
+          <path fill="#8594a1" d="M44 8h20v1H44zM7 13h99v2H7z"></path>
+          <path fill="#cec2ab" d="M5 15h102v14H5z"></path><path
+            fill="#e8d9bd"
+            d="M5 15h102v2H5z"></path>
+          <path fill="var(--train-stripe)" d="M5 24h102v3H5z"></path>
+          <path
+            fill="#283d55"
+            d="M8 17h9v6H8zm21 0h9v6h-9zm12 0h8v6h-8zm24 0h8v6h-8zm11 0h9v6h-9zm22 0h6v6h-6z"
+          ></path>
+          <path fill="#666f77" d="M19 17h8v12h-8zm33 0h10v12H52zm36 0h8v12h-8z"
+          ></path>
+          <path fill="#abb5b2" d="M20 18h6v10h-6zm33 0h8v10h-8zm36 0h6v10h-6z"
+          ></path>
+          <path
+            fill="#32475c"
+            d="M21 19h1v4h-1zm3 0h1v4h-1zm30 0h2v4h-2zm4 0h2v4h-2zm32 0h1v4h-1zm3 0h1v4h-1z"
+          ></path>
+          <path fill="#f6dc97" d="M5 23h2v2H5zm99 0h3v2h-3z"></path><path
+            fill="#657686"
+            d="M7 29h99v2H7zM15 32h9v1h-9zm76 0h9v1h-9z"></path>
+        </svg>
+      </div>
+    </div>
+    <div class="train-entry__stations" aria-hidden="true">
+      <span>出发</span><span data-train-station>浅草站</span>
+    </div>
+    <p class="train-entry__message" data-train-message aria-hidden="true">
+      正在绘制旅途画卷 · 东京浅草 (0%)
+    </p>
+    <p class="sr-only" role="status" data-train-announcement>
+      正在绘制旅途画卷 · 东京浅草
+    </p>
+  </div>
+</section>

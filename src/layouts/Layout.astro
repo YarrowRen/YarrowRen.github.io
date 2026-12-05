@@ -121,6 +121,16 @@ const structuredData = pubDatetime ? {
           (preference !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
         document.documentElement.dataset.theme = dark ? "dark" : "light";
         document.querySelector('meta[name="theme-color"]').content = dark ? "#181c22" : "#f8f7f3";
+
+        function markTrainEntry(doc, url) {
+          if (url.pathname !== "/") return;
+          let seen = false;
+          try { seen = sessionStorage.getItem("yarrow:world-loaded") === "1"; } catch {}
+          const forced = ["1", "hold"].includes(url.searchParams.get("loading"));
+          doc.documentElement.dataset.trainEntryState = seen && !forced ? "warm" : "cold";
+        }
+        markTrainEntry(document, new URL(location.href));
+        document.addEventListener("astro:before-swap", event => markTrainEntry(event.newDocument, event.to));
       })();
     </script>
     <script is:inline defer src="/toggle-theme.js"></script>
